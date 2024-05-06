@@ -1,4 +1,4 @@
-from ctrl.base_ctrl import Controller
+from ctrl.base_ctrl import BaseController
 
 import numpy as np
 
@@ -7,7 +7,7 @@ import spatialmath.base as smb
 
 import mujoco as mj
 
-class OpSpace(Controller):
+class OpSpace(BaseController):
 	def __init__(self, args, robot) -> None:
 		self._args = args
 		self._data = robot._data
