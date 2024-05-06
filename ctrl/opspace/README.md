@@ -16,15 +16,15 @@ $$
 \dot{\mathbf{x}} = K_{\text{pos}} \cdot \frac{T_{\text{target}}^t - T_{\text{base\_tcp}}^t}{\text{integration\_dt}}
 $$
 
-where $ \mathbf{T}^{base}_{tcp}$ is the pose of the end-effector in the base frame, and $\mathbf{K}_{pos}$ is the position gain.
+where $\mathbf{T}^{base}_{tcp}$ is the pose of the end-effector in the base frame, and $\mathbf{K}_{pos}$ is the position gain.
 
 ### Orientation Control
 
 The controller also computes the twist for orientation control using quaternion algebra:
 
-1. Compute the quaternion representation of the current end-effector orientation ($ \mathbf{Q}_{tcp} $).
-2. Compute the quaternion conjugate ($ \mathbf{Q}_{tcp,conj} $).
-3. Compute the quaternion error ($ \tilde{\mathbf{Q}} $) by multiplying the desired orientation quaternion by the conjugate of the current orientation quaternion.
+1. Compute the quaternion representation of the current end-effector orientation ($\mathbf{Q}_{tcp}$).
+2. Compute the quaternion conjugate ($\mathbf{Q}_{tcp,conj}$).
+3. Compute the quaternion error ($\tilde{\mathbf{Q}}$) by multiplying the desired orientation quaternion by the conjugate of the current orientation quaternion.
 4. Convert the quaternion error to a 3D angular velocity.
 
 ### Joint Impedance Control
@@ -35,7 +35,7 @@ $$
 \boldsymbol{\tau} = \mathbf{J}^T \cdot \mathbf{M}_x \cdot (\mathbf{K}_p \cdot \dot{\mathbf{x}}- K_d \cdot (\mathbf{J} \cdot \dot{\mathbf{q}}))
 $$
 
-where $\mathbf{J}$ is the robot's Jacobian matrix, $\mathbf{M}_x$ is the inertia matrix, $ \mathbf{K}_p $ and $ \mathbf{K}_d $ are the Cartesian impedance control gains, and $ \dot{\mathbf{x}} $ is the spatial velocity.
+where $\mathbf{J}$ is the robot's Jacobian matrix, $\mathbf{M}_x$ is the inertia matrix, $\mathbf{K}_p$ and $\mathbf{K}_d$ are the Cartesian impedance control gains, and $\dot{\mathbf{x}}$ is the spatial velocity.
 
 ### Joint Nullspace Control
 
