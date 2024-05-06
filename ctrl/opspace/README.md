@@ -13,10 +13,10 @@ The controller aims to compute joint torques (`tau`) based on the desired end-ef
 Cartesian impedance control regulates the interaction between the end-effector and the environment. The Cartesian impedance control gains $\mathbf {K}_p$ and $\mathbf {K}_d$ determine the stiffness and damping of the end-effector. The controller computes the spatial velocity (twist) $\dot{\mathbf{x}}$ as:
 
 $$
-\dot{\mathbf{x}} = K_{\text{pos}} \cdot \frac{\mathbf{t}^{base}_{\text{target}} - \mathbf{t}^{base}_{tcp}}{\text{dt}}
+\dot{\mathbf{x}} = K_{\text{pos}} \cdot \frac{\mathbf{t}^{base}_{\text{target}} - \mathbf{t}^{base}_{tcp}}{\text{sdt}}
 $$
 
-where $\mathbf{T}^{base}_{tcp}$ is the pose of the end-effector in the base frame, and $\mathbf{K}_{pos}$ is the position gain.
+where $\mathbf{T}^{base}\_{tcp}$ is the pose of the end-effector in the base frame, and $\mathbf{K}\_{pos}$ is the position gain.
 
 ### Orientation Control
 
