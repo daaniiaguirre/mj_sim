@@ -49,7 +49,7 @@ Optionally, joint velocity commands are scaled down if they exceed a maximum all
 
 ### Integration
 
-The joint velocity commands ($ d\mathbf{q} $) are integrated over time using the Euler integration method to obtain the desired joint positions ($ \mathbf{q} $). These joint positions are then clipped to the joint limits of the robot.
+The joint velocity commands ($d\mathbf{q}$) are integrated over time using the Euler integration method to obtain the desired joint positions ($\mathbf{q}$). These joint positions are then clipped to the joint limits of the robot.
 
 ### Control Signal
 
