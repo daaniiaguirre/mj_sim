@@ -1,0 +1,89 @@
+from ctrl.base_ctrl import Controller
+
+import numpy as np
+
+import spatialmath as sm
+import spatialmath.base as smb
+
+import mujoco as mj
+
+class OpSpace(Controller):
+	def __init__(self, args, robot) -> None:
+		self._args = args
+		self._data = robot._data
+		self._model = robot._model
+
+		# Cartesian impedance control gains.
+		self.impedance_pos = np.asarray([100.0, 100.0, 100.0])  # [N/m]
+		self.impedance_ori = np.asarray([50.0, 50.0, 50.0])     # [Nm/rad]
+
+		# Joint impedance control gains.
+		self.Kp_null = np.asarray([75.0, 75.0, 50.0, 50.0, 40.0, 25.0])
+
+		# Damping ratio for both Cartesian and joint impedance control.
+		self.damping_ratio = 1.0
+
+		# Gains for the twist computation. These should be between 0 and 1. 0 means no
+		# movement, 1 means move the end-effector to the target in one integration step.
+		self.Kpos: float = 0.95
+
+		# Gain for the orientation component of the twist computation. This should be
+		# between 0 and 1. 0 means no movement, 1 means move the end-effector to the target
+		# orientation in one integration step.
+		self.Kori: float = 0.95
+
+		# Integration timestep in seconds.
+		self.integration_dt: float = 1.0
+
+		# Simulation timestep in seconds.
+		self.dt: float = 0.002
+
+		# Compute damping and stiffness matrices.
+		self.damping_pos = self.damping_ratio * 2 * np.sqrt(self.impedance_pos)
+		self.damping_ori = self.damping_ratio * 2 * np.sqrt(self.impedance_ori)
+		self.Kp = np.concatenate([self.impedance_pos, self.impedance_ori], axis=0)
+		self.Kd = np.concatenate([self.damping_pos, self.damping_ori], axis=0)
+		self.Kd_null = self.damping_ratio * 2 * np.sqrt(self.Kp_null)
+
+		# Pre-allocate numpy arrays.
+		self.jac = np.zeros((6, self._model.nv))
+		self.twist = np.zeros(6)
+		self.site_quat = np.zeros(4)
+		self.site_quat_conj = np.zeros(4)
+		self.error_quat = np.zeros(4)
+
+		self.T_target: sm.SE3 = robot.fk(self._model.key("home").qpos)
+		self.q0 = self._model.key("home").qpos
+		self.robot  = robot
+
+	def step(self) -> None:
+		
+		# get the .tcp pose in base frame
+		T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
+		
+		# spatial velocity (aka twist).
+		dx = self.T_target.t - T_base_tcp.t
+		self.twist[:3] = self.Kpos * dx / self.integration_dt
+		mj.mju_mat2Quat(self.site_quat, T_base_tcp.R.flatten())
+		mj.mju_negQuat(self.site_quat_conj, self.site_quat)
+		mj.mju_mulQuat(self.error_quat, smb.r2q(self.T_target.R), self.site_quat_conj)
+		mj.mju_quat2Vel(self.twist[3:], self.error_quat, 1.0)
+		self.twist[3:] *= self.Kori / self.integration_dt
+
+		# Compute generalized forces.
+		tau = self.robot.J.T @ self.robot.Mx @ (self.Kp * self.twist - self.Kd * (self.robot.J @ self.robot.dq))
+		
+		# Add joint task in nullspace for overactuated manipulators.
+		if self._model.nv > self._model.nu:
+			Jbar = np.linalg.inv(self.robot.Mq) @ self.robot.J.T @ self.robot.Mx
+			ddq = self.Kp_null * (self.q0 - self.robot.q) - self.Kd_null * self.robot.dq
+			tau += (np.eye(self._model.nv) - self.robot.J.T @ Jbar.T) @ ddq
+
+		# Add gravity compensation.
+		if self._args.gravity_comp:
+			tau += self.robot.c
+
+		# Set the control signal and step the simulation.
+		tau = np.clip(tau, *self.robot.actuator_limits)
+
+		self.robot.set_ctrl(tau)

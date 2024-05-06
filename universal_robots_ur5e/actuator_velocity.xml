@@ -1,0 +1,8 @@
+<mujocoinclude>
+	<velocity class="size3" name="shoulder_pan"  joint="shoulder_pan"/>
+    <velocity class="size3" name="shoulder_lift" joint="shoulder_lift"/>
+    <velocity class="size3" name="elbow"         joint="elbow"/>
+    <velocity class="size1" name="wrist_1"       joint="wrist_1"/>
+    <velocity class="size1" name="wrist_2"       joint="wrist_2"/>
+    <velocity class="size1" name="wrist_3"       joint="wrist_3"/>
+</mujocoinclude>
