@@ -35,13 +35,13 @@ The orientation error $\tilde{\mathbf{Q}}$ is computed using quaternion algebra:
 
 ### Jacobian-based Control
 
-The controller solves the equation $ \mathbf{J} \cdot d\mathbf{q} = d\tilde{\mathbf{x}} $, where $ \mathbf{J} $ is the robot's Jacobian matrix, to compute joint velocity commands ($d\mathbf{q}$). The pseudoinverse of the Jacobian ($\mathbf{J^+} $) is computed as:
+The controller solves the equation $\mathbf{J} \cdot d\mathbf{q} = d\tilde{\mathbf{x}}$, where $\mathbf{J}$ is the robot's Jacobian matrix, to compute joint velocity commands ($d\mathbf{q}$). The pseudoinverse of the Jacobian ($\mathbf{J^+}$) is computed as:
 
 $$
 \mathbf{J}^+ = (\mathbf{J} \cdot \mathbf{J}^T + \text{diag})^{-1} \cdot \mathbf{J}
 $$
 
-where $ \text{diag} $ is a damping term to prevent singularities.
+where $\text{diag}$ is a damping term to prevent singularities.
 
 ### Joint Velocity Clipping
 
@@ -53,7 +53,7 @@ The joint velocity commands ($d\mathbf{q}$) are integrated over time using the E
 
 ### Control Signal
 
-Finally, the computed joint positions ($ \mathbf{q} $) are set as the control signal (`_data.ctrl`) to be applied to the robot.
+Finally, the computed joint positions ($\mathbf{q}$) are set as the control signal (`_data.ctrl`) to be applied to the robot.
 
 ## Usage
 
