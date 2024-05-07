@@ -16,7 +16,7 @@ $$
 \dot{\mathbf{x}} = K_{\text{pos}} \cdot \frac{\mathbf{t}^{base}_{\text{target}} - \mathbf{t}^{base}_{tcp}}{\text{sdt}}
 $$
 
-where $\mathbf{T}^{base}\_{tcp}$ is the pose of the end-effector in the base frame, and $\mathbf{K}\_{pos}$ is the position gain.
+where $\mathbf{T}^{base}_{tcp}$ is the pose of the end-effector in the base frame, and $\mathbf{K}_{pos}$ is the position gain.
 
 ### Orientation Control
 
