@@ -118,7 +118,7 @@ def is_done_actuator(data: mj.MjData, joint_name:str ,actuator_name: str, epsilo
 	- bool: True if the difference is within the specified epsilon, False otherwise.
 	"""
 	q_joint = get_joint_value(data,joint_name)
-	q_actuator = get_actuator_value(data,actuator_name)
+	q_actuator = get_actuator_ctrl(data,actuator_name)
 	return abs(q_joint - q_actuator) < epsilon
 
 def get_joint_actuator_diff(data: mj.MjData, joint_name:str ,actuator_name: str) -> List[float]:
@@ -134,7 +134,7 @@ def get_joint_actuator_diff(data: mj.MjData, joint_name:str ,actuator_name: str)
 	- List[float]: A list containing the difference between the joint and actuator values.
 	"""
 	q_joint = get_joint_value(data,joint_name)
-	q_actuator = get_actuator_value(data,actuator_name)
+	q_actuator = get_actuator_ctrl(data,actuator_name)
 	return q_joint - q_actuator
 
 def get_object_pose(data: mj.MjData, object_name: str) -> sm.SE3:
@@ -180,11 +180,11 @@ def set_object_pose(data: mj.MjData, model: mj.MjModel, object_name: str,
 	"""
 
 	if pose is not None:
-		if isinstance(pose, SE3):
+		if isinstance(pose, sm.SE3):
 			target_pose = pose
 		else:
 			# Assuming pose is a list or numpy array [x, y, z, qw, qx, qy, qz]
-			target_pose = SE3(pose[:3], pose[3:])
+			target_pose = sm.SE3(pose[:3], pose[3:])
 	else:
 		# Use the provided position and orientation
 		target_pose = make_tf(pos=pos, ori=ori)
@@ -401,7 +401,27 @@ def load_mj_state(model: mj.MjModel, data: mj.MjData, state_name: str, log: bool
 
 
 def get_sensor_data(data: mj.MjData) -> np.ndarray:
+	"""
+	Get sensor data from MuJoCo data object.
+
+	Args:
+		data (mj.MjData): MuJoCo data object.
+
+	Returns:
+		np.ndarray: Sensor data.
+	"""
 	return data.sensordata
 
+
 def get_actuator_id(model: mj.MjModel, actuator_name: str) -> List[str]:
+	"""
+	Get the ID of the specified actuator in the MuJoCo model.
+
+	Args:
+		model (mj.MjModel): MuJoCo model object.
+		actuator_name (str): Name of the actuator.
+
+	Returns:
+		List[str]: ID of the actuator.
+	"""
 	return model.actuator(actuator_name).id
