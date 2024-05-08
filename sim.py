@@ -80,7 +80,7 @@ class MjSim:
 			mj.mj_step(self._model, self._data)
 
 			# Toggle site frame visualization.
-			if self._args.show_attachment_site_frame:
+			if self._args.show_site_frames:
 				viewer.opt.frame = mj.mjtFrame.mjFRAME_SITE
 
 			while viewer.is_running():
