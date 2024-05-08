@@ -340,5 +340,9 @@ class UR5e:
 		self.controller.T_target = T
   
 	def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-     
+		"""This function is not means to be called from anywhere else than in the manipulators controller.
+
+		Args:
+			x (Union[list, np.ndarray]): _description_
+		"""
 		self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
