@@ -1,348 +1,355 @@
+from typing import List, Union
 
 import mujoco as mj
 import mujoco.viewer
-import time
 import numpy as np
 import spatialmath as sm
-from typing import List, Union
 
-from utils.mj import (
-	get_actuator_ctrl,
-	get_joint_q,
-	get_joint_dq,
-	get_joint_ddq,
-	get_joint_range,
-	get_actuator_names,
-	get_joint_names,
-	get_body_names,
-	get_body_id,
-	get_sensor_data,
-	get_actuator_range,
-	get_actuator_id,
-)
-
-from utils.rtb import (
-	make_tf
-)
-
-from ctrl.diffik.diffik import DiffIk
 from ctrl.opspace.opspace import OpSpace
+from utils.mj import (
+    get_actuator_ctrl,
+    get_actuator_id,
+    get_actuator_names,
+    get_actuator_range,
+    get_body_id,
+    get_body_names,
+    get_joint_ddq,
+    get_joint_dq,
+    get_joint_names,
+    get_joint_q,
+    get_joint_range,
+    get_sensor_data,
+)
+from utils.rtb import make_tf
+
 
 class UR5e:
-	def __init__(self, args, data, model) -> None:
-		self._args = args
-		self._data  = data
-		self._model = model
-		self.dt     = self._model.opt.timestep
+    def __init__(self, args, data, model) -> None:
+        self._args = args
+        self._data = data
+        self._model = model
+        self.dt = self._model.opt.timestep
 
-		self._actuator_names = get_actuator_names(self._model)
-		self._joint_names    = get_joint_names(self._model)
-		self._body_names     = [bn for bn in get_body_names(self._model) if self.name in bn]
-		self._actuator_ids   = [get_actuator_id(self._model, an) for an in self._actuator_names]
-		self._body_ids       = [get_body_id(self.model, bn) for bn in get_body_names(self._model)]
+        self._actuator_names = get_actuator_names(self._model)
+        self._joint_names = get_joint_names(self._model)
+        self._body_names = [bn for bn in get_body_names(self._model) if self.name in bn]
+        self._actuator_ids = [
+            get_actuator_id(self._model, an) for an in self._actuator_names
+        ]
+        self._body_ids = [
+            get_body_id(self.model, bn) for bn in get_body_names(self._model)
+        ]
 
-		self.tcp_id = model.site("tcp").id
-		self.controller = OpSpace(args, self)
-		# self.controller = DiffIk(args, self)
+        self.tcp_id = model.site("tcp").id
+        self.controller = OpSpace(args, self)
+        # self.controller = DiffIk(args, self)
 
-		self._J = np.zeros( (self.n_actuators, self._model.nv) )
-		self._Mq = np.zeros( (self._model.nv, self._model.nv) )
-		self._Mx = np.zeros( (self._model.nv, self._model.nv) )
+        self._J = np.zeros((self.n_actuators, self._model.nv))
+        self._Mq = np.zeros((self._model.nv, self._model.nv))
+        self._Mx = np.zeros((self._model.nv, self._model.nv))
 
-	def step(self):
-		"""
-		Perform a step in the controller.
+    def step(self):
+        """
+        Perform a step in the controller.
 
-		This method calls the `step()` method of the controller object.
-		"""
-		self.controller.step()
+        This method calls the `step()` method of the controller object.
+        """
+        self.controller.step()
 
-	@property
-	def args(self):
-		"""
-		Get the arguments for the UR5e robot.
+    @property
+    def args(self):
+        """
+        Get the arguments for the UR5e robot.
 
-		Returns:
-			Arguments for the UR5e robot.
-		"""
-		return self._args
+        Returns:
+                Arguments for the UR5e robot.
+        """
+        return self._args
 
-	@property
-	def data(self) -> mj.MjData:
-		"""
-		Get the MuJoCo data object.
+    @property
+    def data(self) -> mj.MjData:
+        """
+        Get the MuJoCo data object.
 
-		Returns:
-			MuJoCo data object.
-		"""
-		return self._data
+        Returns:
+                MuJoCo data object.
+        """
+        return self._data
 
-	@property
-	def model(self) -> mj.MjModel:
-		"""
-		Get the MuJoCo model object.
+    @property
+    def model(self) -> mj.MjModel:
+        """
+        Get the MuJoCo model object.
 
-		Returns:
-			MuJoCo model object.
-		"""
-		return self._model
+        Returns:
+                MuJoCo model object.
+        """
+        return self._model
 
-	@property
-	def name(self) -> str:
-		"""
-		Get the name of the UR5e robot.
+    @property
+    def name(self) -> str:
+        """
+        Get the name of the UR5e robot.
 
-		Returns:
-			Name of the UR5e robot.
-		"""
-		return "ur5e"
+        Returns:
+                Name of the UR5e robot.
+        """
+        return "ur5e"
 
-	@property
-	def n_actuators(self) -> int:
-		"""
-		Get the number of actuators.
+    @property
+    def n_actuators(self) -> int:
+        """
+        Get the number of actuators.
 
-		Returns:
-			Number of actuators.
-		"""
-		return len(self._actuator_names)
+        Returns:
+                Number of actuators.
+        """
+        return len(self._actuator_names)
 
-	@property
-	def n_joints(self) -> int:
-		"""
-		Get the number of joints.
+    @property
+    def n_joints(self) -> int:
+        """
+        Get the number of joints.
 
-		Returns:
-			Number of joints.
-		"""
-		return len(self._joint_names)
+        Returns:
+                Number of joints.
+        """
+        return len(self._joint_names)
 
-	@property
-	def actuator_values(self) -> List[float]:
-		"""
-		Get the values of the actuators.
+    @property
+    def actuator_values(self) -> List[float]:
+        """
+        Get the values of the actuators.
 
-		Returns:
-			List of actuator values.
-		"""
-		return [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
+        Returns:
+                List of actuator values.
+        """
+        return [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
 
-	@property
-	def joint_names(self) -> List[str]:
-		"""
-		Get the names of the joints.
+    @property
+    def joint_names(self) -> List[str]:
+        """
+        Get the names of the joints.
 
-		Returns:
-			List of joint names.
-		"""
-		return self._joint_names
+        Returns:
+                List of joint names.
+        """
+        return self._joint_names
 
-	@property
-	def actuator_names(self) -> List[str]:
-		"""
-		Get the names of the actuators.
+    @property
+    def actuator_names(self) -> List[str]:
+        """
+        Get the names of the actuators.
 
-		Returns:
-			List of actuator names.
-		"""
-		return self._actuator_names
+        Returns:
+                List of actuator names.
+        """
+        return self._actuator_names
 
-	@property
-	def body_names(self) -> List[str]:
-		"""
-		Get the names of the bodies.
+    @property
+    def body_names(self) -> List[str]:
+        """
+        Get the names of the bodies.
 
-		Returns:
-			List of body names.
-		"""
-		return self._body_names
+        Returns:
+                List of body names.
+        """
+        return self._body_names
 
-	@property
-	def joint_limits(self) -> np.ndarray:
-		"""
-		Get the joint limits.
+    @property
+    def joint_limits(self) -> np.ndarray:
+        """
+        Get the joint limits.
 
-		Returns:
-			Joint limits as a numpy array.
-		"""
-		return np.array([get_joint_range(self.model, jn) for jn in self.joint_names]).T
+        Returns:
+                Joint limits as a numpy array.
+        """
+        return np.array([get_joint_range(self.model, jn) for jn in self.joint_names]).T
 
-	@property
-	def actuator_limits(self) -> np.ndarray:
-		"""
-		Get the actuator limits.
+    @property
+    def actuator_limits(self) -> np.ndarray:
+        """
+        Get the actuator limits.
 
-		Returns:
-			Actuator limits as a numpy array.
-		"""
-		return np.array([get_actuator_range(self.model, an) for an in self.actuator_names]).T
+        Returns:
+                Actuator limits as a numpy array.
+        """
+        return np.array(
+            [get_actuator_range(self.model, an) for an in self.actuator_names]
+        ).T
 
-	@property
-	def q(self) -> np.ndarray:
-		"""
-		Get the joint positions.
+    @property
+    def q(self) -> np.ndarray:
+        """
+        Get the joint positions.
 
-		Returns:
-			Joint positions as a numpy array.
-		"""
-		return np.array([get_joint_q(self._data, jn) for jn in self.joint_names])
+        Returns:
+                Joint positions as a numpy array.
+        """
+        return np.array([get_joint_q(self._data, jn) for jn in self.joint_names])
 
-	@property
-	def dq(self) -> np.ndarray:
-		"""
-		Get the joint velocities.
+    @property
+    def dq(self) -> np.ndarray:
+        """
+        Get the joint velocities.
 
-		Returns:
-			Joint velocities as a numpy array.
-		"""
-		return np.array([get_joint_dq(self._data, jn) for jn in self.joint_names])
+        Returns:
+                Joint velocities as a numpy array.
+        """
+        return np.array([get_joint_dq(self._data, jn) for jn in self.joint_names])
 
-	@property
-	def ddq(self) -> np.ndarray:
-		"""
-		Get the joint accelerations.
+    @property
+    def ddq(self) -> np.ndarray:
+        """
+        Get the joint accelerations.
 
-		Returns:
-			Joint accelerations as a numpy array.
-		"""
-		return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])
+        Returns:
+                Joint accelerations as a numpy array.
+        """
+        return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])
 
-	@property
-	def Jp(self) -> np.ndarray:
-		"""
-		Get the position Jacobian in base frame.
+    @property
+    def Jp(self) -> np.ndarray:
+        """
+        Get the position Jacobian in base frame.
 
-		Returns:
-			Position Jacobian as a numpy array.
-		"""
-		# the jacobian is computed wrt. world frame
-		mj.mj_jacSite(self._model, self._data, self._J[:3], self._J[3:], self.tcp_id)
-		# transform the jacobian into base frame
-		return self.T_world_base.R.T @ self._J[:3]
+        Returns:
+                Position Jacobian as a numpy array.
+        """
+        # the jacobian is computed wrt. world frame
+        mj.mj_jacSite(self._model, self._data, self._J[:3], self._J[3:], self.tcp_id)
+        # transform the jacobian into base frame
+        return self.T_world_base.R.T @ self._J[:3]
 
-	@property
-	def Jo(self) -> np.ndarray:
-		"""
-		Get the orientation Jacobian in base frame.
+    @property
+    def Jo(self) -> np.ndarray:
+        """
+        Get the orientation Jacobian in base frame.
 
-		Returns:
-			Orientation Jacobian as a numpy array.
-		"""
-		# the jacobian is computed wrt. world frame
-		mj.mj_jacSite(self._model, self._data, self._J[:3], self._J[3:], self.tcp_id)
-		# transform the jacobian into base frame
-		return self.T_world_base.R.T @ self._J[3:]
+        Returns:
+                Orientation Jacobian as a numpy array.
+        """
+        # the jacobian is computed wrt. world frame
+        mj.mj_jacSite(self._model, self._data, self._J[:3], self._J[3:], self.tcp_id)
+        # transform the jacobian into base frame
+        return self.T_world_base.R.T @ self._J[3:]
 
-	@property
-	def J(self) -> np.ndarray:
-		"""
-		Get the full Jacobian in base frame.
+    @property
+    def J(self) -> np.ndarray:
+        """
+        Get the full Jacobian in base frame.
 
-		Returns:
-			Full Jacobian as a numpy array.
-		"""
-		return np.vstack((self.Jp, self.Jo))
+        Returns:
+                Full Jacobian as a numpy array.
+        """
+        return np.vstack((self.Jp, self.Jo))
 
-	@property
-	def T_world_base(self) -> sm.SE3:
-		"""
-		Get the transformation matrix from world frame to base frame.
+    @property
+    def T_world_base(self) -> sm.SE3:
+        """
+        Get the transformation matrix from world frame to base frame.
 
-		Returns:
-			Transformation matrix as an SE3 object.
-		"""
-		return make_tf(pos=self._data.body('base').xpos, ori=self._data.body('base').xmat)
+        Returns:
+                Transformation matrix as an SE3 object.
+        """
+        return make_tf(
+            pos=self._data.body("base").xpos, ori=self._data.body("base").xmat
+        )
 
-	@property
-	def Mq(self) -> np.ndarray:
-		"""
-		Getter property for the inertia matrix M(q) in joint space.
+    @property
+    def Mq(self) -> np.ndarray:
+        """
+        Getter property for the inertia matrix M(q) in joint space.
 
-		Returns:
-		- numpy.ndarray: Symmetric inertia matrix in joint space.
-		"""
-		mj.mj_fullM(self._model, self._Mq, self._data.qM)
-		return self._Mq[:self.n_joints,:self.n_joints]
+        Returns:
+        - numpy.ndarray: Symmetric inertia matrix in joint space.
+        """
+        mj.mj_fullM(self._model, self._Mq, self._data.qM)
+        return self._Mq[: self.n_joints, : self.n_joints]
 
-	@property
-	def Mx(self) -> np.ndarray:
-		"""
-		Getter property for the inertia matrix M(q) in task space.
+    @property
+    def Mx(self) -> np.ndarray:
+        """
+        Getter property for the inertia matrix M(q) in task space.
 
-		Returns:
-		- numpy.ndarray: Symmetric inertia matrix in task space.
-		"""
-		Mx_inv = self.J @ np.linalg.inv(self.Mq) @ self.J.T
-		if abs(np.linalg.det(Mx_inv)) >= 1e-2:
-			self._Mx = np.linalg.inv(Mx_inv)
-		else:
-			self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
+        Returns:
+        - numpy.ndarray: Symmetric inertia matrix in task space.
+        """
+        Mx_inv = self.J @ np.linalg.inv(self.Mq) @ self.J.T
+        if abs(np.linalg.det(Mx_inv)) >= 1e-2:
+            self._Mx = np.linalg.inv(Mx_inv)
+        else:
+            self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
 
-		return self._Mx
+        return self._Mx
 
-	@property
-	def w(self) -> np.ndarray:
-		"""
-		Get the sensor wrench (force,torque) data from the force and toque sensor.
+    @property
+    def w(self) -> np.ndarray:
+        """
+        Get the sensor wrench (force,torque) data from the force and toque sensor.
 
-		Returns:
-			np.ndarray: The sensor data as a NumPy array.
-		"""
-		return get_sensor_data(self._data)
+        Returns:
+                np.ndarray: The sensor data as a NumPy array.
+        """
+        return get_sensor_data(self._data)
 
-	@property
-	def c(self) -> np.ndarray:
-		"""
-		bias force: Coriolis, centrifugal, gravitational
-		"""
-		return self._data.qfrc_bias[:self.n_joints]
+    @property
+    def c(self) -> np.ndarray:
+        """
+        bias force: Coriolis, centrifugal, gravitational
+        """
+        return self._data.qfrc_bias[: self.n_joints]
 
-	def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
-		"""
-		Compute the forward kinematics of the UR5e robot given joint positions.
+    def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
+        """
+        Compute the forward kinematics of the UR5e robot given joint positions.
 
-		Args:
-			q (Union[list, np.ndarray]): Joint positions.
+        Args:
+                q (Union[list, np.ndarray]): Joint positions.
 
-		Returns:
-			sm.SE3: The pose of the end-effector in the base frame.
+        Returns:
+                sm.SE3: The pose of the end-effector in the base frame.
 
-		Raises:
-			ValueError: If the length of `q` does not match the number of actuators.
-		"""
-		if len(q) != self.n_actuators:
-			raise ValueError(f"Length of q should be {self.n_actuators}, q had length {len(q)}")
+        Raises:
+                ValueError: If the length of `q` does not match the number of actuators.
+        """
+        if len(q) != self.n_actuators:
+            raise ValueError(
+                f"Length of q should be {self.n_actuators}, q had length {len(q)}"
+            )
 
-		# save the original state before performing forward kinematics
-		q0 = self.q
+        # save the original state before performing forward kinematics
+        q0 = self.q
 
-		self._data.qpos = q
+        self._data.qpos = q
 
-		# compute forward kinematics
-		mj.mj_kinematics(self._model, self._data)
-  
-		# build tcp pose in base frame
-		T_world_tcp = make_tf(pos = self._data.site('tcp').xpos, ori = self._data.site('tcp').xmat)
-		T_base_tcp = self.T_world_base.inv() @ T_world_tcp
+        # compute forward kinematics
+        mj.mj_kinematics(self._model, self._data)
 
-		# return to pre- forward kinematics state
-		self._data.qpos = q0
+        # build tcp pose in base frame
+        T_world_tcp = make_tf(
+            pos=self._data.site("tcp").xpos, ori=self._data.site("tcp").xmat
+        )
+        T_base_tcp = self.T_world_base.inv() @ T_world_tcp
 
-		return T_base_tcp
+        # return to pre- forward kinematics state
+        self._data.qpos = q0
 
-	def set_ee_pose(self, T: sm.SE3):
-		"""
-		Set the desired end-effector pose for the UR5e robot.
+        return T_base_tcp
 
-		Args:
-			T (sm.SE3): The desired end-effector pose in the base frame.
-		"""
-		self.controller.T_target = T
-  
-	def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-		"""This function is not means to be called from anywhere else than in the manipulators controller.
+    def set_ee_pose(self, T: sm.SE3):
+        """
+        Set the desired end-effector pose for the UR5e robot.
 
-		Args:
-			x (Union[list, np.ndarray]): _description_
-		"""
-		self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
+        Args:
+                T (sm.SE3): The desired end-effector pose in the base frame.
+        """
+        self.controller.T_target = T
+
+    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
+        """This function is not means to be called from anywhere else than in the manipulators controller.
+
+        Args:
+                x (Union[list, np.ndarray]): _description_
+        """
+        self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]

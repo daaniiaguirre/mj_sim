@@ -1,10 +1,10 @@
+from abc import abstractmethod
 
-from abc import ABC, abstractmethod
 
 class BaseController:
-	def __init__(self) -> None:
-		pass
+    def __init__(self) -> None:
+        pass
 
-	@abstractmethod
-	def step() -> None:
-		raise NotImplementedError("Method 'step' must be implemented in controller.")
+    @abstractmethod
+    def step() -> None:
+        raise NotImplementedError("Method 'step' must be implemented in controller.")
