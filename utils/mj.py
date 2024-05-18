@@ -1,427 +1,991 @@
-from typing import List, Dict, Union
+from threading import Lock
+from typing import List, Union
+
 import mujoco as mj
-from math import degrees
 import numpy as np
 import spatialmath as sm
 import spatialmath.base as smb
+from mujoco.viewer import Handle
+
 from utils.rtb import make_tf
 
-def get_actuator_names(model: mj.MjModel) -> List[str]:
-	"""
-	Get a list of actuator names from the MuJoCo model.
 
-	Returns:
-	- List[str]: A list containing the names of all actuators in the MuJoCo model.
-	"""
-	return [model.actuator(i).name for i in range(model.nu)]
+def get_actuator_names(model: mj.MjModel) -> List[str]:
+    """
+    Get a list of actuator names from the MuJoCo model.
+
+    Returns:
+    - List[str]: A list containing the names of all actuators in the MuJoCo model.
+    """
+    return [model.actuator(i).name for i in range(model.nu)]
+
 
 def get_actuator_ctrl(data: mj.MjData, actuator_name: str) -> float:
-	"""
-	Retrieve the control value for a specific joint in the MuJoCo simulation.
+    """
+    Retrieve the control value for a specific joint in the MuJoCo simulation.
 
-	Parameters:
-	- actuator_name (str): The name of the joint for which the control value is to be retrieved.
+    Parameters:
+    - actuator_name (str): The name of the joint for which the control value is to be retrieved.
 
-	Returns:
-	- float: The control value of the specified joint.
-	"""
-	return data.actuator(actuator_name).ctrl[0]
+    Returns:
+    - float: The control value of the specified joint.
+    """
+    return data.actuator(actuator_name).ctrl[0]
 
-def set_actuator_ctrl(data: mj.MjData, actuator_name:str, ctrl:float) -> None:
-	"""
-	Set the control value for a specific joint in the MuJoCo simulation.
 
-	Parameters:
-	- ctrl (float): The control value to be set for the joint.
-	- actuator_name (str): The name of the joint for which the control value is to be set.
-	"""
-	data.actuator(actuator_name).ctrl = ctrl
+def set_actuator_ctrl(data: mj.MjData, actuator_name: str, ctrl: float) -> None:
+    """
+    Set the control value for a specific joint in the MuJoCo simulation.
 
-def get_actuator_range(model, actuator_name:str) -> List[float]:
-	"""
-	Get the control range of a specific actuator in the MuJoCo model.
+    Parameters:
+    - ctrl (float): The control value to be set for the joint.
+    - actuator_name (str): The name of the joint for which the control value is to be set.
+    """
+    data.actuator(actuator_name).ctrl = ctrl
 
-	Parameters:
-	- model: MuJoCo model object.
-	- actuator_name (str): The name of the actuator.
 
-	Returns:
-	- List[float]: A list containing the control range for the specified actuator.
-	"""
-	return model.actuator(actuator_name).ctrlrange
+def get_actuator_range(model, actuator_name: str) -> List[float]:
+    """
+    Get the control range of a specific actuator in the MuJoCo model.
+
+    Parameters:
+    - model: MuJoCo model object.
+    - actuator_name (str): The name of the actuator.
+
+    Returns:
+    - List[float]: A list containing the control range for the specified actuator.
+    """
+    return model.actuator(actuator_name).ctrlrange
+
 
 def get_joint_names(model: mj.MjModel) -> List[str]:
-	"""
-	Get a list of joint names from the MuJoCo model.
+    """
+    Get a list of joint names from the MuJoCo model.
 
-	Parameters:
-	- model (mj.MjModel): The MuJoCo model.
+    Parameters:
+    - model (mj.MjModel): The MuJoCo model.
 
-	Returns:
-	- List[str]: A list containing the names of all joints in the MuJoCo model.
-	"""
-	return [model.joint(i).name for i in range(model.njnt)]
+    Returns:
+    - List[str]: A list containing the names of all joints in the MuJoCo model.
+    """
+    return [model.joint(i).name for i in range(model.njnt)]
+
 
 def get_joint_value(data: mj.MjData, joint_name: str, rad: bool = True) -> float:
-	"""
-	Retrieve the value of a specific joint in the MuJoCo simulation.
+    """
+    Retrieve the value of a specific joint in the MuJoCo simulation.
 
-	Parameters:
-	- data (mj.MjData): MuJoCo data object.
-	- joint_name (str): The name of the joint for which the value is to be retrieved.
-	- rad (bool, optional): If True, return the joint value in radians; if False, return in degrees (default is True).
+    Parameters:
+    - data (mj.MjData): MuJoCo data object.
+    - joint_name (str): The name of the joint for which the value is to be retrieved.
+    - rad (bool, optional): If True, return the joint value in radians; if False, return in degrees (default is True).
 
-	Returns:
-	- float: The value of the specified joint.
-	"""
-	if joint_name == "":
-		return 0
-	return data.joint(joint_name).qpos[0] if rad else degrees(data.joint(joint_name).qpos[0])
+    Returns:
+    - float: The value of the specified joint.
+    """
+    if joint_name == "":
+        return 0
+    return (
+        data.joint(joint_name).qpos[0]
+        if rad
+        else np.rad2deg(data.joint(joint_name).qpos[0])
+    )
+
 
 def set_joint_value(data: mj.MjData, joint_name: str, q: float) -> None:
-	"""
-	Set the value of a specific joint in the MuJoCo simulation.
+    """
+    Set the value of a specific joint in the MuJoCo simulation.
 
-	Parameters:
-	- data (mj.MjData): MuJoCo data object.
-	- joint_name (str): The name of the joint for which the value is to be set.
-	- q (float): The value to be set for the joint.
-	"""
-	data.joint(joint_name).qpos[0] = q
+    Parameters:
+    - data (mj.MjData): MuJoCo data object.
+    - joint_name (str): The name of the joint for which the value is to be set.
+    - q (float): The value to be set for the joint.
+    """
+    data.joint(joint_name).qpos[0] = q
 
-def get_joint_range(model, joint_name:str) -> np.ndarray:
-	"""
-	Get the range of a specific joint in the MuJoCo model.
 
-	Parameters:
-	- model: MuJoCo model object.
-	- joint_name (str): The name of the joint.
+def get_joint_range(model, joint_name: str) -> np.ndarray:
+    """
+    Get the range of a specific joint in the MuJoCo model.
 
-	Returns:
-	- List[float]: A list containing the range for the specified joint.
-	"""
-	if joint_name == "":
-		return [0,0]
-	return model.joint(joint_name).range
+    Parameters:
+    - model: MuJoCo model object.
+    - joint_name (str): The name of the joint.
 
-def is_done_actuator(data: mj.MjData, joint_name:str ,actuator_name: str, epsilon:float = 8e-06) -> bool:
-	"""
-	Check if the joint and actuator values are within a specified epsilon difference.
+    Returns:
+    - List[float]: A list containing the range for the specified joint.
+    """
+    if joint_name == "":
+        return [0, 0]
+    return model.joint(joint_name).range
 
-	Parameters:
-	- data (mj.MjData): MuJoCo data object.
-	- joint_name (str): The name of the joint.
-	- actuator_name (str): The name of the actuator.
-	- epsilon (float, optional): The acceptable difference between joint and actuator values (default is 1e-1).
 
-	Returns:
-	- bool: True if the difference is within the specified epsilon, False otherwise.
-	"""
-	q_joint = get_joint_value(data,joint_name)
-	q_actuator = get_actuator_ctrl(data,actuator_name)
-	return abs(q_joint - q_actuator) < epsilon
+def is_done_actuator(
+    data: mj.MjData, joint_name: str, actuator_name: str, epsilon: float = 8e-06
+) -> bool:
+    """
+    Check if the joint and actuator values are within a specified epsilon difference.
 
-def get_joint_actuator_diff(data: mj.MjData, joint_name:str ,actuator_name: str) -> List[float]:
-	"""
-	Get the difference between the joint and actuator values.
+    Parameters:
+    - data (mj.MjData): MuJoCo data object.
+    - joint_name (str): The name of the joint.
+    - actuator_name (str): The name of the actuator.
+    - epsilon (float, optional): The acceptable difference between joint and actuator values (default is 1e-1).
 
-	Parameters:
-	- data (mj.MjData): MuJoCo data object.
-	- joint_name (str): The name of the joint.
-	- actuator_name (str): The name of the actuator.
+    Returns:
+    - bool: True if the difference is within the specified epsilon, False otherwise.
+    """
+    q_joint = get_joint_value(data, joint_name)
+    q_actuator = get_actuator_ctrl(data, actuator_name)
+    return abs(q_joint - q_actuator) < epsilon
 
-	Returns:
-	- List[float]: A list containing the difference between the joint and actuator values.
-	"""
-	q_joint = get_joint_value(data,joint_name)
-	q_actuator = get_actuator_ctrl(data,actuator_name)
-	return q_joint - q_actuator
+
+def get_joint_actuator_diff(
+    data: mj.MjData, joint_name: str, actuator_name: str
+) -> List[float]:
+    """
+    Get the difference between the joint and actuator values.
+
+    Parameters:
+    - data (mj.MjData): MuJoCo data object.
+    - joint_name (str): The name of the joint.
+    - actuator_name (str): The name of the actuator.
+
+    Returns:
+    - List[float]: A list containing the difference between the joint and actuator values.
+    """
+    q_joint = get_joint_value(data, joint_name)
+    q_actuator = get_actuator_ctrl(data, actuator_name)
+    return q_joint - q_actuator
+
 
 def get_object_pose(data: mj.MjData, object_name: str) -> sm.SE3:
-	"""
-	Get the current pose of an object in the MuJoCo simulation.
+    """
+    Get the current pose of an object in the MuJoCo simulation.
 
-	Parameters:
-	- data (mj.MjData): MuJoCo data object.
-	- object_name (str): Name of the object whose pose needs to be retrieved.
+    Parameters:
+    - data (mj.MjData): MuJoCo data object.
+    - object_name (str): Name of the object whose pose needs to be retrieved.
 
-	Returns:
-	- smb.SE3: The current pose of the object as a spatialmath SE3 object.
-	"""
-	# Retrieve the current position and quaternion orientation of the object
-	xpos = data.body(object_name).xpos[:3]
-	xquat = data.body(object_name).xquat
+    Returns:
+    - smb.SE3: The current pose of the object as a spatialmath SE3 object.
+    """
+    # Retrieve the current position and quaternion orientation of the object
+    xpos = data.body(object_name).xpos[:3]
+    xquat = data.body(object_name).xquat
 
-	# Convert quaternion to rotation matrix
-	rotation_matrix = smb.q2r(xquat)
+    # Convert quaternion to rotation matrix
+    rotation_matrix = smb.q2r(xquat)
 
-	# Create spatialmath SE3 object
-	current_pose = make_tf(pos=xpos,ori=rotation_matrix)
+    # Create spatialmath SE3 object
+    current_pose = make_tf(pos=xpos, ori=rotation_matrix)
 
-	return current_pose
+    return current_pose
 
-def set_object_pose(data: mj.MjData, model: mj.MjModel, object_name: str,
-					pos: List = [0.5, 0.5, 0.5],
-					ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0],
-					pose: Union[None, List[float], np.ndarray, sm.SE3] = None) -> np.ndarray:
-	"""
-	Set the pose of an object in the MuJoCo simulation.
 
-	Parameters:
-	- data (mj.MjData): MuJoCo data object.
-	- model (mj.MjModel): MuJoCo model object.
-	- object_name (str): Name of the object whose pose needs to be set.
-	- pos (List): Position [x, y, z] of the object.
-	- ori (Union[np.ndarray, SE3]): Orientation of the object as a quaternion [qw, qx, qy, qz] or SE3 object.
-	- pose (Union[None, List[float], np.ndarray, SE3]): If provided, set the pose directly.
+def set_object_pose(
+    data: mj.MjData,
+    model: mj.MjModel,
+    object_name: str,
+    pos: List = [0.5, 0.5, 0.5],
+    ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0],
+    pose: Union[None, List[float], np.ndarray, sm.SE3] = None,
+) -> np.ndarray:
+    """
+    Set the pose of an object in the MuJoCo simulation.
 
-	Returns:
-	- np.ndarray: The current pose of the object [x, y, z, qw, qx, qy, qz].
-	"""
+    Parameters:
+    - data (mj.MjData): MuJoCo data object.
+    - model (mj.MjModel): MuJoCo model object.
+    - object_name (str): Name of the object whose pose needs to be set.
+    - pos (List): Position [x, y, z] of the object.
+    - ori (Union[np.ndarray, SE3]): Orientation of the object as a quaternion [qw, qx, qy, qz] or SE3 object.
+    - pose (Union[None, List[float], np.ndarray, SE3]): If provided, set the pose directly.
 
-	if pose is not None:
-		if isinstance(pose, sm.SE3):
-			target_pose = pose
-		else:
-			# Assuming pose is a list or numpy array [x, y, z, qw, qx, qy, qz]
-			target_pose = sm.SE3(pose[:3], pose[3:])
-	else:
-		# Use the provided position and orientation
-		target_pose = make_tf(pos=pos, ori=ori)
+    Returns:
+    - np.ndarray: The current pose of the object [x, y, z, qw, qx, qy, qz].
+    """
 
-	# Set the pose
-	data.body(object_name).xpos[:3] = target_pose.t
-	data.body(object_name).xquat[:] = smb.r2q(target_pose.R)
+    if pose is not None:
+        if isinstance(pose, sm.SE3):
+            target_pose = pose
+        else:
+            # Assuming pose is a list or numpy array [x, y, z, qw, qx, qy, qz]
+            target_pose = sm.SE3(pose[:3], pose[3:])
+    else:
+        # Use the provided position and orientation
+        target_pose = make_tf(pos=pos, ori=ori)
 
-	# Return the current pose
-	current_pose = np.concatenate([data.body(object_name).xpos[:3], data.body(object_name).xquat])
-	return current_pose
+    # Set the pose
+    data.body(object_name).xpos[:3] = target_pose.t
+    data.body(object_name).xquat[:] = smb.r2q(target_pose.R)
+
+    # Return the current pose
+    current_pose = np.concatenate(
+        [data.body(object_name).xpos[:3], data.body(object_name).xquat]
+    )
+    return current_pose
+
 
 def get_body_names(model: mj.MjModel) -> List[str]:
-	"""
-	Retrieves the names of all bodies in the given Mujoco model.
+    """
+    Retrieves the names of all bodies in the given Mujoco model.
 
-	Parameters:
-		model (mj.MjModel): The Mujoco model.
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
 
-	Returns:
-		List[str]: A list containing the names of all bodies in the model.
-	"""
-	return [model.body(i).name for i in range(model.nbody)]
+    Returns:
+            List[str]: A list containing the names of all bodies in the model.
+    """
+    return [model.body(i).name for i in range(model.nbody)]
+
 
 def get_body_id(model: mj.MjModel, body_name: str) -> int:
-	"""
-	Retrieves the id of a body in the given Mujoco model.
+    """
+    Retrieves the id of a body in the given Mujoco model.
 
-	Parameters:
-		model (mj.MjModel): The Mujoco model.
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
 
-	Returns:
-		int: Body id of body_name
-	"""
-	return model.body(body_name).id
+    Returns:
+            int: Body id of body_name
+    """
+    return model.body(body_name).id
+
 
 def get_geom_names(model: mj.MjModel) -> List[str]:
-	"""
-	Retrieves the names of all geoms (geometries) in the given Mujoco model.
+    """
+    Retrieves the names of all geoms (geometries) in the given Mujoco model.
 
-	Parameters:
-		model (mj.MjModel): The Mujoco model.
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
 
-	Returns:
-		List[str]: A list containing the names of all geoms in the model.
-	"""
-	return [model.geom(i).name for i in range(model.ngeom)]
+    Returns:
+            List[str]: A list containing the names of all geoms in the model.
+    """
+    return [model.geom(i).name for i in range(model.ngeom)]
+
 
 def get_body_pose(body_name: str, data: mj.MjData) -> sm.SE3:
-	"""
-	Retrieves the pose (position and orientation) of a specific body in the Mujoco simulation.
+    """
+    Retrieves the pose (position and orientation) of a specific body in the Mujoco simulation.
 
-	Parameters:
-		body_name (str): The name of the body.
-		data (mj.MjData): The Mujoco data associated with the simulation.
+    Parameters:
+            body_name (str): The name of the body.
+            data (mj.MjData): The Mujoco data associated with the simulation.
 
-	Returns:
-		SE3: The pose (position and orientation) of the specified body.
-	"""
+    Returns:
+            SE3: The pose (position and orientation) of the specified body.
+    """
 
-	t = data.body(body_name).xpos[:3]
-	q = data.body(body_name).xquat
-	return make_tf(pos=t,ori=q)
+    t = data.body(body_name).xpos[:3]
+    q = data.body(body_name).xquat
+    return make_tf(pos=t, ori=q)
+
 
 def get_geom_pose(data: mj.MjData, geom_name: str) -> sm.SE3:
-	"""
-	Retrieves the pose (position and orientation) of a specific geom (geometry) in the Mujoco simulation.
+    """
+    Retrieves the pose (position and orientation) of a specific geom (geometry) in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		geom_name (str): The name of the geom.
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            geom_name (str): The name of the geom.
 
-	Returns:
-		SE3: The pose (position and orientation) of the specified geom.
-	"""
-	t = data.geom(geom_name).xpos[:3]
-	R = np.array(data.geom(geom_name).xmat).reshape( (3,3) )
-	return make_tf(pos=t,ori=R)
+    Returns:
+            SE3: The pose (position and orientation) of the specified geom.
+    """
+    t = data.geom(geom_name).xpos[:3]
+    R = np.array(data.geom(geom_name).xmat).reshape((3, 3))
+    return make_tf(pos=t, ori=R)
 
-def set_joint_qpos0(model: mj.MjModel, joint_name: str, qpos0:float) -> None:
-	"""
-	Sets the default position of a joint in the Mujoco model.
 
-	Parameters:
-		model (mj.MjModel): The Mujoco model.
-		joint_name (str): The name of the joint.
-		qpos0 (float): The default position to be set for the joint.
-	"""
-	model.joint(joint_name).qpos0 = qpos0
-    
+def set_joint_qpos0(model: mj.MjModel, joint_name: str, qpos0: float) -> None:
+    """
+    Sets the default position of a joint in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            joint_name (str): The name of the joint.
+            qpos0 (float): The default position to be set for the joint.
+    """
+    model.joint(joint_name).qpos0 = qpos0
+
+
 def set_joint_q(data: mj.MjData, joint_name: str, q: float, unit: str = "rad") -> None:
-	"""
-	Sets the position (angle) of a joint in the Mujoco simulation.
+    """
+    Sets the position (angle) of a joint in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		joint_name (str): The name of the joint.
-		q (float): The position (angle) to be set for the joint.
-		unit (str, optional): Unit of the position value, either "rad" (radians) or "deg" (degrees).
-			Defaults to "rad".
-	"""
-	q = np.rad2deg(q) if unit != "rad" else q
-	data.joint(joint_name).qpos = q
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name of the joint.
+            q (float): The position (angle) to be set for the joint.
+            unit (str, optional): Unit of the position value, either "rad" (radians) or "deg" (degrees).
+                    Defaults to "rad".
+    """
+    q = np.rad2deg(q) if unit != "rad" else q
+    data.joint(joint_name).qpos = q
+
 
 def set_joint_dq(data: mj.MjData, joint_name: str, dq: float) -> None:
-	"""
-	Sets the velocity of a joint in the Mujoco simulation.
+    """
+    Sets the velocity of a joint in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		joint_name (str): The name of the joint.
-		dq (float): The velocity to be set for the joint.
-	"""
-	data.joint(joint_name).qvel = dq
-    
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name of the joint.
+            dq (float): The velocity to be set for the joint.
+    """
+    data.joint(joint_name).qvel = dq
+
+
 def set_joint_ddq(data: mj.MjData, joint_name: str, ddq: float) -> None:
-	"""
-	Sets the acceleration of a joint in the Mujoco simulation.
+    """
+    Sets the acceleration of a joint in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		joint_name (str): The name of the joint.
-		ddq (float): The acceleration to be set for the joint.
-	"""
-	data.joint(joint_name).qacc = ddq
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name of the joint.
+            ddq (float): The acceleration to be set for the joint.
+    """
+    data.joint(joint_name).qacc = ddq
+
 
 def get_joint_q(data: mj.MjData, joint_name: str) -> List[float]:
-	"""
-	Retrieves the position (angle) of a joint in the Mujoco simulation.
+    """
+    Retrieves the position (angle) of a joint in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		joint_name (str): The name of the joint.
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name of the joint.
 
-	Returns:
-		List[float]: The position (angle) of the specified joint.
-	"""
-	return data.joint(joint_name).qpos[0]
+    Returns:
+            List[float]: The position (angle) of the specified joint.
+    """
+    return data.joint(joint_name).qpos[0]
+
 
 def get_joint_dq(data: mj.MjData, joint_name: str) -> List[float]:
-	"""
-	Retrieves the velocity of a joint in the Mujoco simulation.
+    """
+    Retrieves the velocity of a joint in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		joint_name (str): The name of the joint.
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name of the joint.
 
-	Returns:
-		List[float]: The velocity of the specified joint.
-	"""
-	return data.joint(joint_name).qvel[0]
+    Returns:
+            List[float]: The velocity of the specified joint.
+    """
+    return data.joint(joint_name).qvel[0]
+
 
 def get_joint_ddq(data: mj.MjData, joint_name: str) -> List[float]:
-	"""
-	Retrieves the acceleration of a joint in the Mujoco simulation.
+    """
+    Retrieves the acceleration of a joint in the Mujoco simulation.
 
-	Parameters:
-		data (mj.MjData): The Mujoco data associated with the simulation.
-		joint_name (str): The name of the joint.
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name of the joint.
 
-	Returns:
-		List[float]: The acceleration of the specified joint.
-	"""
-	return data.joint(joint_name).qacc[0]
+    Returns:
+            List[float]: The acceleration of the specified joint.
+    """
+    return data.joint(joint_name).qacc[0]
+
 
 def get_mj_model(scene_path: str) -> mj.MjModel:
-	"""
-	Load a MuJoCo model from an XML file.
+    """
+    Load a MuJoCo model from an XML file.
 
-	Args:
-		scene_path (str): The file path to the XML scene file.
+    Args:
+            scene_path (str): The file path to the XML scene file.
 
-	Returns:
-		mj.MjModel: The MuJoCo model loaded from the XML file.
+    Returns:
+            mj.MjModel: The MuJoCo model loaded from the XML file.
 
-	Raises:
-		FileNotFoundError: If the specified XML file does not exist.
-		ValueError: If the XML file is invalid or cannot be parsed.
-	"""
-	return mj.MjModel.from_xml_path(filename=scene_path)
+    Raises:
+            FileNotFoundError: If the specified XML file does not exist.
+            ValueError: If the XML file is invalid or cannot be parsed.
+    """
+    return mj.MjModel.from_xml_path(filename=scene_path)
+
 
 def get_mj_data(model: mj.MjModel) -> mj.MjData:
-	"""
-	Initialize a MuJoCo data structure from a given model.
+    """
+    Initialize a MuJoCo data structure from a given model.
 
-	Args:
-		model (mj.MjModel): The MuJoCo model object for which to create the data structure.
+    Args:
+            model (mj.MjModel): The MuJoCo model object for which to create the data structure.
 
-	Returns:
-		mj.MjData: The MuJoCo data structure initialized from the given model.
+    Returns:
+            mj.MjData: The MuJoCo data structure initialized from the given model.
 
-	Raises:
-		ValueError: If the provided model object is invalid or cannot be processed.
-	"""
-	return mj.MjData(model)
+    Raises:
+            ValueError: If the provided model object is invalid or cannot be processed.
+    """
+    return mj.MjData(model)
 
-def load_mj_state(model: mj.MjModel, data: mj.MjData, state_name: str, log: bool = True) -> None:
-	"""
-	Loads a Mujoco simulation state from a Mujoco XML include file.
 
-	Parameters:
-	- model (mj.MjModel): Mujoco model object.
-	- data (mj.MjData): Mujoco data object to load the state into.
-	- state_name (str): Name of the state to load.
+def get_mj_camera() -> mj.MjvCamera:
+    """
+    Internal method to get the MuJoCo camera instance.
 
-	Returns:
-	- None
-	"""
-	# with lock:
-	state_id = model.keyframe(state_name).id
-	mj.mj_resetDataKeyframe(model, data, state_id)
-	if log:
-		print(f"Loaded : \"{state_name}\" keyframe")
+    Returns:
+    - mj.MjvCamera: MuJoCo camera instance.
+    """
+    return mj.MjvCamera()
+
+
+def get_mj_options() -> mj.MjvOption:
+    """
+    Internal method to get the MuJoCo viewer options.
+
+    Returns:
+    - mj.MjvOption: MuJoCo viewer options.
+    """
+    return mj.MjvOption()
+
+
+def get_mj_window(model: mj.MjModel, data: mj.MjData, keyboard_callback) -> Handle:
+    """
+    Internal method to get the MuJoCo viewer window.
+
+    Returns:
+    - Handle: MuJoCo viewer window.
+    """
+    return mj.viewer.launch_passive(model, data, key_callback=keyboard_callback)
+
+
+def get_mj_scene(model: mj.MjModel, maxgeom: int = 10000) -> mj.MjvScene:
+    """
+    Internal method to get the MuJoCo scene instance.
+
+    Parameters:
+    - maxgeom (int): Maximum number of geometries in the scene.
+
+    Returns:
+    - mj.MjvScene: MuJoCo scene instance.
+    """
+    return mj.MjvScene(model, maxgeom=maxgeom)
+
+
+def get_mj_perturbation() -> mj.MjvPerturb:
+    """
+    Internal method to get the MuJoCo perturbation instance.
+
+    Returns:
+    - mj.MjvPerturb: MuJoCo perturbation instance.
+    """
+    return mj.MjvPerturb()
+
+
+def get_mj_context(
+    model: mj.MjModel = None, font_code: int = mj.mjtFontScale.mjFONTSCALE_150
+) -> mj.MjrContext:
+    """
+    Internal method to get the MuJoCo context instance.
+
+    Parameters:
+    - model (mj.MjModel): MuJoCo model instance.
+    - font_code (int): Font code for rendering.
+
+    Returns:
+    - mj.MjrContext: MuJoCo context instance.
+    """
+    if model is not None:
+        return mj.MjrContext(model, font_code)
+    return mj.MjrContext()
 
 
 def get_sensor_data(data: mj.MjData) -> np.ndarray:
-	"""
-	Get sensor data from MuJoCo data object.
+    """
+    Get sensor data from MuJoCo data object.
 
-	Args:
-		data (mj.MjData): MuJoCo data object.
+    Args:
+            data (mj.MjData): MuJoCo data object.
 
-	Returns:
-		np.ndarray: Sensor data.
-	"""
-	return data.sensordata
+    Returns:
+            np.ndarray: Sensor data.
+    """
+    return data.sensordata
 
 
 def get_actuator_id(model: mj.MjModel, actuator_name: str) -> List[str]:
-	"""
-	Get the ID of the specified actuator in the MuJoCo model.
+    """
+    Get the ID of the specified actuator in the MuJoCo model.
 
-	Args:
-		model (mj.MjModel): MuJoCo model object.
-		actuator_name (str): Name of the actuator.
+    Args:
+            model (mj.MjModel): MuJoCo model object.
+            actuator_name (str): Name of the actuator.
 
-	Returns:
-		List[str]: ID of the actuator.
-	"""
-	return model.actuator(actuator_name).id
+    Returns:
+            List[str]: ID of the actuator.
+    """
+    return model.actuator(actuator_name).id
+
+
+def get_body_parent_id(model: mj.MjModel, body_name: str):
+    """
+    Get the parent ID of the specified body in the MuJoCo model.
+
+    Args:
+            model (mj.MjModel): MuJoCo model object.
+            body_name (str): Name of the body.
+
+    Returns:
+            int: Parent ID of the body.
+    """
+    return model.body(body_name).parentid[0]
+
+
+def get_body_parent_name(model: mj.MjModel, body_name: str):
+    """
+    Get the parent name of the specified body in the MuJoCo model.
+
+    Args:
+            model (mj.MjModel): MuJoCo model object.
+            body_name (str): Name of the body.
+
+    Returns:
+            str: Name of the parent body.
+    """
+    parent_id = model.body(body_name).parentid[0]
+    return body_id2name(model, parent_id)
+
+
+def body_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Convert a body ID to its corresponding name in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            id (int): The ID of the body.
+
+    Returns:
+            str: The name of the body corresponding to the given ID.
+    """
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_BODY, id)
+
+
+def body_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Convert a body name to its corresponding ID in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            name (str): The name of the body.
+
+    Returns:
+            int: The ID of the body corresponding to the given name.
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, name)
+
+
+def geom_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Convert a geom ID to its corresponding name in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            id (int): The ID of the geom.
+
+    Returns:
+            str: The name of the geom corresponding to the given ID.
+    """
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, id)
+
+
+def geom_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Convert a geom name to its corresponding ID in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            name (str): The name of the geom.
+
+    Returns:
+            int: The ID of the geom corresponding to the given name.
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, name)
+
+
+def site_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Convert a site ID to its corresponding name in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            id (int): The ID of the site.
+
+    Returns:
+            str: The name of the site corresponding to the given ID.
+    """
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_SITE, id)
+
+
+def site_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Convert a site name to its corresponding ID in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            name (str): The name of the site.
+
+    Returns:
+            int: The ID of the site corresponding to the given name.
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, name)
+
+
+def joint_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Get the name of a joint in the Mujoco model by its ID.
+
+    Args:
+            model (mj.MjModel): The Mujoco model object.
+            id (int): The ID of the joint.
+
+    Returns:
+            str: The name of the joint.
+
+    """
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_JOINT, id)
+
+
+def joint_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Get the ID of a joint in the Mujoco model by its name.
+
+    Args:
+            model (mj.MjModel): The Mujoco model object.
+            name (str): The name of the joint.
+
+    Returns:
+            int: The ID of the joint.
+
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, name)
+
+
+def load_mj_state(
+    model: mj.MjModel, data: mj.MjData, state_name: str, lock: Lock, log: bool = True
+) -> None:
+    """
+    Loads a Mujoco simulation state from a Mujoco XML include file.
+
+    Parameters:
+    - model (mj.MjModel): Mujoco model object.
+    - data (mj.MjData): Mujoco data object to load the state into.
+    - state_name (str): Name of the state to load.
+
+    Returns:
+    - None
+    """
+    with lock:
+        state_id = model.keyframe(state_name).id
+        mj.mj_resetDataKeyframe(model, data, state_id)
+        if log:
+            print(f'Loaded : "{state_name}" keyframe')
+
+
+def save_mj_state(
+    data: mj.MjData, state_name: str, save_path: str = "states/states.xml"
+) -> None:
+    """
+    Save the state of a Mujoco simulation to an XML file.
+
+    Args:
+            data (mj.MjData): Mujoco data object containing the state to be saved.
+            state_name (str): Name of the state to be saved.
+            save_path (str, optional): File path where the XML file will be saved. Defaults to "states/states.xml".
+
+    Returns:
+            None
+    """
+    import os
+    import xml.etree.ElementTree as ET
+    from xml.dom import minidom
+
+    # Function to replace illegal characters in XML with appropriate representations
+    def replace_illegal_chars(text: str) -> str:
+        return text.replace("&#10;", "")
+
+    # Check if the file exists or is empty
+    if not os.path.exists(save_path) or os.stat(save_path).st_size == 0:
+        # Create a new XML file with a root element
+        root = ET.Element("mujocoinclude")
+        keyframe_element = ET.SubElement(root, "keyframe")
+
+        # Create the directory if it doesn't exist
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    else:
+        tree = ET.parse(save_path)
+        root = tree.getroot()
+
+        # Find all keyframe elements or create one if none exists
+        keyframe_elements = root.findall(".//keyframe")
+        if not keyframe_elements:
+            keyframe_element = ET.SubElement(root, "keyframe")
+        else:
+            keyframe_element = keyframe_elements[0]
+
+        # Check if a key with the same name already exists and update it
+        existing_keys = keyframe_element.findall(f"./key[@name='{state_name}']")
+        if existing_keys:
+            existing_key = existing_keys[0]
+            existing_key.set("time", replace_illegal_chars(str(data.time)))
+            print(len(data.qpos))
+            print(len(data.qvel))
+            existing_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
+            existing_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
+            existing_key.set("ctrl", replace_illegal_chars(str(data.ctrl)[1:-1]))
+            existing_key.set("mpos", replace_illegal_chars(str(data.mocap_pos)[2:-2]))
+            existing_key.set("mquat", replace_illegal_chars(str(data.mocap_quat)[2:-2]))
+            tree.write(save_path)
+            print(f"Overwrote state {state_name} to {save_path}")
+            return
+
+    # Create a new key element
+    new_key = ET.Element("key")
+    new_key.set("name", state_name)
+    new_key.set("time", replace_illegal_chars(str(data.time)))
+    new_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
+    new_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
+    new_key.set("ctrl", replace_illegal_chars(str(data.ctrl)[1:-1]))
+    new_key.set("mpos", replace_illegal_chars(str(data.mocap_pos)[2:-2]))
+    new_key.set("mquat", replace_illegal_chars(str(data.mocap_quat)[2:-2]))
+
+    # Append the new key to the keyframe element
+    keyframe_element.append(new_key)
+
+    # Save the modified XML back to the file with proper indentation
+    xml_str = ET.tostring(root, encoding="utf-16")
+    parsed_xml = minidom.parseString(xml_str)
+    with open(save_path, "w") as file:
+        file.write(parsed_xml.toprettyxml(indent="    "))
+
+    print(f"Saved state {state_name} to {save_path}")
+
+
+def get_model_body_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve the IDs of the bodies belonging to a specified model in a Mujoco simulation.
+
+    Args:
+            model (mj.MjModel): The Mujoco model object.
+            model_name (str): The name of the model whose bodies are to be retrieved.
+
+    Returns:
+            List[int]: A list of body IDs belonging to the specified model.
+    """
+    # Get all body names that are not "world"
+    body_names = [bn for bn in get_body_names(model) if "world" not in bn]
+
+    # Function to recursively get children of a body
+    def get_children(parent_id: int, body_names: List[str], visited: set) -> List[int]:
+        children = [
+            i
+            for i, name in enumerate(body_names)
+            if model.body_parentid[i] == parent_id and i not in visited
+        ]
+        visited.update(children)
+        for child in children:
+            children.extend(get_children(child, body_names, visited))
+        return children
+
+    # Function to recursively get descendants of a body
+    def get_descendants(body_id: int, body_names: List[str], visited: set) -> List[int]:
+        descendants = [body_id]
+        children = get_children(body_id, body_names, visited)
+        for child in children:
+            descendants.extend(get_descendants(child, body_names, visited))
+        return descendants
+
+    # Get IDs of children of "world" body
+    children_of_world = [
+        i for i, name in enumerate(body_names) if model.body_parentid[i] == 0
+    ]
+
+    # Generate tree structures for each child of "world"
+    trees = [[child_id] for child_id in children_of_world]
+
+    visited = set(children_of_world)
+
+    for i, tree in enumerate(trees):
+        children = get_children(tree[-1], body_names, visited)
+        for child in children:
+            trees[i].extend(get_descendants(child, body_names, visited))
+
+    # Find the tree representing the model_name
+    for tree in trees:
+        for body_id in tree:
+            if model_name in body_id2name(model, body_id):
+                return tree
+
+    # If model_name not found, return an empty list
+    return []
+
+
+def get_model_geom_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve the IDs of the geometries associated with a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose geometries are to be retrieved.
+
+    Returns:
+        List[int]: A list of geometry IDs associated with the specified model.
+    """
+    # Get body IDs belonging to the specified model
+    body_ids = get_model_body_ids(model, model_name)
+
+    # List to store geometry IDs
+    geom_ids = []
+
+    # Iterate through all geometries in the model
+    for geom_id in range(model.ngeom):
+        # Check if the geometry's bodyid matches any of the body IDs
+        if model.geom_bodyid[geom_id] in body_ids:
+            # If matched, add the geometry ID to the list
+            geom_ids.append(geom_id)
+
+    return geom_ids
+
+
+def get_model_joint_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve the IDs of the joints associated with a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose joints are to be retrieved.
+
+    Returns:
+        List[int]: A list of joint IDs associated with the specified model.
+    """
+    # Get body IDs belonging to the specified model
+    body_ids = get_model_body_ids(model, model_name)
+
+    # List to store joint IDs
+    joint_ids = []
+
+    # Iterate through all joints in the model
+    for jnt_id in range(model.njnt):
+        # Check if the joint's bodyid matches any of the body IDs
+        if model.jnt_bodyid[jnt_id] in body_ids:
+            # If matched, add the joint ID to the list
+            joint_ids.append(jnt_id)
+
+    return joint_ids
+
+
+def get_model_actuator_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve the IDs of the actuators associated with a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose actuators are to be retrieved.
+
+    Returns:
+        List[int]: A list of actuator IDs associated with the specified model.
+    """
+    return [
+        model.actuator(an).id for an in get_actuator_names(model) if model_name in an
+    ]
+
+
+def get_model_body_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the names of the bodies belonging to a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose bodies are to be retrieved.
+
+    Returns:
+        List[int]: A list of body IDs belonging to the specified model.
+    """
+    return [body_id2name(model, bid) for bid in get_model_body_ids(model, model_name)]
+
+
+def get_model_geom_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the names of the geometries associated with a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose geometries are to be retrieved.
+
+    Returns:
+        List[int]: A list of geometry IDs associated with the specified model.
+    """
+    return [geom_id2name(model, gid) for gid in get_model_geom_ids(model, model_name)]
+
+
+def get_model_joint_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the names of the joints associated with a specified model in a Mujoco simulation.
+
+    Args:
+            model (mj.MjModel): The Mujoco model object.
+            model_name (str): The name of the model whose joints are to be retrieved.
+
+    Returns:
+            List[str]: A list of joint names associated with the specified model.
+    """
+    return [joint_id2name(model, jid) for jid in get_model_joint_ids(model, model_name)]
+
+
+def get_model_actuator_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the names of the actuators associated with a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose actuators are to be retrieved.
+
+    Returns:
+        List[str]: A list of actuator names associated with the specified model.
+    """
+    return [
+        model.actuator(an).name for an in get_actuator_names(model) if model_name in an
+    ]
+
+
+def set_actuator_forcerange(
+    model: mj.MjModel, actuator_name: str, force_range: Union[List, tuple]
+) -> None:
+    """
+    Set the force range of the specified actuator in a Mujoco simulation model.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        actuator_name (str): The name of the actuator whose force range is to be set.
+        force_range (Union[List, tuple]): The force range to be set for the actuator.
+            Should be a list or tuple containing two elements representing the minimum and maximum force values.
+
+    Returns:
+        None
+    """
+    if (
+        isinstance(actuator_name, list)
+        or isinstance(actuator_name, np.ndarray)
+        or isinstance(actuator_name, tuple)
+    ):
+        actuator_name = actuator_name[0]
+    model.actuator(actuator_name).forcerange = force_range
+
+
+def get_actuator_forcerange(model: mj.MjModel, actuator_name: str) -> List[float]:
+    """
+    Retrieve the force range of the specified actuator in a Mujoco simulation model.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        actuator_name (str): The name of the actuator whose force range is to be retrieved.
+
+    Returns:
+        List[float]: Force range of the specified actuator.
+    """
+    return model.actuator(actuator_name).forcerange

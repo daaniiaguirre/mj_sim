@@ -1,95 +1,107 @@
-
-import mujoco as mj
+import queue
 import time
-import mujoco.viewer
+from threading import Lock
 
 import glfw
-
-from ur5e import UR5e
-
-from utils.rtb import make_tf
-
-from utils.mj import (
-	get_mj_data,
-	get_mj_model,
-	load_mj_state,
-	get_sensor_data,
-)
-
-import math
-
+import mujoco as mj
+import mujoco.viewer
 import spatialmath as sm
 
+from robots.ur5e import UR5e
+from sensors.camera import Camera
+from utils.mj import get_mj_data, get_mj_model, load_mj_state
+
+
 class MjSim:
-	def __init__(self, args) -> None:
-		self._args = args
-		self._scene_path = self._args.scene_path
-		self._model      = get_mj_model(scene_path=self._scene_path)
-		self._data       = get_mj_data(self._model)
+    def __init__(self, args) -> None:
+        self._args = args
+        self._scene_path = self._args.scene_path
+        self._model = get_mj_model(scene_path=self._scene_path)
+        self._data = get_mj_data(self._model)
 
-		self.dt = 0.002
-		self._model.opt.timestep = self.dt
+        self.dt = 0.002
+        self._model.opt.timestep = self.dt
 
-		# register control loop to trigger at each timestep
-		mj.set_mjcb_control(self.controller_callback)
-  
-		# UR5e robot interface
-		self.ur5e = UR5e(args, self._data, self._model)
+        # register control loop to trigger at each timestep
+        mj.set_mjcb_control(self.controller_callback)
 
-	def keyboard_callback(self, key) -> None:
-		"""
-		Method for the keyboard callback. This method should not be called explicitly.
+        # UR5e robot interface
+        self.ur5e = UR5e(args, self._data, self._model)
 
-		Parameters:
-		- key: Keyboard input.
+        # lock to set state
+        self._lock = Lock()
 
-		Returns:
-		- None.
-		"""
-		if key == glfw.KEY_SPACE:
-			print("Hello, MuJoCo engineer!")
-			self.ur5e.set_ee_pose(T = self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.44))
-			print(self.ur5e.w)
+        # camera in scene
+        self.cam = Camera(self._args, self._model, self._data, "cam")
 
-	def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
-		"""
-		Method for the controller callback. This method should not be called explicitly, 
-		but is invoked at each time step.
+    def keyboard_callback(self, key) -> None:
+        """
+        Method for the keyboard callback. This method should not be called explicitly.
 
-		Parameters:
-		- model (mj.MjModel): MuJoCo model instance.
-		- data (mj.MjData): MuJoCo data instance.
+        Parameters:
+        - key: Keyboard input.
 
-		Returns:
-		- None.
-		"""
-		if not self._args.manual:
-			self.ur5e.step()
+        Returns:
+        - None.
+        """
+        if key == glfw.KEY_SPACE:
+            print("Hello, MuJoCo engineer!")
+            self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.44))
+            print(self.ur5e.w)
+        elif key == glfw.KEY_PERIOD:
+            print("Shoot! I just took a picture")
+            self.cam.shoot()
 
-	def run(self) -> None:
-		"""
-		Method for running the MuJoCo viewer main loop.
+    def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
+        """
+        Method for the controller callback. This method should not be called explicitly,
+        but is invoked at each time step.
 
-		Returns:
-		- None.
-		"""
-		with mj.viewer.launch_passive(model=self._model, data=self._data, key_callback=self.keyboard_callback) as viewer:
+        Parameters:
+        - model (mj.MjModel): MuJoCo model instance.
+        - data (mj.MjData): MuJoCo data instance.
 
-			# load initial state
-			load_mj_state(self._model, self._data, "home")
-			mj.mj_step(self._model, self._data)
+        Returns:
+        - None.
+        """
+        if not self._args.manual_ctrl:
+            self.ur5e.step()
 
-			# Toggle site frame visualization.
-			if self._args.show_site_frames:
-				viewer.opt.frame = mj.mjtFrame.mjFRAME_SITE
+    def run(self) -> None:
+        """
+        Method for running the MuJoCo viewer main loop.
 
-			while viewer.is_running():
-				step_start = time.time()
+        Returns:
+        - None.
+        """
+        # in order to enable camera rendering in main thread, queue the key events
+        key_queue = queue.Queue()
 
-				# Step the simulation.
-				mj.mj_step(self._model, self._data)
+        with mj.viewer.launch_passive(
+            model=self._model,
+            data=self._data,
+            key_callback=lambda key: key_queue.put(key),
+        ) as viewer:
+            self.cam._renderer.render()
 
-				viewer.sync()
-				time_until_next_step = self.dt - (time.time() - step_start)
-				if time_until_next_step > 0:
-					time.sleep(time_until_next_step)
+            # load initial state
+            load_mj_state(self._model, self._data, "home", self._lock)
+            mj.mj_step(self._model, self._data)
+
+            # toggle site frame visualization.
+            if self._args.show_site_frames:
+                viewer.opt.frame = mj.mjtFrame.mjFRAME_SITE
+
+            while viewer.is_running():
+                step_start = time.time()
+
+                while not key_queue.empty():
+                    self.keyboard_callback(key_queue.get())
+
+                # step the simulation.
+                mj.mj_step(self._model, self._data)
+
+                viewer.sync()
+                time_until_next_step = self.dt - (time.time() - step_start)
+                if time_until_next_step > 0:
+                    time.sleep(time_until_next_step)

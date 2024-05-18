@@ -1,9 +1,0 @@
-
-
-<mujocoinclude>
-	<worldbody>
-		<body name="flexcell-top-box">
-			<geom name="flexcell-top-box" type="box" size="0.6 0.4 0.025" pos="0.6 0.4 0.025" solref="0.02 3" />
-		</body>
-	</worldbody>
-</mujocoinclude>

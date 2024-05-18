@@ -60,7 +60,7 @@ The manipulator is equipped with a force-torque sensor to measure contact forces
 # Cite this work
 To cite this work using `bibtex` please use the following
 ```bibtex
-@misc{staven2024mj_sim,
+@misc{staven2024mjsim,
   author       = {Staven, Victor M},
   title        = {mj_sim},
   version      = {1.0},
@@ -69,3 +69,7 @@ To cite this work using `bibtex` please use the following
   note         = {A repository to demonstrate, implement, test and learn control in MuJoCo.},
 }
 ``` 
+
+
+
+
