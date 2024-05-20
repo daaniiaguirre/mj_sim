@@ -35,7 +35,7 @@ def pcshow(point_cloud: Union[np.ndarray, list, str, o3d.geometry.PointCloud]):
     o3d.visualization.draw_geometries([pcd])
 
 
-def pcread(filename):
+def pcread(filename: str) -> np.ndarray:
     """
     Read a point cloud from a PCD file.
 
@@ -49,7 +49,9 @@ def pcread(filename):
     return np.asarray(pcd.points)
 
 
-def pcwrite(point_cloud, filename):
+def pcwrite(
+    filename: str, point_cloud: Union[np.ndarray, list, str, o3d.geometry.PointCloud]
+) -> None:
     """
     Write a point cloud to a PCD file.
 
@@ -122,3 +124,62 @@ def dehom(points: np.ndarray) -> np.ndarray:
         raise ValueError("Input points must be organized as nx4 or 4xn")
 
     return dehomogeneous_points
+
+
+def normalize(
+    image: Union[np.ndarray, list, str, o3d.geometry.PointCloud],
+) -> np.ndarray:
+    """
+    Normalize various types of input data to a NumPy array.
+
+    Parameters:
+    image (Union[np.ndarray, list, str, o3d.geometry.PointCloud]): The input data to be normalized. This can be:
+        - np.ndarray: A NumPy array representing an image or other data.
+        - list: A list of data points that can be converted to a NumPy array.
+        - str: A string representing the file path to an image or point cloud file.
+        - o3d.geometry.PointCloud: An Open3D point cloud object.
+
+    Returns:
+    np.ndarray: The normalized data as a NumPy array.
+
+    Raises:
+    ValueError: If the input type is not supported or if an error occurs during normalization.
+    """
+    if isinstance(image, np.ndarray):
+        # Normalize NumPy array
+        print(np.min(image), np.max(image))
+        return (image - np.min(image)) / (np.max(image) - np.min(image))
+
+    elif isinstance(image, list):
+        # Convert list to NumPy array and normalize
+        image_array = np.array(image)
+        return (image_array - np.min(image_array)) / (
+            np.max(image_array) - np.min(image_array)
+        )
+
+    elif isinstance(image, str):
+        # Check if the file is an image or a point cloud
+        if image.endswith((".png", ".jpg", ".jpeg", ".bmp", ".tiff")):
+            from PIL import Image
+
+            img = Image.open(image).convert("L")  # Convert to grayscale
+            img_array = np.array(img)
+            return (img_array - np.min(img_array)) / (
+                np.max(img_array) - np.min(img_array)
+            )
+        elif image.endswith((".ply", ".pcd", ".xyz")):
+            pcd = o3d.io.read_point_cloud(image)
+            pcd_array = np.asarray(pcd.points)
+            return (pcd_array - np.min(pcd_array)) / (
+                np.max(pcd_array) - np.min(pcd_array)
+            )
+        else:
+            raise ValueError("Unsupported file format")
+
+    elif isinstance(image, o3d.geometry.PointCloud):
+        # Normalize Open3D point cloud
+        pcd_array = np.asarray(image.points)
+        return (pcd_array - np.min(pcd_array)) / (np.max(pcd_array) - np.min(pcd_array))
+
+    else:
+        raise ValueError("Unsupported input type")

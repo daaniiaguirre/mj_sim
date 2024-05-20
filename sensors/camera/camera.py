@@ -34,14 +34,13 @@ class Camera:
         self._camera = mj.MjvCamera()
         self._scene = mj.MjvScene(self._model, maxgeom=10_000)
 
-        self._img = np.zeros((self._height, self._width, 3), dtype=np.uint8)
-        self._dimg = np.zeros((self._height, self._width, 1), dtype=np.float32)
-        self._pc = np.zeros((self._height, self._width, 1), dtype=np.float32)
+        self._image = np.zeros((self._height, self._width, 3), dtype=np.uint8)
+        self._depth_image = np.zeros((self._height, self._width, 1), dtype=np.float32)
+        self._seg_id_image = np.zeros((self._height, self._width, 3), dtype=np.float32)
+        self._point_cloud = np.zeros((self._height, self._width, 1), dtype=np.float32)
 
         if not os.path.exists(self._save_dir):
             os.makedirs(self._save_dir)
-
-        self._img = self._renderer.render()
 
     @property
     def height(self) -> int:
@@ -79,7 +78,7 @@ class Camera:
         Get the name of the camera.
 
         Returns:
-                str: The name of the camera.
+                str: The name of the camera.s
         """
         return self._cam_name
 
@@ -145,23 +144,35 @@ class Camera:
     def image(self) -> np.ndarray:
         """Return the captured RGB image."""
         self._renderer.update_scene(self._data, camera=self.name)
-        self._img = self._renderer.render()
-        return self._img
+        self._image = self._renderer.render()
+        return self._image
 
     @property
     def depth_image(self) -> np.ndarray:
         """Return the captured depth image."""
         self._renderer.update_scene(self._data, camera=self.name)
         self._renderer.enable_depth_rendering()
-        self._dimg = self._renderer.render()
+        self._depth_image = self._renderer.render()
         self._renderer.disable_depth_rendering()
-        return self._dimg
+        return self._depth_image
+
+    @property
+    def seg_image(self) -> np.ndarray:
+        """Return the captured segmentation image based on object's id."""
+        self._renderer.update_scene(self._data, camera=self.name)
+        self._renderer.enable_segmentation_rendering()
+
+        self._seg_id_image = self._renderer.render()[:, :, 0].reshape(
+            (self.height, self.width)
+        )
+        self._renderer.disable_segmentation_rendering()
+        return self._seg_id_image
 
     @property
     def point_cloud(self) -> np.ndarray:
         """Return the captured point cloud."""
-        self._pc = self._depth_to_point_cloud(self.depth_image)
-        return self._pc
+        self._point_cloud = self._depth_to_point_cloud(self.depth_image)
+        return self._point_cloud
 
     @property
     def fov(self) -> float:
@@ -235,10 +246,10 @@ class Camera:
         Returns:
         - None.
         """
-        self._img = self.image
-        self._dimg = self.depth_image
-        self._pc = self.point_cloud
-
+        self._image = self.image
+        self._depth_image = self.depth_image
+        self._point_cloud = self.point_cloud
+        self._seg_image = self.seg_image
         if autosave:
             self.save()
 
@@ -249,18 +260,22 @@ class Camera:
         - img_name: Name for the saved image file.
         """
         print(f"saving rgb image, depth image and point cloud to {self.save_dir}")
+
         if img_name == "":
+            timestamp = datetime.now()
             cv2.imwrite(
-                self._save_dir + f"{datetime.now()}_rgb.png",
-                cv2.cvtColor(self._img, cv2.COLOR_RGB2BGR),
+                self._save_dir + f"{timestamp}_rgb.png",
+                cv2.cvtColor(self.image, cv2.COLOR_RGB2BGR),
             )
-            np.save(self._save_dir + f"{datetime.now()}_depth.npy", self._dimg)
-            pcwrite(self._pc, self._save_dir + f"{datetime.now()}.pcd")
+            cv2.imwrite(self._save_dir + f"{timestamp}_seg.png", self.seg_image)
+            np.save(self._save_dir + f"{timestamp}_depth.npy", self.depth_image)
+            pcwrite(self._save_dir + f"{timestamp}.pcd", self.point_cloud)
 
         else:
             cv2.imwrite(
                 self._save_dir + f"{img_name}_rgb.png",
-                cv2.cvtColor(self._img, cv2.COLOR_RGB2BGR),
+                cv2.cvtColor(self.image, cv2.COLOR_RGB2BGR),
             )
-            np.save(self._save_dir + f"{img_name}_depth.npy", self._dimg)
-            pcwrite(self._pc, self._save_dir + f"{img_name}.pcd")
+            cv2.imwrite(self._save_dir + f"{img_name}_seg.png", self.seg_image)
+            np.save(self._save_dir + f"{img_name}_depth.npy", self.depth_image)
+            pcwrite(self._save_dir + f"{img_name}.pcd", self.point_cloud)

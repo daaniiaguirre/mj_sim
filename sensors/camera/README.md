@@ -33,10 +33,24 @@ To use the `Camera` class:
 
 The `Camera` class facilitates capturing and processing images and depth information within a Mujoco environment.
 
-Below is a table with samples of what the `Camera` class produces
+Below is a table with samples of what the `Camera` class can produce
 
-| RGB Image        | Depth Image (normalized) |Point Cloud |
-| -----------      | ----------- |----------- |
-| ![](docs/rgb.png)| ![](docs/depth.png)       |![](docs/pc.png)       |
+| RGB Image        | Depth Image (normalized)   | Segmentation Image (normalized)   | Point Cloud |
+| -----------      | -------------------------- | --------------------------        | ----------- |
+| ![](docs/rgb.png)| ![](docs/depth.png)        | ![](docs/seg.png)                 | ![](docs/pc.png)       |
 
 
+In order to add your own cameras, simply provide camera tags to the simulations MJCF (XML) file. The images above were generated from the camera in `scenes/scene.xml` which is defined in the following manner.
+
+```xml
+<camera
+	name="cam"
+	pos="1 1 1"
+	mode="targetbody"
+	target="flange_tool"
+/>
+```
+for more information on how to define your own cameras and their behavior see the official [MuJoCo camera documentation]
+
+
+[MuJoCo camera documentation]: https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-camera
