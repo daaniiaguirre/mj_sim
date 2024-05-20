@@ -4,7 +4,6 @@ import spatialmath as sm
 import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
-from utils.mj import get_body_names
 
 
 class DiffIk(BaseController):
@@ -23,9 +22,7 @@ class DiffIk(BaseController):
 
         # Whether to enable gravity compensation.
         if self._args.gravity_comp:
-            body_ids = [
-                self._model.body(name).id for name in get_body_names(self._model)
-            ]
+            body_ids = robot._body_ids
             self._model.body_gravcomp[body_ids] = 1.0
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.

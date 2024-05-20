@@ -5,7 +5,6 @@ import mujoco.viewer
 import numpy as np
 import spatialmath as sm
 
-from ctrl.mocap.mocap import Mocap
 from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
     actuator_id2name,
@@ -46,8 +45,6 @@ class UR5e:
 
         self.tcp_id = model.site("tcp").id
         self.controller = OpSpace(args, self)
-        self.mocap = Mocap(args, self)
-        # self.controller = DiffIk(args, self)
 
         self._J = np.zeros((self.n_actuators, self._model.nv))
         self._Mq = np.zeros((self._model.nv, self._model.nv))
@@ -59,7 +56,6 @@ class UR5e:
 
         This method calls the `step()` method of the controller object.
         """
-        self.mocap.step()
         self.controller.step()
 
     @property
