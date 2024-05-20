@@ -266,7 +266,7 @@ def get_geom_names(model: mj.MjModel) -> List[str]:
     return [model.geom(i).name for i in range(model.ngeom)]
 
 
-def get_body_pose(body_name: str, data: mj.MjData) -> sm.SE3:
+def get_body_pose(data: mj.MjData, body_name: str) -> sm.SE3:
     """
     Retrieves the pose (position and orientation) of a specific body in the Mujoco simulation.
 
@@ -666,6 +666,36 @@ def joint_name2id(model: mj.MjModel, name: str) -> int:
     return mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, name)
 
 
+def actuator_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Get the name of a actuator in the Mujoco model by its ID.
+
+    Args:
+            model (mj.MjModel): The Mujoco model object.
+            id (int): The ID of the actuator.
+
+    Returns:
+            str: The name of the actuator.
+
+    """
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_ACTUATOR, id)
+
+
+def actuator_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Get the ID of a actuator in the Mujoco model by its name.
+
+    Args:
+            model (mj.MjModel): The Mujoco model object.
+            name (str): The name of the actuator.
+
+    Returns:
+            int: The ID of the actuator.
+
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_ACTUATOR, name)
+
+
 def load_mj_state(
     model: mj.MjModel, data: mj.MjData, state_name: str, lock: Lock, log: bool = True
 ) -> None:
@@ -989,3 +1019,45 @@ def get_actuator_forcerange(model: mj.MjModel, actuator_name: str) -> List[float
         List[float]: Force range of the specified actuator.
     """
     return model.actuator(actuator_name).forcerange
+
+
+def set_mocap_pose(data: mj.MjData, T: sm.SE3) -> None:
+    """
+    Set the pose of the mocap object in the MuJoCo simulation.
+
+    Parameters:
+    - data (mj.MjData): The MuJoCo data structure.
+    - T (sm.SE3): The pose (position and orientation) of the mocap object represented as an SE3 object.
+
+    Returns:
+    - None
+    """
+    data.mocap_pos[0] = T.t
+    data.mocap_quat[0] = smb.r2q(T.R)
+
+
+def get_mocap_pose(data: mj.MjData) -> sm.SE3:
+    """
+    Get the pose of the mocap object in the MuJoCo simulation.
+
+    Parameters:
+    - data (mj.MjData): The MuJoCo data structure.
+
+    Returns:
+    - sm.SE3: The pose (position and orientation) of the mocap object represented as an SE3 object.
+    """
+    return make_tf(pos=data.mocap_pos[0], ori=data.mocap_quat[0])
+
+
+def get_site_pose(data: mj.MjData, site_name: str) -> sm.SE3:
+    """
+    Get the pose of a site in the MuJoCo simulation.
+
+    Parameters:
+    - data (mj.MjData): The MuJoCo data structure.
+    - site_name (str): The name of the site whose pose is to be retrieved.
+
+    Returns:
+    - sm.SE3: The pose (position and orientation) of the specified site represented as an SE3 object.
+    """
+    return make_tf(pos=data.site(site_name).xpos, ori=data.site(site_name).xmat)

@@ -22,14 +22,18 @@ class MjSim:
         self.dt = 0.002
         self._model.opt.timestep = self.dt
 
-        # register control loop to trigger at each timestep
-        mj.set_mjcb_control(self.controller_callback)
+        # lock to set state
+        self._lock = Lock()
+
+        # load initial state
+        load_mj_state(self._model, self._data, "home", self._lock)
+        mj.mj_step(self._model, self._data)
 
         # UR5e robot interface
         self.ur5e = UR5e(args, self._data, self._model)
 
-        # lock to set state
-        self._lock = Lock()
+        # register control loop to trigger at each timestep
+        mj.set_mjcb_control(self.controller_callback)
 
         # camera in scene
         self.cam = Camera(self._args, self._model, self._data, "cam")
@@ -83,10 +87,6 @@ class MjSim:
             key_callback=lambda key: key_queue.put(key),
         ) as viewer:
             self.cam._renderer.render()
-
-            # load initial state
-            load_mj_state(self._model, self._data, "home", self._lock)
-            mj.mj_step(self._model, self._data)
 
             # toggle site frame visualization.
             if self._args.show_site_frames:

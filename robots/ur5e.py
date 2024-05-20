@@ -5,19 +5,22 @@ import mujoco.viewer
 import numpy as np
 import spatialmath as sm
 
+from ctrl.mocap.mocap import Mocap
 from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
+    actuator_id2name,
     get_actuator_ctrl,
-    get_actuator_id,
-    get_actuator_names,
     get_actuator_range,
-    get_body_id,
-    get_body_names,
+    get_body_pose,
     get_joint_ddq,
     get_joint_dq,
-    get_joint_names,
     get_joint_q,
     get_joint_range,
+    get_model_actuator_ids,
+    get_model_body_ids,
+    get_model_body_names,
+    get_model_joint_ids,
+    get_model_joint_names,
     get_sensor_data,
 )
 from utils.rtb import make_tf
@@ -30,18 +33,20 @@ class UR5e:
         self._model = model
         self.dt = self._model.opt.timestep
 
-        self._actuator_names = get_actuator_names(self._model)
-        self._joint_names = get_joint_names(self._model)
-        self._body_names = [bn for bn in get_body_names(self._model) if self.name in bn]
-        self._actuator_ids = [
-            get_actuator_id(self._model, an) for an in self._actuator_names
+        self._body_ids = get_model_body_ids(self._model, self.name)
+        self._body_names = get_model_body_names(self._model, self.name)
+
+        self._actuator_ids = get_model_actuator_ids(self._model, self.name)
+        self._actuator_names = [
+            actuator_id2name(self._model, aid) for aid in self._actuator_ids
         ]
-        self._body_ids = [
-            get_body_id(self.model, bn) for bn in get_body_names(self._model)
-        ]
+
+        self._joint_ids = get_model_joint_ids(self._model, self.name)
+        self._joint_names = get_model_joint_names(self._model, self.name)
 
         self.tcp_id = model.site("tcp").id
         self.controller = OpSpace(args, self)
+        self.mocap = Mocap(args, self)
         # self.controller = DiffIk(args, self)
 
         self._J = np.zeros((self.n_actuators, self._model.nv))
@@ -54,6 +59,7 @@ class UR5e:
 
         This method calls the `step()` method of the controller object.
         """
+        self.mocap.step()
         self.controller.step()
 
     @property
@@ -252,9 +258,7 @@ class UR5e:
         Returns:
                 Transformation matrix as an SE3 object.
         """
-        return make_tf(
-            pos=self._data.body("base").xpos, ori=self._data.body("base").xmat
-        )
+        return get_body_pose(self._data, "ur5e_base")
 
     @property
     def Mq(self) -> np.ndarray:
