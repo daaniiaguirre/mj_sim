@@ -5,6 +5,7 @@ from threading import Lock
 import glfw
 import mujoco as mj
 import mujoco.viewer
+import numpy as np
 import spatialmath as sm
 
 from robots.ur5e import UR5e
@@ -25,18 +26,18 @@ class MjSim:
         # lock to set state
         self._lock = Lock()
 
-        # load initial state
-        load_mj_state(self._model, self._data, "home", self._lock)
-        mj.mj_step(self._model, self._data)
+        # load the initial state of the simulation
+        if self._args.state0 != "":
+            load_mj_state(self._model, self._data, self._args.state0, lock=self._lock)
 
         # UR5e robot interface
         self.ur5e = UR5e(args, self._data, self._model)
 
-        # register control loop to trigger at each timestep
-        mj.set_mjcb_control(self.controller_callback)
-
         # camera in scene
         self.cam = Camera(self._args, self._model, self._data, "cam")
+
+        # register control loop to trigger at each timestep
+        mj.set_mjcb_control(self.controller_callback)
 
     def keyboard_callback(self, key) -> None:
         """
@@ -55,6 +56,21 @@ class MjSim:
         elif key == glfw.KEY_PERIOD:
             print("Shoot! I just took a picture")
             self.cam.shoot()
+        elif key == glfw.KEY_COMMA:
+
+            def circle(
+                t: float, r: float, h: float, k: float, f: float, height: float
+            ) -> np.ndarray:
+                """Return the (x, y) coordinates of a circle with radius r centered at (h, k)
+                as a function of time t and frequency f."""
+                x = r * np.cos(2 * np.pi * f * t) + h
+                y = r * np.sin(2 * np.pi * f * t) + k
+                z = height * np.ones_like(x)
+                return np.array([x, y, z])
+
+            Traj = circle(
+                self._data.time, 0.1, 0.5, 0.0, 0.5, self.ur5e.fk(self.ur5e.q).t[2]
+            )
 
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """
