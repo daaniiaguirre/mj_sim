@@ -46,7 +46,7 @@ Once installed, you can **create a virtual environment** by executing the follow
 python3.8 -m venv venv            # Linux (Ubuntu) and MacOS
 ```
 ```bash
-python3.8 -m venv venv            # Windows
+virtualenv --python C:\Path\To\Python\python.exe venv            # Windows
 ```
 
 ### Activating a Virtual Environment
