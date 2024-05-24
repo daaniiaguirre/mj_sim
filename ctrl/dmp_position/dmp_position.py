@@ -5,7 +5,6 @@ from typing import Tuple
 import numpy as np
 import spatialmath as sm
 import spatialmath.base as smb
-
 from ctrl.dmp_position.canonical_system import CanonicalSystem
 from utils.math import calculate_rotation_between_vectors, normalize_vector
 
@@ -75,6 +74,9 @@ class DMPPosition:
         self.train_p = None
         self.train_d_p = None
         self.train_dd_p = None
+        self.dt = None
+        self.tau = None
+        self.ts = None
 
         self._roto_dilatation = roto_dilatation
 
