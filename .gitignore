@@ -3,6 +3,8 @@ data/*
 sandbox.ipynb
 MUJOCO_LOG.TXT
 .vscode
+mjmodel.xml
+test.py
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

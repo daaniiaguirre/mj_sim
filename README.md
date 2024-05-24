@@ -15,18 +15,36 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
 
 ### Setting up a Virtual Environment
 
-To isolate the project's dependencies, it's recommended to use a virtual environment. If you haven't already installed Python's venv module, you can do so by running:
+To isolate the project's dependencies, it's recommended to use a virtual environment. If you haven't already **installed Python's venv module**, you can do so by running:
 
 ```bash
-sudo apt install python3-venv  # For Debian/Ubuntu
+sudo apt install python3.8-venv   # For Linux (Debian/Ubuntu)
 ```
 
-Once installed, you can create a virtual environment by executing the following commands:
+```bash
+pip install virtualenv            # For Windows, assuming pip is installed (guide: https://phoenixnap.com/kb/install-pip-windows) 
+```
 
 ```bash
-python3 -m venv venv            # Create a virtual environment
-source venv/bin/activate        # Activate the virtual environment (Linux/Mac)
-venv\Scripts\activate           # Activate the virtual environment (Windows)
+brew install virtualenv           # For MacOS
+``` 
+
+Once installed, you can **create a virtual environment** by executing the following commands:
+
+```bash
+python3.8 -m venv venv            # Linux (Ubuntu) and MacOS
+```
+```bash
+python3.8 -m venv venv            # Windows
+```
+
+### Activating a Virtual Environment
+
+```bash
+source venv/bin/activate          # Activate the virtual environment (Linux/Macos)
+```
+```bash
+venv\Scripts\activate             # Activate the virtual environment (Windows)
 ```
 
 ### Installing Dependencies
@@ -46,16 +64,18 @@ To use the repository, simply create a new controller in the `ctrl/` directory. 
 To run a demo of the project, execute the following command:
 
 ```bash
-python3 main.py
+python3 main.py  # Linux
+mjpython main.py # MacOS
+Python main.py   # Windows
 ```
 
-The default controller is an operational space impedance controller. A hotkey is set to move the robot down to make contact with the table. </par>
+The default controller is an operational space impedance controller. A hotkey (`Space`) is set to move the robot down to make contact with the table. </par>
 
 This can be seen here
 
 ![test](docs/opspace_demo.gif)
 
-The manipulator is equipped with a force-torque sensor to measure contact forces.
+The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
 
 # Cite this work
 To cite this work using `bibtex` please use the following
