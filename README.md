@@ -13,6 +13,17 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
 
 ## Setup
 
+### Getting Repository
+To get the repository clone it into your directory of choice
+
+```bash
+git clone git@gitlab.sdu.dk:sdurobotics/teaching/mj_sim.git
+```
+then go into the repository by
+```bash
+cd mj_sim
+```
+
 ### Setting up a Virtual Environment
 
 To isolate the project's dependencies, it's recommended to use a virtual environment. If you haven't already **installed Python's venv module**, you can do so by running:
