@@ -5,3 +5,4 @@ numpy_quaternion==2023.0.3
 open3d==0.13.0
 opencv_python==4.9.0.80
 spatialmath_python==1.1.9
+roboticstoolbox-python==1.1.1
