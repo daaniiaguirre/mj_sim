@@ -1,6 +1,6 @@
 from __future__ import division, print_function
 
-from typing import Tuple
+from typing import Tuple, Union
 
 import numpy as np
 import spatialmath as sm
@@ -245,7 +245,7 @@ class DMPPosition:
         if self._roto_dilatation:
             self._update_goal_change_parameters()
 
-    def load(self, Traj: sm.SE3, dt: float = 0.05) -> None:
+    def load(self, Traj: Union[str, sm.SE3], dt: float = 0.05) -> None:
         """
         Load and train the DMP with a trajectory.
 
@@ -253,6 +253,11 @@ class DMPPosition:
          - Traj (sm.SE3): Trajectory as an SE3 object.
          - dt (float): Time step size.
         """
+        
+        if isinstance(Traj, str):
+            # read from file
+            pass
+        
         positions = np.array([pose.t for pose in Traj])
         quaternions = np.array([smb.r2q(pose.R) for pose in Traj])
         self.dt = dt
