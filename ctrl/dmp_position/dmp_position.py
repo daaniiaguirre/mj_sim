@@ -1,10 +1,11 @@
 from __future__ import division, print_function
 
-from typing import Tuple, Union
+from typing import List, Tuple, Union
 
 import numpy as np
+import pandas as pd
 import spatialmath as sm
-import spatialmath.base as smb
+
 from ctrl.dmp_position.canonical_system import CanonicalSystem
 from utils.math import calculate_rotation_between_vectors, normalize_vector
 
@@ -22,7 +23,8 @@ class DMPPosition:
         """
         Initialize the DMPPosition controller.
 
-        Parameters:
+        Parameters
+        ----------
         - n_bfs (int): Number of basis functions.
         - alpha (float): Scaling factor for the spring-damper system.
         - beta (float): Damping factor.
@@ -33,7 +35,7 @@ class DMPPosition:
         self.n_bfs = n_bfs
         self.alpha = alpha
         self.beta = beta if beta is not None else self.alpha / 4
-        self.cs = (
+        self.cs: CanonicalSystem = (
             cs
             if cs is not None
             else CanonicalSystem(
@@ -81,18 +83,24 @@ class DMPPosition:
         self._roto_dilatation = roto_dilatation
 
     def step(
-        self, x, dt, tau, force_disturbance=np.array([0, 0, 0])
+        self,
+        x: float,
+        dt: float,
+        tau: float,
+        force_disturbance: np.ndarray = np.array([0, 0, 0]),
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
         Perform a single step of the DMP controller.
 
-        Parameters:
+        Parameters
+        ----------
         - x: Phase variable.
         - dt: Time step size.
         - tau: Movement duration scaling factor.
         - force_disturbance: External force disturbance.
 
-        Returns:
+        Returns
+        ----------
         - Tuple[np.ndarray, np.ndarray, np.ndarray]: Tuple containing position, velocity, and acceleration.
         """
 
@@ -115,15 +123,19 @@ class DMPPosition:
 
         return self.p, self.dp, self.ddp
 
-    def rollout(self, ts, tau):
+    def rollout(
+        self, ts: float, tau: float
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
         Perform a rollout of the DMP trajectory.
 
-        Parameters:
+        Parameters
+        ----------
         - ts: Time vector.
         - tau: Movement duration scaling factor.
 
-        Returns:
+        Returns
+        ----------
         - Tuple[np.ndarray, np.ndarray, np.ndarray]: Tuple containing positions, velocities, and accelerations.
         """
         self.reset()
@@ -144,17 +156,29 @@ class DMPPosition:
 
         return p, dp, ddp
 
-    def reset(self):
+    def reset(self) -> None:
+        """
+        Reset the DMP to the initial state.
+        """
         self.p = self._p0.copy()
         self.dp = np.zeros(3)
         self.ddp = np.zeros(3)
 
-    def train(self, positions, ts, tau):
+    def train(self, positions: np.ndarray, ts: float, tau: float) -> None:
+        """
+        Train the DMP with a given trajectory.
+
+        Parameters
+        ----------
+        - positions (np.ndarray): Positions of the trajectory.
+        - ts (np.ndarray): Time vector.
+        - tau (float): Movement duration scaling factor.
+        """
         p = positions
 
         # Sanity-check input
         if len(p) != len(ts):
-            raise RuntimeError("len(p) != len(ts)")
+            raise RuntimeError(f"len(p) != len(ts) | {len(p)} != {len(ts)}")
 
         # Initial- and goal positions
         self._p0 = p[0]
@@ -203,6 +227,17 @@ class DMPPosition:
     def set_trained(
         self, w: np.ndarray, c: np.ndarray, h: np.ndarray, y0: np.ndarray, g: np.ndarray
     ) -> None:
+        """
+        Set the trained parameters of the DMP.
+
+        Parameters
+        ----------
+        - w (np.ndarray): Weights for the forcing term.
+        - c (np.ndarray): Centres of the Gaussian basis functions.
+        - h (np.ndarray): Variance of the Gaussian basis functions.
+        - y0 (np.ndarray): Initial position.
+        - g (np.ndarray): Goal position.
+        """
         self.w = w
         self.c = c
         self.h = h
@@ -213,6 +248,9 @@ class DMPPosition:
         self.Dp = np.diag(self._gp - self._p0)
 
     def _update_goal_change_parameters(self):
+        """
+        Update parameters when the goal position changes.
+        """
         # print("Updating goal rotation parameters")
         self._sg = np.linalg.norm(self._gp_train - self._p0_train) / np.linalg.norm(
             self._gp - self._p0
@@ -226,47 +264,98 @@ class DMPPosition:
         # print("Position fx rotation: ", self._R_fx)
 
     @property
-    def gp(self):
+    def gp(self) -> np.ndarray:
+        """
+        Get the goal position.
+        """
         return self._gp
 
     @gp.setter
-    def gp(self, value):
-        self._gp = value
+    def gp(self, new_goal_position: np.ndarray) -> None:
+        """
+        Set the goal position and update parameters if rotation dilatation is enabled.
+
+        Parameters
+        ----------
+        - value (np.ndarray): New goal position.
+        """
+        self._gp = new_goal_position
         if self._roto_dilatation:
             self._update_goal_change_parameters()
 
     @property
-    def p0(self):
+    def p0(self) -> np.ndarray:
+        """
+        Get the initial position.
+        """
         return self._p0
 
     @p0.setter
-    def p0(self, value):
-        self._p0 = value
+    def p0(self, new_start_position: np.ndarray) -> None:
+        """
+        Set the initial position and update parameters if rotation dilatation is enabled.
+
+        Parameters
+        ----------
+        - value (np.ndarray): New initial position.
+        """
+        self._p0 = new_start_position
         if self._roto_dilatation:
             self._update_goal_change_parameters()
 
-    def load(self, Traj: Union[str, sm.SE3], dt: float = 0.05) -> None:
+    def load(
+        self,
+        Traj: Union[str, sm.SE3],
+        dt: float = 0.05,
+        csv_headers: List[str] = [
+            "target_TCP_pose_0",
+            "target_TCP_pose_1",
+            "target_TCP_pose_2",
+        ],
+    ) -> None:
         """
         Load and train the DMP with a trajectory.
 
-        Parameters:
+        Parameters
+        ---------------
          - Traj (sm.SE3): Trajectory as an SE3 object.
          - dt (float): Time step size.
         """
-        
+
         if isinstance(Traj, str):
-            # read from file
-            pass
-        
-        positions = np.array([pose.t for pose in Traj])
-        quaternions = np.array([smb.r2q(pose.R) for pose in Traj])
+            df = pd.read_csv(Traj)
+            positions = df[csv_headers].to_numpy()
+            print(positions[0], positions[-1])
+        else:
+            positions = np.array([pose.t for pose in Traj])
+
         self.dt = dt
         self.tau = (len(positions)) * self.dt
         self.ts = np.arange(0, self.tau, self.dt)
-        self.train(positions, quaternions, self.ts, self.tau)
+
+        # in case of rounding error for arange positions and ts might be off my one. So here we correct it
+        if len(positions) != len(self.ts):
+            positions = (
+                positions[: len(self.ts)]
+                if len(positions) > len(self.ts)
+                else positions
+            )
+            self.ts = (
+                self.ts[: len(positions)] if len(self.ts) > len(positions) else self.ts
+            )
+
+        self.train(positions, self.ts, self.tau)
         self.reset()
+        self.cs.reset()
 
     def is_trained(self) -> bool:
+        """
+        Check if the DMP has been trained.
+
+        Returns
+        ----------
+        - bool: True if the DMP has been trained, False otherwise.
+        """
         if self.dt is None and self.tau is None and self.ts is None:
             return False
         else:

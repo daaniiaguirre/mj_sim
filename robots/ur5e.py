@@ -48,6 +48,8 @@ class UR5e:
         self.controller = OpSpace(args, self)
         self.dmp = DMPPosition()
 
+        self.R0 = self.fk(self.q).R
+
         self._J = np.zeros((self.n_actuators, self._model.nv))
         self._Mq = np.zeros((self._model.nv, self._model.nv))
         self._Mx = np.zeros((self._model.nv, self._model.nv))
@@ -58,8 +60,17 @@ class UR5e:
 
         This method calls the `step()` method of the controller object.
         """
-        if self.dmp.is_trained():
-            pass
+        # if self.dmp.is_trained():
+        #     if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-6:
+        #         x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
+        #         print(1 - x, x)
+        #         print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
+
+        #         p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
+        #         self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
+        #             pos=p, ori=self.R0
+        #         )
+        # print(self.controller.T_target)
         self.controller.step()
 
     @property
@@ -213,6 +224,12 @@ class UR5e:
                 Joint accelerations as a numpy array.
         """
         return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])
+
+    @property
+    def ctrl(self) -> np.ndarray:
+        return np.array(
+            [get_actuator_ctrl(self._data, an) for an in self.actuator_names]
+        )
 
     @property
     def Jp(self) -> np.ndarray:

@@ -1,6 +1,7 @@
-from typing import Union
+from typing import List, Union
 
 import numpy as np
+import pandas as pd
 import spatialmath as sm
 import spatialmath.base as smb
 
@@ -147,3 +148,44 @@ def make_R_valid(R: np.ndarray, tol: float = 1e-6) -> np.ndarray:
         Q[:, 2] *= -1
 
     return Q
+
+
+def csvread(
+    path: str,
+    headers: List[str] = [
+        "target_TCP_pose_0",
+        "target_TCP_pose_1",
+        "target_TCP_pose_2",
+        "target_TCP_pose_3",
+        "target_TCP_pose_4",
+        "target_TCP_pose_5",
+    ],
+) -> sm.SE3:
+    """
+    Read a CSV file with columns ["x", "y", "z", "roll", "pitch", "yaw"]
+    and build SE3 homogeneous transformation matrices.
+
+    Parameters:
+    - path (str): The path to the CSV file.
+
+    Returns:
+    - sm.SE3: A sequence of SE3 transformation matrices.
+    """
+    # Read the CSV file
+    df = pd.read_csv(path)
+
+    # Ensure the required columns are present
+    if not all(col in df.columns for col in headers):
+        raise ValueError(f"CSV file must contain the following columns: {headers}")
+
+    # Build SE3 transformation matrices
+    transformations = []
+    for _, row in df.iterrows():
+        # Create a transformation matrix from translation and rotation
+        translation = [row[headers[0]], row[headers[1]], row[headers[2]]]
+        rotation = smb.trnorm(
+            smb.rpy2r([row[headers[3]], row[headers[4]], row[headers[5]]], order="xyz")
+        )
+        transformations.append(sm.SE3.Rt(rotation, translation))
+
+    return sm.SE3(transformations)

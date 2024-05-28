@@ -13,8 +13,10 @@ class OpSpace(BaseController):
         self._model = robot._model
 
         # Cartesian impedance control gains.
-        self.impedance_pos = np.asarray([100.0, 100.0, 100.0])  # [N/m]
-        self.impedance_ori = np.asarray([50.0, 50.0, 50.0])  # [Nm/rad]
+        self.impedance_pos = np.asarray([10000.0, 10000.0, 10000.0])  # [N/m]
+        # self.impedance_pos = np.asarray([100.0, 100.0, 100.0])  # [N/m]
+        self.impedance_ori = np.asarray([5000.0, 5000.0, 5000.0])  # [Nm/rad]
+        # self.impedance_ori = np.asarray([50.0, 50.0, 50.0])  # [Nm/rad]
 
         # Joint impedance control gains.
         self.Kp_null = np.asarray([75.0, 75.0, 50.0, 50.0, 40.0, 25.0])
@@ -52,6 +54,8 @@ class OpSpace(BaseController):
         self.error_quat = np.zeros(4)
 
         self.T_target: sm.SE3 = robot.fk(self._model.key("home").qpos)
+        print("start")
+        print(self.T_target)
         self.q0 = self._model.key("home").qpos
         self.robot = robot
 

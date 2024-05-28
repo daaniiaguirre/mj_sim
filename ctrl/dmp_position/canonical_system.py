@@ -39,5 +39,5 @@ class CanonicalSystem(object):
         self.reset()
         return self.step_vectorized(np.gradient(t), tau)
 
-    def reset(self):
+    def reset(self) -> None:
         self.x = 1.0
