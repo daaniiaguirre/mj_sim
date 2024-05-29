@@ -1,10 +1,14 @@
 <mujoco model="demo scene">
+	
+	<compiler angle="radian" autolimits="true" />
+	<option timestep="0.002" integrator="RK4" solver="Newton" gravity="0 0 -9.82"
+		cone="elliptic" />
+	
 	<include file="../assets/universal_robots_ur5e/ur5e.xml" />
-
-	<include file="../assets/gelsight_mini/gelsight_mini.xml"/>
-
-	<option timestep="0.002" integrator="RK4" solver="PGS" gravity="0 0 0" cone="elliptic" />
-
+	<include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
+	<include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
+	
+	
 	<statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
 	<visual>
@@ -13,8 +17,6 @@
 		<global azimuth="120" elevation="-20" />
 	</visual>
 
-	<include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
-	<include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
 
 	<asset>
 		<texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512"
@@ -45,11 +47,11 @@
 		<body mocap="true">
 		</body>
 
-		<geom name="start" type="sphere" rgba="1 0 0 1" size="0.025"
+		<!-- <geom name="start" type="sphere" rgba="1 0 0 1" size="0.01"
 			pos="0.70907034 0.24253907 0.47677529" conaffinity="0" contype="0" group="2" />
 			
-		<geom name="end" type="sphere" rgba="0 1 0 1" size="0.025"
-			pos="0.62651095 0.26300179 0.44356366" conaffinity="0" contype="0" group="2" />
+		<geom name="end" type="sphere" rgba="0 1 0 1" size="0.01"
+			pos="0.62651095 0.26300179 0.44356366" conaffinity="0" contype="0" group="2" /> -->
 
 		<!-- <geom name="target" type="sphere" rgba="1 0 0 1" size="0.025"
 			pos="0.7088 0.2424 0.4768" conaffinity="0" contype="0" group="2" /> -->

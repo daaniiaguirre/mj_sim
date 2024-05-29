@@ -54,8 +54,6 @@ class OpSpace(BaseController):
         self.error_quat = np.zeros(4)
 
         self.T_target: sm.SE3 = robot.fk(self._model.key("home").qpos)
-        print("start")
-        print(self.T_target)
         self.q0 = self._model.key("home").qpos
         self.robot = robot
 

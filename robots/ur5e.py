@@ -5,7 +5,6 @@ import mujoco.viewer
 import numpy as np
 import spatialmath as sm
 
-from ctrl.dmp_position import DMPPosition
 from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
     actuator_id2name,
@@ -45,8 +44,9 @@ class UR5e:
         self._joint_names = get_model_joint_names(self._model, self.name)
 
         self.tcp_id = model.site("tcp").id
+        # self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
-        self.dmp = DMPPosition()
+        # self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R
 
@@ -72,6 +72,7 @@ class UR5e:
         #         )
         # print(self.controller.T_target)
         self.controller.step()
+        return
 
     @property
     def args(self):
