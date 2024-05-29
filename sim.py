@@ -38,6 +38,8 @@ class MjSim:
         # register control loop to trigger at each timestep
         mj.set_mjcb_control(self.controller_callback)
 
+        self.ur5e.dmp.load("docs/demonstration.csv")
+
     def keyboard_callback(self, key) -> None:
         """
         Method for the keyboard callback. This method should not be called explicitly.
@@ -54,7 +56,7 @@ class MjSim:
             print("UR5e force/torque measurement: ", self.ur5e.w)
         elif key == glfw.KEY_PERIOD:
             print("Shoot! I just took a picture")
-            self.gsm.shoot()
+            self.cam.shoot()
 
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """

@@ -5,6 +5,7 @@ import mujoco.viewer
 import numpy as np
 import spatialmath as sm
 
+from ctrl.dmp_position import DMPPosition
 from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
     actuator_id2name,
@@ -46,7 +47,7 @@ class UR5e:
         self.tcp_id = model.site("tcp").id
         # self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
-        # self.dmp = DMPPosition()
+        self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R
 
@@ -60,16 +61,17 @@ class UR5e:
 
         This method calls the `step()` method of the controller object.
         """
-        # if self.dmp.is_trained():
-        #     if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-6:
-        #         x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
-        #         print(1 - x, x)
-        #         print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
+        if self.dmp.is_trained():
+            print(np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t))
+            if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-3:
+                x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
+                print(1 - x, x)
+                print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
 
-        #         p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
-        #         self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
-        #             pos=p, ori=self.R0
-        #         )
+                p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
+                self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
+                    pos=p, ori=self.R0
+                )
         # print(self.controller.T_target)
         self.controller.step()
         return
@@ -79,7 +81,8 @@ class UR5e:
         """
         Get the arguments for the UR5e robot.
 
-        Returns:
+        Returns
+        ----------
                 Arguments for the UR5e robot.
         """
         return self._args
@@ -89,7 +92,8 @@ class UR5e:
         """
         Get the MuJoCo data object.
 
-        Returns:
+        Returns
+        ----------
                 MuJoCo data object.
         """
         return self._data
@@ -99,7 +103,8 @@ class UR5e:
         """
         Get the MuJoCo model object.
 
-        Returns:
+        Returns
+        ----------
                 MuJoCo model object.
         """
         return self._model
@@ -109,7 +114,8 @@ class UR5e:
         """
         Get the name of the UR5e robot.
 
-        Returns:
+        Returns
+        ----------
                 Name of the UR5e robot.
         """
         return "ur5e"
@@ -119,7 +125,8 @@ class UR5e:
         """
         Get the number of actuators.
 
-        Returns:
+        Returns
+        ----------
                 Number of actuators.
         """
         return len(self._actuator_names)
@@ -129,7 +136,8 @@ class UR5e:
         """
         Get the number of joints.
 
-        Returns:
+        Returns
+        ----------
                 Number of joints.
         """
         return len(self._joint_names)
@@ -139,7 +147,8 @@ class UR5e:
         """
         Get the values of the actuators.
 
-        Returns:
+        Returns
+        ----------
                 List of actuator values.
         """
         return [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
@@ -149,7 +158,8 @@ class UR5e:
         """
         Get the names of the joints.
 
-        Returns:
+        Returns
+        ----------
                 List of joint names.
         """
         return self._joint_names
@@ -159,7 +169,8 @@ class UR5e:
         """
         Get the names of the actuators.
 
-        Returns:
+        Returns
+        ----------
                 List of actuator names.
         """
         return self._actuator_names
@@ -169,7 +180,8 @@ class UR5e:
         """
         Get the names of the bodies.
 
-        Returns:
+        Returns
+        ----------
                 List of body names.
         """
         return self._body_names
@@ -179,7 +191,8 @@ class UR5e:
         """
         Get the joint limits.
 
-        Returns:
+        Returns
+        ----------
                 Joint limits as a numpy array.
         """
         return np.array([get_joint_range(self.model, jn) for jn in self.joint_names]).T
@@ -189,7 +202,8 @@ class UR5e:
         """
         Get the actuator limits.
 
-        Returns:
+        Returns
+        ----------
                 Actuator limits as a numpy array.
         """
         return np.array(
@@ -201,7 +215,8 @@ class UR5e:
         """
         Get the joint positions.
 
-        Returns:
+        Returns
+        ----------
                 Joint positions as a numpy array.
         """
         return np.array([get_joint_q(self._data, jn) for jn in self.joint_names])
@@ -211,7 +226,8 @@ class UR5e:
         """
         Get the joint velocities.
 
-        Returns:
+        Returns
+        ----------
                 Joint velocities as a numpy array.
         """
         return np.array([get_joint_dq(self._data, jn) for jn in self.joint_names])
@@ -221,7 +237,8 @@ class UR5e:
         """
         Get the joint accelerations.
 
-        Returns:
+        Returns
+        ----------
                 Joint accelerations as a numpy array.
         """
         return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])
@@ -237,7 +254,8 @@ class UR5e:
         """
         Get the position Jacobian in base frame.
 
-        Returns:
+        Returns
+        ----------
                 Position Jacobian as a numpy array.
         """
         # the jacobian is computed wrt. world frame
@@ -250,7 +268,8 @@ class UR5e:
         """
         Get the orientation Jacobian in base frame.
 
-        Returns:
+        Returns
+        ----------
                 Orientation Jacobian as a numpy array.
         """
         # the jacobian is computed wrt. world frame
@@ -263,7 +282,8 @@ class UR5e:
         """
         Get the full Jacobian in base frame.
 
-        Returns:
+        Returns
+        ----------
                 Full Jacobian as a numpy array.
         """
         return np.vstack((self.Jp, self.Jo))
@@ -273,7 +293,8 @@ class UR5e:
         """
         Get the transformation matrix from world frame to base frame.
 
-        Returns:
+        Returns
+        ----------
                 Transformation matrix as an SE3 object.
         """
         return get_body_pose(self._data, "ur5e_base")
@@ -283,7 +304,8 @@ class UR5e:
         """
         Getter property for the inertia matrix M(q) in joint space.
 
-        Returns:
+        Returns
+        ----------
         - numpy.ndarray: Symmetric inertia matrix in joint space.
         """
         mj.mj_fullM(self._model, self._Mq, self._data.qM)
@@ -294,7 +316,8 @@ class UR5e:
         """
         Getter property for the inertia matrix M(q) in task space.
 
-        Returns:
+        Returns
+        ----------
         - numpy.ndarray: Symmetric inertia matrix in task space.
         """
         Mx_inv = self.J @ np.linalg.inv(self.Mq) @ self.J.T
@@ -310,7 +333,8 @@ class UR5e:
         """
         Get the sensor wrench (force,torque) data from the force and toque sensor.
 
-        Returns:
+        Returns
+        ----------
                 np.ndarray: The sensor data as a NumPy array.
         """
         return get_sensor_data(self._data)
@@ -326,10 +350,12 @@ class UR5e:
         """
         Compute the forward kinematics of the UR5e robot given joint positions.
 
-        Args:
+        Args
+        ----------
                 q (Union[list, np.ndarray]): Joint positions.
 
-        Returns:
+        Returns
+        ----------
                 sm.SE3: The pose of the end-effector in the base frame.
 
         Raises:
@@ -363,7 +389,8 @@ class UR5e:
         """
         Set the desired end-effector pose for the UR5e robot.
 
-        Args:
+        Args
+        ----------
                 T (sm.SE3): The desired end-effector pose in the base frame.
         """
         self.controller.T_target = T
@@ -371,7 +398,8 @@ class UR5e:
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
         """This function is not means to be called from anywhere else than in the manipulators controller.
 
-        Args:
+        Args
+        ----------
                 x (Union[list, np.ndarray]): _description_
         """
         self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]

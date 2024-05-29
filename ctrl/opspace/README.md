@@ -51,3 +51,7 @@ To use the `OpSpace` controller, follow these steps:
 
 1. Instantiate the controller with appropriate arguments and a reference to the robot.
 2. Call the `step()` method of the controller at each control loop iteration to compute and apply the control torques.
+
+## Step Response
+
+![](docs/opspace_step_response.png)
