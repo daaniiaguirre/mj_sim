@@ -65,5 +65,5 @@ The `GelSightMini` class facilitates capturing and processing tactile images wit
 
 | Tactile Image              | Point Cloud   | Scene |
 | -----------                | -------------------------- | ----------- |
-| ![](docs/tactile_image.png)| ![](docs/gelsight-mini-point-cloud.png)| ![](docs/gelsight-mini-penetration.png)       |
+| ![](docs/tactile-image.png)| ![](docs/gelsight-mini-point-cloud.png)| ![](docs/gelsight-mini-penetration.png)       |
 
