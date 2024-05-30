@@ -1,5 +1,5 @@
 from threading import Lock
-from typing import List, Union
+from typing import List, Tuple, Union
 
 import mujoco as mj
 import numpy as np
@@ -1063,30 +1063,50 @@ def get_site_pose(data: mj.MjData, site_name: str) -> sm.SE3:
     return make_tf(pos=data.site(site_name).xpos, ori=data.site(site_name).xmat)
 
 
-# def spawn():
-#     """Adds one capsule to an mjvScene."""
-#     pass
+def get_contact_wrench(
+    data: mj.MjData, model: mj.MjModel, actor: str, geom_name: str
+) -> np.ndarray:
+    """
+    Get contact information between two objects.
 
-#     if scene.ngeom >= scene.maxgeom:
-#         return
-#     scene.ngeom += 1  # increment ngeom
-#     # initialise a new capsule, add it to the scene using mjv_makeConnector
-#     mujoco.mjv_initGeom(
-#         scene.geoms[scene.ngeom - 1],
-#         mujoco.mjtGeom.mjGEOM_CAPSULE,
-#         np.zeros(3),
-#         np.zeros(3),
-#         np.zeros(9),
-#         rgba.astype(np.float32),
-#     )
-#     mujoco.mjv_makeConnector(
-#         scene.geoms[scene.ngeom - 1],
-#         mujoco.mjtGeom.mjGEOM_CAPSULE,
-#         radius,
-#         point1[0],
-#         point1[1],
-#         point1[2],
-#         point2[0],
-#         point2[1],
-#         point2[2],
-#     )
+    Parameters:
+    - actor (str): Name of the actor object.
+    - obj (str): Name of the object.
+
+    Returns:
+    - np.ndarray: Contact information.
+    """
+    is_in_contact, contact_state_index = are_in_contact(data, actor, geom_name)
+
+    if is_in_contact:
+        wrench = get_contact_state(model, data, index=contact_state_index)
+        return wrench
+    else:
+        return np.zeros(6, dtype=np.float64)
+
+
+def is_geom_in_contact(data: mj.MjData, contact_state, obj1: str, obj2: str) -> bool:
+    cs_ids = [contact_state.geom1, contact_state.geom2]
+    obj_ids = [data.geom(obj1).id, data.geom(obj1).id]
+
+    if all(elem in cs_ids for elem in obj_ids):
+        return True
+    else:
+        return False
+
+
+def are_in_contact(data: mj.MjData, obj1: str, obj2: str) -> Tuple[bool, int]:
+    i = 0
+    for i in range(data.ncon):
+        contact = data.contact[i]
+
+        # print(contact.geom1, mj.mj_id2name(_model,mj.mjtObj.mjOBJ_GEOM, contact.geom1), mj.mj_id2name(_model,mj.mjtObj.mjOBJ_GEOM,contact.geom2))
+        if is_geom_in_contact(data, contact, obj1, obj2):
+            return (True, i)
+    return (False, i)
+
+
+def get_contact_state(model: mj.MjModel, data: mj.MjData, index: int) -> List[float]:
+    c_array = np.zeros(6, dtype=np.float64)
+    mj.mj_contactForce(model, data, index, c_array)
+    return c_array
