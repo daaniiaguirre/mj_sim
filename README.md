@@ -14,7 +14,7 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
 ## Setup
 
 ### Getting Repository
-To get the repository clone it into your directory of choice hacks
+To get the repository clone it into your directory of choice
 
 ```bash
 git clone git@gitlab.sdu.dk:sdurobotics/teaching/mj_sim.git
