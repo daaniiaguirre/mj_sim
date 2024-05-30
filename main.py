@@ -35,14 +35,14 @@ def main():
 
     args, _ = parser.parse_known_args()
 
-    print(" > Loaded configs:")
+    print(" > Loaded configuration:")
     for key, value in vars(args).items():
         print(f"\t{key:30}{value}")
 
     sim = MjSim(args)
-    # sim = MjSim(args)
     sim.run()
 
 
 if __name__ == "__main__":
     main()
+

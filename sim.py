@@ -18,8 +18,8 @@ class MjSim:
         self._scene_path = self._args.scene_path
         self._model = get_mj_model(scene_path=self._scene_path)
         self._data = get_mj_data(self._model)
-
-        self.dt = 0.002
+        self.frequency = 500.0
+        self.dt = 1 / self.frequency
         self._model.opt.timestep = self.dt
 
         # lock to set state
@@ -70,6 +70,7 @@ class MjSim:
         """
         if not self._args.manual_ctrl:
             self.ur5e.step()
+
             # self.data["t"].append(self._data.time)
             # self.data["target_x"].append(
             #     (self.ur5e.T_world_base @ self.ur5e.controller.T_target).t[0]
@@ -119,8 +120,8 @@ class MjSim:
 
                 # step the simulation.
                 mj.mj_step(self._model, self._data)
-
                 viewer.sync()
+
                 time_until_next_step = self.dt - (time.time() - step_start)
                 if time_until_next_step > 0:
                     time.sleep(time_until_next_step)
