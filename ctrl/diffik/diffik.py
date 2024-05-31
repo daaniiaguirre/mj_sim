@@ -39,7 +39,7 @@ class DiffIk(BaseController):
 
         self.tcp_id = self._model.site("tcp").id
 
-        self.T_target = robot.fk(self._model.key("home").qpos)
+        self.T_target = robot.fk([0, 0, 0, 0, 0, 0])
 
         self.robot = robot
 
@@ -49,6 +49,8 @@ class DiffIk(BaseController):
 
         # compute position error: p0 - p1
         self.error_pos[:] = self.T_target.t - T_base_tcp.t
+
+        # print("test")
 
         # compute orientation error:
         # 	compute Q_tcp
@@ -64,6 +66,7 @@ class DiffIk(BaseController):
         dq = self.robot.J.T @ np.linalg.solve(
             self.robot.J @ self.robot.J.T + self.diag, self.error
         )
+        # print("test2")
 
         # print("test")
         # Scale down joint velocities if they exceed maximum.
@@ -71,10 +74,20 @@ class DiffIk(BaseController):
             dq_abs_max = np.abs(dq).max()
             if dq_abs_max > self.max_angvel:
                 dq *= self.max_angvel / dq_abs_max
+        # print("test3")
 
         # Integrate joint velocities to obtain joint positions.
         q = self.robot.q
-        mj.mj_integratePos(self._model, q, dq, self.integration_dt)
+
+        qpos = np.zeros(shape=len(self._data.qpos))
+        qpos[self.robot._joint_ids] = q
+
+        qvel = np.zeros(shape=len(self._data.qvel))
+        qvel[self.robot._joint_ids] = dq
+
+        mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
+
+        q = qpos[self.robot._joint_ids]
 
         # clip control q values to joint limits
         np.clip(q, *self.robot.joint_limits, out=q)
