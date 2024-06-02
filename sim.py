@@ -24,10 +24,6 @@ class MjSim:
         # lock to set state
         self._lock = Lock()
 
-        # load the initial state of the simulation
-        # if self._args.state0 != "":
-        #     load_mj_state(self._model, self._data, self._args.state0, lock=self._lock)
-
         # UR5e robot interface
         self.ur5e = UR5e(args, self._data, self._model)
 
@@ -72,12 +68,6 @@ class MjSim:
         - None.
         """
         if not self._args.manual_ctrl:
-            # print(self.ur5e.controller.T_target)
-            # is_in_contact, cs = get_contact_state(
-            #     self._data, self._model, "flange_tool_tip"
-            # )
-            # if is_in_contact:
-            #     print(cs)
             self.ur5e.step()
 
     def run(self) -> None:

@@ -4,6 +4,7 @@ import spatialmath as sm
 import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
+from utils.mj import get_site_id
 
 
 class DiffIk(BaseController):
@@ -37,12 +38,10 @@ class DiffIk(BaseController):
         self.site_quat_conj = np.zeros(4)
         self.error_quat = np.zeros(4)
 
-        self.tcp_id = self._model.site("tcp").id
+        self.tcp_id = get_site_id(self._data, "tcp")
         self.robot = robot
 
         self.T_target = robot.fk(self.robot.q)
-        print(self.robot.q)
-        # self.T_target = robot.fk([0, 0, 0, 0, 0, 0])
 
     def step(self) -> None:
         # get the .tcp pose in base frame
@@ -77,8 +76,6 @@ class DiffIk(BaseController):
         # Integrate joint velocities to obtain joint positions.
         q = self.robot.q
 
-        print(q)
-
         qpos = np.zeros(shape=len(self._data.qpos))
         qpos[self.robot._joint_ids] = q
 
@@ -90,7 +87,7 @@ class DiffIk(BaseController):
         q = qpos[self.robot._joint_ids]
 
         # clip control q values to joint limits
-        np.clip(q, *self.robot.joint_limits, out=q)
+        q = np.clip(q, *self.robot.actuator_limits)
 
         # Set the control signal.
-        self.robot.set_ctrl(q)
+        return q

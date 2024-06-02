@@ -5,9 +5,10 @@ import mujoco.viewer
 import numpy as np
 import spatialmath as sm
 
-# from ctrl.diffik.diffik import DiffIk
+from ctrl.diffik.diffik import DiffIk
 from ctrl.dmp_position import DMPPosition
-from ctrl.opspace.opspace import OpSpace
+
+# from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
     actuator_id2name,
     get_actuator_ctrl,
@@ -53,8 +54,8 @@ class UR5e:
         self.init()
 
         self.tcp_id = data.site("tcp").id
-        # self.controller = DiffIk(args, self)
-        self.controller = OpSpace(args, self)
+        self.controller = DiffIk(args, self)
+        # self.controller = OpSpace(args, self)
         self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R

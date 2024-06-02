@@ -325,7 +325,6 @@ class DMPPosition:
         if isinstance(Traj, str):
             df = pd.read_csv(Traj)
             positions = df[csv_headers].to_numpy()
-            print(positions[0], positions[-1])
         else:
             positions = np.array([pose.t for pose in Traj])
 
