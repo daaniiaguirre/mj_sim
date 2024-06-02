@@ -59,9 +59,16 @@ class OpSpace(BaseController):
         self.site_quat = np.zeros(4)
         self.site_quat_conj = np.zeros(4)
 
-        self.mjctrl = False
-
     def step(self) -> None:
+        """
+        Perform a control step to compute the control signal.
+
+        This method computes the control signal based on the current state of the
+        robot and the target pose, and applies the control signal to the robot.
+
+        Returns:
+            np.ndarray: Control signal (torques) to be applied to the robot's joints.
+        """
         # get the .tcp pose in base frame
         T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
 

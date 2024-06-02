@@ -44,13 +44,22 @@ class DiffIk(BaseController):
         self.T_target = robot.fk(self.robot.q)
 
     def step(self) -> None:
+        """
+        Perform a differential inverse kinematics control step.
+
+        This method computes the joint positions required to minimize the error between
+        the current end-effector pose and the target pose using differential inverse
+        kinematics. The computed joint positions are then used to control the robot.
+
+        Returns
+        ----------
+            np.ndarray: Joint positions to be applied to the robot.
+        """
         # get the .tcp pose in base frame
         T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
 
         # compute position error: p0 - p1
         self.error_pos[:] = self.T_target.t - T_base_tcp.t
-
-        # print("test")
 
         # compute orientation error:
         # 	compute Q_tcp
