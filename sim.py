@@ -5,11 +5,10 @@ from threading import Lock
 import glfw
 import mujoco as mj
 import mujoco.viewer
-import spatialmath as sm
 
 from robots.ur5e import UR5e
 from sensors.camera import Camera
-from utils.mj import get_mj_data, get_mj_model, load_mj_state
+from utils.mj import get_mj_data, get_mj_model
 
 
 class MjSim:
@@ -26,8 +25,8 @@ class MjSim:
         self._lock = Lock()
 
         # load the initial state of the simulation
-        if self._args.state0 != "":
-            load_mj_state(self._model, self._data, self._args.state0, lock=self._lock)
+        # if self._args.state0 != "":
+        #     load_mj_state(self._model, self._data, self._args.state0, lock=self._lock)
 
         # UR5e robot interface
         self.ur5e = UR5e(args, self._data, self._model)
@@ -52,7 +51,9 @@ class MjSim:
         """
         if key == glfw.KEY_SPACE:
             print("Hello, MuJoCo engineer!")
-            self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.4))
+            self.ur5e.set_ee_pose(T=self.ur5e.fk(self.home))
+            print(self.ur5e.fk(self.home), self.ur5e.ctrl)
+            # self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.4))
             print("UR5e force/torque measurement: ", self.ur5e.w)
         elif key == glfw.KEY_PERIOD:
             print("Shoot! I just took a picture")
@@ -71,26 +72,13 @@ class MjSim:
         - None.
         """
         if not self._args.manual_ctrl:
+            # print(self.ur5e.controller.T_target)
+            # is_in_contact, cs = get_contact_state(
+            #     self._data, self._model, "flange_tool_tip"
+            # )
+            # if is_in_contact:
+            #     print(cs)
             self.ur5e.step()
-            # self.data["t"].append(self._data.time)
-            # self.data["target_x"].append(
-            #     (self.ur5e.T_world_base @ self.ur5e.controller.T_target).t[0]
-            # )
-            # self.data["target_y"].append(
-            #     (self.ur5e.T_world_base @ self.ur5e.controller.T_target).t[1]
-            # )
-            # self.data["target_z"].append(
-            #     (self.ur5e.T_world_base @ self.ur5e.controller.T_target).t[2]
-            # )
-            # self.data["current_x"].append(
-            #     (self.ur5e.T_world_base @ self.ur5e.fk(self.ur5e.q)).t[0]
-            # )
-            # self.data["current_y"].append(
-            #     (self.ur5e.T_world_base @ self.ur5e.fk(self.ur5e.q)).t[1]
-            # )
-            # self.data["current_z"].append(
-            #     (self.ur5e.T_world_base @ self.ur5e.fk(self.ur5e.q)).t[2]
-            # )
 
     def run(self) -> None:
         """

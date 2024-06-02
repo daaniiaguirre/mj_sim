@@ -38,10 +38,11 @@ class DiffIk(BaseController):
         self.error_quat = np.zeros(4)
 
         self.tcp_id = self._model.site("tcp").id
-
-        self.T_target = robot.fk([0, 0, 0, 0, 0, 0])
-
         self.robot = robot
+
+        self.T_target = robot.fk(self.robot.q)
+        print(self.robot.q)
+        # self.T_target = robot.fk([0, 0, 0, 0, 0, 0])
 
     def step(self) -> None:
         # get the .tcp pose in base frame
@@ -66,18 +67,17 @@ class DiffIk(BaseController):
         dq = self.robot.J.T @ np.linalg.solve(
             self.robot.J @ self.robot.J.T + self.diag, self.error
         )
-        # print("test2")
 
-        # print("test")
         # Scale down joint velocities if they exceed maximum.
         if self.max_angvel > 0:
             dq_abs_max = np.abs(dq).max()
             if dq_abs_max > self.max_angvel:
                 dq *= self.max_angvel / dq_abs_max
-        # print("test3")
 
         # Integrate joint velocities to obtain joint positions.
         q = self.robot.q
+
+        print(q)
 
         qpos = np.zeros(shape=len(self._data.qpos))
         qpos[self.robot._joint_ids] = q

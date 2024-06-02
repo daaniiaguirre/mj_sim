@@ -5,6 +5,7 @@ import mujoco.viewer
 import numpy as np
 import spatialmath as sm
 
+# from ctrl.diffik.diffik import DiffIk
 from ctrl.dmp_position import DMPPosition
 from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
@@ -22,6 +23,9 @@ from utils.mj import (
     get_model_joint_ids,
     get_model_joint_names,
     get_sensor_data,
+    get_site_id,
+    set_actuator_ctrl,
+    set_joint_q,
 )
 from utils.rtb import make_tf
 
@@ -33,6 +37,9 @@ class UR5e:
         self._model = model
         self.dt = self._model.opt.timestep
 
+        self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
+        self.home_ctrl = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
+
         self._body_ids = get_model_body_ids(self._model, self.name)
         self._body_names = get_model_body_names(self._model, self.name)
 
@@ -43,17 +50,30 @@ class UR5e:
 
         self._joint_ids = get_model_joint_ids(self._model, self.name)
         self._joint_names = get_model_joint_names(self._model, self.name)
+        self.init()
 
-        self.tcp_id = model.site("tcp").id
+        self.tcp_id = data.site("tcp").id
         # self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
         self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R
 
-        self._J = np.zeros((self.n_actuators, self._model.nv))
-        self._Mq = np.zeros((self._model.nv, self._model.nv))
-        self._Mx = np.zeros((self._model.nv, self._model.nv))
+        self._J = np.zeros((self.n_actuators, self.n_actuators))
+        self._Jp = np.zeros((3, self.n_actuators))
+        self._Jo = np.zeros((3, self.n_actuators))
+        self._Mq = np.zeros((self.n_joints, self.n_joints))
+        self._Mx = np.zeros((self.n_joints, self.n_joints))
+
+    def init(self):
+        [
+            set_joint_q(self._data, jn, self.home_qpos[i])
+            for i, jn in enumerate(self.joint_names)
+        ]
+        [
+            set_actuator_ctrl(self._data, an, self.home_ctrl[i])
+            for i, an in enumerate(self.actuator_names)
+        ]
 
     def step(self):
         """
@@ -61,20 +81,20 @@ class UR5e:
 
         This method calls the `step()` method of the controller object.
         """
-        if self.dmp.is_trained():
-            print(np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t))
-            if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-3:
-                x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
-                print(1 - x, x)
-                print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
+        # if self.dmp.is_trained():
+        #     print(np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t))
+        #     if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-3:
+        #         x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
+        #         print(1 - x, x)
+        #         print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
 
-                p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
-                self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
-                    pos=p, ori=self.R0
-                )
+        #         p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
+        #         self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
+        #             pos=p, ori=self.R0
+        # )
         # print(self.controller.T_target)
-        self.controller.step()
-        return
+        x = self.controller.step()
+        self.set_ctrl(x)
 
     @property
     def args(self):
@@ -258,10 +278,17 @@ class UR5e:
         ----------
                 Position Jacobian as a numpy array.
         """
-        # the jacobian is computed wrt. world frame
-        mj.mj_jacSite(self._model, self._data, self._J[:3], self._J[3:], self.tcp_id)
-        # transform the jacobian into base frame
-        return self.T_world_base.R.T @ self._J[:3]
+        sys_J = np.zeros((6, self._model.nv))
+        mj.mj_jacSite(
+            self._model,
+            self._data,
+            sys_J[:3],
+            sys_J[3:],
+            get_site_id(self._data, "tcp"),
+            # self._data.site("tcp").id,
+        )
+        self._Jp = self.T_world_base.R @ sys_J[:3]
+        return self._Jp[:, self._joint_ids]
 
     @property
     def Jo(self) -> np.ndarray:
@@ -272,10 +299,28 @@ class UR5e:
         ----------
                 Orientation Jacobian as a numpy array.
         """
-        # the jacobian is computed wrt. world frame
-        mj.mj_jacSite(self._model, self._data, self._J[:3], self._J[3:], self.tcp_id)
-        # transform the jacobian into base frame
-        return self.T_world_base.R.T @ self._J[3:]
+        # Jacobian.
+        sys_J = np.zeros((6, self._model.nv))
+        mj.mj_jacSite(
+            self._model,
+            self._data,
+            sys_J[:3],
+            sys_J[3:],
+            get_site_id(self._data, "tcp"),
+            # self._data.site("tcp").id,
+        )
+        self._Jo = self.T_world_base.R @ sys_J[3:]
+        return self._Jo[:, self._joint_ids]
+        # return np.vstack((self.Jp, self.Jo))
+        # # the jacobian is computed wrt. world frame
+        # system_Jp = np.zeros((3, self._model.nv))
+        # system_Jo = np.zeros((3, self._model.nv))
+        # mj.mj_jacSite(self._model, self._data, system_Jp, system_Jo, self.tcp_id)
+        # self._Jp = system_Jp[:, self._joint_ids]
+        # self._Jo = system_Jp[:, self._joint_ids]
+        # # transform the jacobian into base frame
+        # # return self.T_world_base.R @ self._Jo
+        # return self.T_world_base.R.T @ self._Jo
 
     @property
     def J(self) -> np.ndarray:
@@ -286,6 +331,21 @@ class UR5e:
         ----------
                 Full Jacobian as a numpy array.
         """
+        # Jacobian.
+        # sys_J = np.zeros((6, self._model.nv))
+        # mj.mj_jacSite(
+        #     self._model,
+        #     self._data,
+        #     sys_J[:3],
+        #     sys_J[3:],
+        #     get_site_id(self._data, "tcp"),
+        #     # self._data.site("tcp").id,
+        # )
+
+        # self._Jp[:3] = self.T_world_base.R @ sys_J[:3]
+        # self._Jo[3:] = self.T_world_base.R @ sys_J[3:]
+
+        # return self._J[:, self._joint_ids]
         return np.vstack((self.Jp, self.Jo))
 
     @property
@@ -308,8 +368,17 @@ class UR5e:
         ----------
         - numpy.ndarray: Symmetric inertia matrix in joint space.
         """
-        mj.mj_fullM(self._model, self._Mq, self._data.qM)
-        return self._Mq[: self.n_joints, : self.n_joints]
+        sys_Mq_inv = np.zeros((self._model.nv, self._model.nv))
+
+        mj.mj_solveM(self._model, self._data, sys_Mq_inv, np.eye(self._model.nv))
+
+        Mq_inv = sys_Mq_inv[np.ix_(self._joint_ids, self._joint_ids)]
+
+        if abs(np.linalg.det(Mq_inv)) >= 1e-2:
+            self._Mq = np.linalg.inv(Mq_inv)
+        else:
+            self._Mq = np.linalg.pinv(Mq_inv, rcond=1e-2)
+        return self._Mq
 
     @property
     def Mx(self) -> np.ndarray:
@@ -321,6 +390,7 @@ class UR5e:
         - numpy.ndarray: Symmetric inertia matrix in task space.
         """
         Mx_inv = self.J @ np.linalg.inv(self.Mq) @ self.J.T
+
         if abs(np.linalg.det(Mx_inv)) >= 1e-2:
             self._Mx = np.linalg.inv(Mx_inv)
         else:
@@ -344,7 +414,7 @@ class UR5e:
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        return self._data.qfrc_bias[: self.n_joints]
+        return self._data.qfrc_bias[self._joint_ids]
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
         """
@@ -369,7 +439,7 @@ class UR5e:
         # save the original state before performing forward kinematics
         q0 = self.q
 
-        self._data.qpos = q
+        self._data.qpos[self._joint_ids] = q
 
         # compute forward kinematics
         mj.mj_kinematics(self._model, self._data)
@@ -381,7 +451,7 @@ class UR5e:
         T_base_tcp = self.T_world_base.inv() @ T_world_tcp
 
         # return to pre- forward kinematics state
-        self._data.qpos = q0
+        self._data.qpos[self._joint_ids] = q0
 
         return T_base_tcp
 

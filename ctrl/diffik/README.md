@@ -61,3 +61,9 @@ To use the `DiffIk` controller, follow these steps:
 
 1. Instantiate the controller with appropriate arguments and a reference to the robot.
 2. Call the `step()` method of the controller at each control loop iteration to compute and apply the control signal.
+
+### Acknowledgements
+
+This work is based on the work of [Kevin Zakka](https://github.com/kevinzakka)'s implementation of [Introduction to Inverse Kinematics with
+Jacobian Transpose, Pseudoinverse and Damped
+Least Squares methods](https://www.cs.cmu.edu/~15464-s13/lectures/lecture6/iksurvey.pdf).

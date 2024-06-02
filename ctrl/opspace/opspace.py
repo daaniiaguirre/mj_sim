@@ -36,9 +36,6 @@ class OpSpace(BaseController):
         # Integration timestep in seconds.
         self.integration_dt: float = 1.0
 
-        # Simulation timestep in seconds.
-        self.dt: float = 0.002
-
         # Compute damping and stiffness matrices.
         self.damping_pos = self.damping_ratio * 2 * np.sqrt(self.impedance_pos)
         self.damping_ori = self.damping_ratio * 2 * np.sqrt(self.impedance_ori)
@@ -46,16 +43,23 @@ class OpSpace(BaseController):
         self.Kd = np.concatenate([self.damping_pos, self.damping_ori], axis=0)
         self.Kd_null = self.damping_ratio * 2 * np.sqrt(self.Kp_null)
 
-        # Pre-allocate numpy arrays.
         self.jac = np.zeros((6, self._model.nv))
+        self.M_inv = np.zeros((self._model.nv, self._model.nv))
+        self.Mx = np.zeros((6, 6))
+
+        # Pre-allocate numpy arrays.
         self.twist = np.zeros(6)
-        self.site_quat = np.zeros(4)
-        self.site_quat_conj = np.zeros(4)
         self.error_quat = np.zeros(4)
 
-        self.T_target: sm.SE3 = robot.fk(self._model.key("home").qpos)
-        self.q0 = self._model.key("home").qpos
         self.robot = robot
+        self.T_target: sm.SE3 = robot.fk(self.robot.q)
+        self.q0 = self.robot.q
+
+        # self.site_quat = smb.r2q(self.T_target.R)
+        self.site_quat = np.zeros(4)
+        self.site_quat_conj = np.zeros(4)
+
+        self.mjctrl = False
 
     def step(self) -> None:
         # get the .tcp pose in base frame
@@ -64,10 +68,11 @@ class OpSpace(BaseController):
         # spatial velocity (aka twist).
         dx = self.T_target.t - T_base_tcp.t
         self.twist[:3] = self.Kpos * dx / self.integration_dt
+
         mj.mju_mat2Quat(self.site_quat, T_base_tcp.R.flatten())
         mj.mju_negQuat(self.site_quat_conj, self.site_quat)
         mj.mju_mulQuat(self.error_quat, smb.r2q(self.T_target.R), self.site_quat_conj)
-        mj.mju_quat2Vel(self.twist[3:], self.error_quat, 1.0)
+        mj.mju_quat2Vel(self.twist[3:], self.error_quat, self.integration_dt)
         self.twist[3:] *= self.Kori / self.integration_dt
 
         # Compute generalized forces.
@@ -78,7 +83,7 @@ class OpSpace(BaseController):
         )
 
         # Add joint task in nullspace for overactuated manipulators.
-        if self._model.nv > self._model.nu:
+        if self.robot.n_joints > self.robot.n_actuators:
             Jbar = np.linalg.inv(self.robot.Mq) @ self.robot.J.T @ self.robot.Mx
             ddq = self.Kp_null * (self.q0 - self.robot.q) - self.Kd_null * self.robot.dq
             tau += (np.eye(self._model.nv) - self.robot.J.T @ Jbar.T) @ ddq
@@ -89,5 +94,4 @@ class OpSpace(BaseController):
 
         # Set the control signal and step the simulation.
         tau = np.clip(tau, *self.robot.actuator_limits)
-
-        self.robot.set_ctrl(tau)
+        return tau

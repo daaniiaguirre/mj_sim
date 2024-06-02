@@ -78,3 +78,6 @@ The scaling factor adjusts the magnitude of the trajectory based on the differen
 $$
 D_p = \text{diag}(g - y_0)
 $$
+
+### Acknowledgements
+Implementation is based on the work `simple_dmp` by [Iñigo Iturrate](https://portal.findresearcher.sdu.dk/da/persons/i%C3%B1igo-iturrate)

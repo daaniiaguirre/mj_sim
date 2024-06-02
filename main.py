@@ -1,6 +1,5 @@
 import argparse
 
-# from test_sim import MjSim
 from sim import MjSim
 
 
@@ -8,9 +7,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="MuJoCo simulation of manipulators and controllers."
     )
-    # parser.add_argument(
-    #     "--scene_path", type=str, default="assets/gelsight_mini/scene.xml"
-    # )
+
     parser.add_argument("--scene_path", type=str, default="scenes/scene.xml")
     parser.add_argument(
         "--show_site_frames",
@@ -40,7 +37,6 @@ def main():
         print(f"\t{key:30}{value}")
 
     sim = MjSim(args)
-    # sim = MjSim(args)
     sim.run()
 
 

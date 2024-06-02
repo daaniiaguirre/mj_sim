@@ -1,13 +1,15 @@
 <mujoco model="demo scene">
 	
 	<compiler angle="radian" autolimits="true" />
-	<option timestep="0.002" integrator="RK4" solver="Newton" gravity="0 0 -9.82"
+
+	<option timestep="0.002" integrator="implicitfast" solver="Newton" gravity="0 0 -9.82"
 		cone="elliptic" />
 	
 	<include file="../assets/universal_robots_ur5e/ur5e.xml" />
 	<include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
 	<include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
 	
+	<include file="../assets/robotiq_2f85/2f85.xml"/>
 	
 	<statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
@@ -41,8 +43,9 @@
 			name="cam"
 			pos="1 1 1"
 			mode="targetbody"
-			target="flange_tool"
+			target="wrist_3_link"
 		/>
+		<!-- target="flange_tool" -->
 
 		<body mocap="true">
 		</body>
@@ -63,5 +66,5 @@
 
 	</worldbody>
 
-	<include file="../states/states.xml" />
+	<!-- <include file="../states/states.xml" /> -->
 </mujoco>
