@@ -450,6 +450,16 @@ class UR5e(BaseRobot):
 
         return T_base_tcp
 
+    def get_ee_pose(self) -> sm.SE3:
+        """
+        Get the end-effector pose for the UR5e robot.
+
+        Returns
+        ----------
+                T (sm.SE3): The end-effector pose in the base frame.
+        """
+        return self.fk(self.q)
+
     def set_ee_pose(self, T: sm.SE3):
         """
         Set the desired end-effector pose for the UR5e robot.
