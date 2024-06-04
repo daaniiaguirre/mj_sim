@@ -4,10 +4,11 @@ import spatialmath as sm
 import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
+from robots.base_robot import BaseRobot
 
 
 class OpSpace(BaseController):
-    def __init__(self, args, robot) -> None:
+    def __init__(self, args, robot: BaseRobot) -> None:
         self._args = args
         self._data = robot._data
         self._model = robot._model
@@ -93,7 +94,8 @@ class OpSpace(BaseController):
         if self.robot.n_joints > self.robot.n_actuators:
             Jbar = np.linalg.inv(self.robot.Mq) @ self.robot.J.T @ self.robot.Mx
             ddq = self.Kp_null * (self.q0 - self.robot.q) - self.Kd_null * self.robot.dq
-            tau += (np.eye(self._model.nv) - self.robot.J.T @ Jbar.T) @ ddq
+            tau += (np.eye(self.robot.n_joints) - self.robot.J.T @ Jbar.T) @ ddq
+            # tau += (np.eye(self._model.nv) - self.robot.J.T @ Jbar.T) @ ddq
 
         # Add gravity compensation.
         if self._args.gravity_comp:

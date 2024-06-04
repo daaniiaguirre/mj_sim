@@ -10,6 +10,7 @@ import spatialmath as sm
 
 from ctrl.diffik.diffik import DiffIk
 from ctrl.dmp_position import DMPPosition
+from robots.base_robot import BaseRobot
 
 # from ctrl.opspace.opspace import OpSpace
 from utils.mj import (
@@ -34,7 +35,7 @@ from utils.mj import (
 from utils.rtb import make_tf
 
 
-class UR5e:
+class UR5e(BaseRobot):
     def __init__(self, args, data, model) -> None:
         self._args = args
         self._data = data
@@ -326,20 +327,10 @@ class UR5e:
             sys_J[:3],
             sys_J[3:],
             get_site_id(self._data, "tcp"),
-            # self._data.site("tcp").id,
         )
+        # transform into base frame
         self._Jo = self.T_world_base.R @ sys_J[3:]
         return self._Jo[:, self._joint_ids]
-        # return np.vstack((self.Jp, self.Jo))
-        # # the jacobian is computed wrt. world frame
-        # system_Jp = np.zeros((3, self._model.nv))
-        # system_Jo = np.zeros((3, self._model.nv))
-        # mj.mj_jacSite(self._model, self._data, system_Jp, system_Jo, self.tcp_id)
-        # self._Jp = system_Jp[:, self._joint_ids]
-        # self._Jo = system_Jp[:, self._joint_ids]
-        # # transform the jacobian into base frame
-        # # return self.T_world_base.R @ self._Jo
-        # return self.T_world_base.R.T @ self._Jo
 
     @property
     def J(self) -> np.ndarray:
@@ -350,21 +341,6 @@ class UR5e:
         ----------
                 Full Jacobian as a numpy array.
         """
-        # Jacobian.
-        # sys_J = np.zeros((6, self._model.nv))
-        # mj.mj_jacSite(
-        #     self._model,
-        #     self._data,
-        #     sys_J[:3],
-        #     sys_J[3:],
-        #     get_site_id(self._data, "tcp"),
-        #     # self._data.site("tcp").id,
-        # )
-
-        # self._Jp[:3] = self.T_world_base.R @ sys_J[:3]
-        # self._Jo[3:] = self.T_world_base.R @ sys_J[3:]
-
-        # return self._J[:, self._joint_ids]
         return np.vstack((self.Jp, self.Jo))
 
     @property
