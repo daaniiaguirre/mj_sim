@@ -12,7 +12,6 @@ def main():
     parser = argparse.ArgumentParser(
         description="MuJoCo simulation of manipulators and controllers."
     )
-     max_timesteps = int(1e6)
 
     parser = argparse.ArgumentParser(
         description="MuJoCo simulation of manipulators and controllers."
