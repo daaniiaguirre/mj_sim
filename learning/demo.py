@@ -12,10 +12,16 @@ def main():
     parser = argparse.ArgumentParser(
         description="MuJoCo simulation of manipulators and controllers."
     )
+     max_timesteps = int(1e6)
+
+    parser = argparse.ArgumentParser(
+        description="MuJoCo simulation of manipulators and controllers."
+    )
     parser.add_argument(
         "--scene_path",
         type=str,
-        default="learning/scenes/inverted_pendulum.xml",
+        default="scenes/inverted-pendulum.xml",
+        # default="scenes/wire_mani_scene.xml",
         help="Path to the XML file defining the simulation scene.",
     )
     parser.add_argument(
