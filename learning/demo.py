@@ -19,8 +19,7 @@ def main():
     parser.add_argument(
         "--scene_path",
         type=str,
-        default="scenes/inverted-pendulum.xml",
-        # default="scenes/wire_mani_scene.xml",
+        default="learning/scenes/inverted_pendulum.xml",
         help="Path to the XML file defining the simulation scene.",
     )
     parser.add_argument(
