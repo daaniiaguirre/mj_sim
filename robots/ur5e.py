@@ -485,12 +485,22 @@ class UR5e(BaseRobot):
                 T (sm.SE3): The desired end-effector pose in the base frame.
                 velocity (Union[list, np.ndarray]): tool velocity [m/s]
                 acceleration (Union[list, np.ndarray]): tool acceleration [m/s^2]
+
+        Returns:
+                success (bool): True if the move succeeds and False otherwise.
         """
+        success = True
+
         # get the tcp pose in base frame
         T_base_tcp: sm.SE3 = self.fk(self.q)
         T0 = T_base_tcp
         T1 = T
 
+        # check if current and target is identical within some tolerance and abort if so.
+        if T0 == T1:
+            success = False
+            return success
+        
         # calculate trajectory duration based on provided velocity and difference of SE(3) matrices as differential motion.
         delta = T0.delta(T1)
         duration = np.linalg.norm(delta) / velocity
@@ -515,6 +525,8 @@ class UR5e(BaseRobot):
         for task_pose in c_traj:
             self._task_queue.append(task_pose)
 
+        return success
+
     def move_j(
         self,
         q: Union[list, np.ndarray],
@@ -533,10 +545,19 @@ class UR5e(BaseRobot):
                 q (Union[list, np.ndarray]): q specifies joint positions of the robot axes [radians].
                 velocity (Union[list, np.ndarray]): joint velocity [rad/s]
                 acceleration (Union[list, np.ndarray]): joint acceleration [rad/s^2]
+
+        Returns:
+                success (bool): True if the move succeeds and False otherwise.
         """
+        success = True
 
         current_q = self.q
-        target_q = q
+        target_q = np.array(q)
+        
+        # check if current and target is identical within some tolerance and abort if so.
+        if np.allclose(current_q, target_q):
+            success = False
+            return success
 
         # calculate trajectory duration based on provided velocity and leading axis movement.
         max_dist = 0.0
@@ -556,12 +577,14 @@ class UR5e(BaseRobot):
         trajectory_samples = int(duration * int(1 / self.dt))
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
         j_traj = rtb.jtraj(current_q, target_q, t_array).q
-
+        
         # add task poses to the robot task queue
         for joint_q in j_traj:
             # we perform forward kinematics, because we are using the opspace controller.
             task_pose = self.fk(joint_q)
             self._task_queue.append(task_pose)
+
+        return success
 
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
         """This function is not means to be called from anywhere else than in the manipulators controller.
