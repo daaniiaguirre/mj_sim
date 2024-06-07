@@ -1,4 +1,5 @@
 import math
+import enum
 from collections import deque
 from typing import List, Union
 
@@ -35,11 +36,18 @@ from utils.mj import (
 from utils.rtb import make_tf
 
 
-class UR5e(BaseRobot):
-    def __init__(self, args, data, model) -> None:
+class URRobot(BaseRobot):
+
+    class Type(enum.Enum):
+        UR3e = 'ur3e'
+        UR5e = 'ur5e'
+        UR10e = 'ur10e'
+
+    def __init__(self, args, data, model, robot_type: Type = Type.UR5e) -> None:
         self._args = args
         self._data = data
         self._model = model
+        self._robot_type = robot_type.value
         self.dt = self._model.opt.timestep
 
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
@@ -93,7 +101,7 @@ class UR5e(BaseRobot):
 
         This method calls the `step()` method of the controller object and
         before doing so it checks if there are any tasks to be performed in
-        the robot task queue (UR5e._task_queue)
+        the robot task queue (URRobot._task_queue)
         """
         # if self.dmp.is_trained():
         #     print(np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t))
@@ -119,11 +127,11 @@ class UR5e(BaseRobot):
     @property
     def args(self):
         """
-        Get the arguments for the UR5e robot.
+        Get the arguments for the UR robot.
 
         Returns
         ----------
-                Arguments for the UR5e robot.
+                Arguments for the UR robot.
         """
         return self._args
 
@@ -152,13 +160,24 @@ class UR5e(BaseRobot):
     @property
     def name(self) -> str:
         """
-        Get the name of the UR5e robot.
+        Get the name of the UR robot.
 
         Returns
         ----------
-                Name of the UR5e robot.
+                Name of the UR robot.
         """
-        return "ur5e"
+        return self._robot_type
+    
+    @property
+    def type(self) -> str:
+        """
+        Get the type of the UR robot.
+
+        Returns
+        ----------
+                Type of the UR robot.
+        """
+        return self._robot_type
 
     @property
     def n_actuators(self) -> int:
@@ -352,7 +371,7 @@ class UR5e(BaseRobot):
         ----------
                 Transformation matrix as an SE3 object.
         """
-        return get_body_pose(self._data, "ur5e_base")
+        return get_body_pose(self._data, self._robot_type + "_base")
 
     @property
     def Mq(self) -> np.ndarray:
@@ -413,7 +432,7 @@ class UR5e(BaseRobot):
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
         """
-        Compute the forward kinematics of the UR5e robot given joint positions.
+        Compute the forward kinematics of the UR robot given joint positions.
 
         Args
         ----------
@@ -452,7 +471,7 @@ class UR5e(BaseRobot):
 
     def get_ee_pose(self) -> sm.SE3:
         """
-        Get the end-effector pose for the UR5e robot.
+        Get the end-effector pose for the UR robot.
 
         Returns
         ----------
@@ -462,7 +481,7 @@ class UR5e(BaseRobot):
 
     def set_ee_pose(self, T: sm.SE3):
         """
-        Set the desired end-effector pose for the UR5e robot.
+        Set the desired end-effector pose for the UR robot.
 
         Args
         ----------

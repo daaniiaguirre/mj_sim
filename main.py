@@ -1,6 +1,20 @@
+import sys
 import argparse
+import logging
 
 from sim import MjSim
+
+_logger = logging.getLogger('mj_sim')
+
+def setup_logging(loglevel):
+    """Setup basic logging
+
+    Args:
+      loglevel (int): minimum loglevel for emitting messages
+    """
+    logformat = "[%(asctime)s] %(levelname)s: %(message)s"
+    logging.basicConfig(level=loglevel, stream=sys.stdout,
+                        format=logformat, datefmt="%Y-%m-%d %H:%M:%S")
 
 
 def main():
@@ -29,12 +43,23 @@ def main():
 
     parser.add_argument("--cam_width", type=int, default=640, help="test")
     parser.add_argument("--cam_height", type=int, default=480, help="test")
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        dest="loglevel",
+        help="set loglevel to INFO",
+        action="store_const",
+        const=logging.INFO)
 
     args, _ = parser.parse_known_args()
 
-    print(" > Loaded configuration:")
+    # set the default log level to INFO
+    _logger.setLevel(logging.INFO)
+    setup_logging(args.loglevel)
+
+    _logger.info(" > Loaded configuration:")
     for key, value in vars(args).items():
-        print(f"\t{key:30}{value}")
+        _logger.info(f"\t{key:30}{value}")
 
     sim = MjSim(args)
     sim.run()
