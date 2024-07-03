@@ -17,7 +17,7 @@ from utils.mj import (
     actuator_id2name,
     get_actuator_ctrl,
     get_actuator_range,
-    get_body_pose,
+    get_base_body_name,
     get_joint_ddq,
     get_joint_dq,
     get_joint_q,
@@ -47,6 +47,7 @@ class UR5e(BaseRobot):
 
         self._body_ids = get_model_body_ids(self._model, self.name)
         self._body_names = get_model_body_names(self._model, self.name)
+        self._base_body_name = get_base_body_name(self._data, self._model, self.name)[1]
 
         self._actuator_ids = get_model_actuator_ids(self._model, self.name)
         self._actuator_names = [
@@ -343,16 +344,20 @@ class UR5e(BaseRobot):
         """
         return np.vstack((self.Jp, self.Jo))
 
-    @property
-    def T_world_base(self) -> sm.SE3:
-        """
-        Get the transformation matrix from world frame to base frame.
+    # @property
+    # def T_world_base(self) -> sm.SE3:
+    #     """
+    #     Get the transformation matrix from world frame to base frame.
 
-        Returns
-        ----------
-                Transformation matrix as an SE3 object.
-        """
-        return get_body_pose(self._data, "ur5e_base")
+    #     Returns
+    #     ----------
+    #             Transformation matrix as an SE3 object.
+    #     """
+    #     # find all bodies
+    #     # locate the name of the base body
+    #     # save it to base body name
+
+    #     return get_body_pose(self._data, "ur5e_base")
 
     @property
     def Mq(self) -> np.ndarray:
@@ -513,6 +518,7 @@ class UR5e(BaseRobot):
 
         # add task poses to the robot task queue
         for task_pose in c_traj:
+            print(task_pose)
             self._task_queue.append(task_pose)
 
     def move_j(
@@ -564,10 +570,24 @@ class UR5e(BaseRobot):
             self._task_queue.append(task_pose)
 
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        """This function is not means to be called from anywhere else than in the manipulators controller.
+        """This function is not meant to be called from anywhere else than in the manipulators controller.
 
         Args
         ----------
-                x (Union[list, np.ndarray]): _description_
+                x (Union[list, np.ndarray]): control signal
         """
         self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
+
+    def move_traj(self, T: Union[sm.SE3, List]) -> None:
+        """
+        Move the robot along a given trajectory.
+
+        This function enqueues a series of task poses for the robot to follow sequentially.
+
+        Args
+        ----------
+                T (Union[sm.SE3, List]): List of desired end-effector poses in the base frame.
+        """
+        # add task poses to the robot task queue
+        for task_pose in T:
+            self._task_queue.append(task_pose)

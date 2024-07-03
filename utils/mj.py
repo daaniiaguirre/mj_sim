@@ -310,48 +310,39 @@ def get_object_pose(data: mj.MjData, object_name: str) -> sm.SE3:
     return current_pose
 
 
-def set_object_pose(
-    data: mj.MjData,
-    model: mj.MjModel,
-    object_name: str,
-    pos: List = [0.5, 0.5, 0.5],
-    ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0],
-    pose: Union[None, List[float], np.ndarray, sm.SE3] = None,
-) -> np.ndarray:
+def set_freejoint_pose(data: mj.MjData, joint_name: str, T: sm.SE3) -> None:
     """
-    Set the pose of an object in the MuJoCo simulation.
+    Set the pose of a free joint in the MuJoCo model.
 
-    Parameters:
-    - data (mj.MjData): MuJoCo data object.
-    - model (mj.MjModel): MuJoCo model object.
-    - object_name (str): Name of the object whose pose needs to be set.
-    - pos (List): Position [x, y, z] of the object.
-    - ori (Union[np.ndarray, SE3]): Orientation of the object as a quaternion [qw, qx, qy, qz] or SE3 object.
-    - pose (Union[None, List[float], np.ndarray, SE3]): If provided, set the pose directly.
+    This function updates the position and orientation of a specified free joint
+    in the MuJoCo model to the given transformation matrix. The transformation
+    matrix T is split into its translational (t) and rotational (R) components,
+    with the rotation being converted to a quaternion format. These values are
+    then used to update the joint's position and orientation.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    joint_name : str
+        The name of the free joint to set the pose for.
+    T : sm.SE3
+        The desired transformation matrix for the joint. This includes the
+        translational and rotational components.
 
     Returns:
-    - np.ndarray: The current pose of the object [x, y, z, qw, qx, qy, qz].
+    ----------
+    None
+
+    Notes:
+    ----------
+    Ensure that the specified joint_name corresponds to a free joint in the
+    MuJoCo model.
     """
-
-    if pose is not None:
-        if isinstance(pose, sm.SE3):
-            target_pose = pose
-        else:
-            # Assuming pose is a list or numpy array [x, y, z, qw, qx, qy, qz]
-            target_pose = sm.SE3(pose[:3], pose[3:])
-    else:
-        # Use the provided position and orientation
-        target_pose = make_tf(pos=pos, ori=ori)
-
-    # Set the pose
-    data.body(object_name).xpos[:3] = target_pose.t
-    data.body(object_name).xquat[:] = smb.r2q(target_pose.R)
-
-    # Return the current pose
-    current_pose = np.concatenate(
-        [data.body(object_name).xpos[:3], data.body(object_name).xquat]
-    )
-    return current_pose
+    t = T.t
+    q = smb.r2q(T.R).data
+    T_new = np.append(t, q)
+    set_joint_q(data, joint_name, T_new)
 
 
 def get_body_names(model: mj.MjModel) -> List[str]:
@@ -424,6 +415,20 @@ def get_geom_pose(data: mj.MjData, geom_name: str) -> sm.SE3:
     t = data.geom(geom_name).xpos[:3]
     R = np.array(data.geom(geom_name).xmat).reshape((3, 3))
     return make_tf(pos=t, ori=R)
+
+
+def get_geom_id(data: mj.MjData, geom_name: str) -> int:
+    """
+    Retrieves the ID of a specific geom (geometry) in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            geom_name (str): The name of the geom.
+
+    Returns:
+            int: The ID of the specified geom.
+    """
+    return data.geom(geom_name).id
 
 
 def set_joint_qpos0(model: mj.MjModel, joint_name: str, qpos0: float) -> None:
@@ -719,6 +724,10 @@ def geom_id2name(model: mj.MjModel, id: int) -> str:
             str: The name of the geom corresponding to the given ID.
     """
     return mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, id)
+
+
+def eq_id2name(model: mj.MjModel, id):
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, id)
 
 
 def geom_name2id(model: mj.MjModel, name: str) -> int:
@@ -1247,10 +1256,79 @@ def is_geom_in_contact(data: mj.MjData, contact_state, geom_name: str) -> bool:
     return geom_id in cs_ids
 
 
-def poke(
-    data: mj.MjData, model: mj.MjModel, f_disturpance: Union[np.ndarray, List, Tuple]
+def apply_wrench(
+    data: mj.MjData, body_name: str, wrench: Union[np.ndarray, List, Tuple]
 ) -> None:
-    mj.mj_applyFT()
-    # void mj_applyFT(const mjModel* m, mjData* d, const mjtNum force[3], const mjtNum torque[3],
-    #                 const mjtNum point[3], int body, mjtNum* qfrc_target);
-    # This function can be used to apply a Cartesian force and torque to a point on a body, and add the result to the vector mjData.qfrc_applied of all applied forces. Note that the function requires a pointer to this vector, because sometimes we want to add the result to a different vector.
+    """
+    Applies a wrench (force and torque) to a specific body in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            body_name (str): The name of the body to which the wrench is applied.
+            wrench (Union[np.ndarray, List, Tuple]): The wrench to be applied, consisting of force and torque.
+                                                     It can be provided as a numpy array, list, or tuple.
+
+    Returns:
+            None
+    """
+    if isinstance(wrench, (list, tuple)):
+        wrench = np.array(wrench)
+    target_id = get_body_id(data, body_name)
+    data.xfrc_applied[target_id, :] = wrench
+
+
+def get_base_body_name(
+    data: mj.MjData, model: mj.MjModel, robot_name: str
+) -> Tuple[bool, str]:
+    """
+    Retrieve the name of the base body for a given robot in the MuJoCo model.
+
+    This function searches through the body names in the MuJoCo model to find a body name
+    that contains both "base" and the specified robot name. If such a body name is found,
+    it is returned along with a boolean indicating success. If no such body name is found,
+    a warning is printed, and a tuple containing False and an empty string is returned.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    model : mj.MjModel
+        The MuJoCo model object.
+    robot_name : str
+        The name of the robot to search for.
+
+    Returns:
+    ----------
+    Tuple[bool, str]:
+        A tuple where the first element is a boolean indicating whether a base body name
+        containing both "base" and the specified robot name was found, and the second
+        element is the base body name if found, otherwise an empty string.
+
+    Notes:
+    ----------
+    Ensure that your model XML files include a body with a name containing both
+    "base" and the specified robot name.
+    """
+    bns = get_body_names(model)
+
+    # Check if "base" and robot_name are in each body name
+    exists_conditions = [("base" in bn) and (robot_name in bn) for bn in bns]
+
+    # Check if any of the conditions are True
+    does_exist = np.any(exists_conditions)
+
+    # Find the index where the condition is True
+    indx = np.where(exists_conditions)[0]
+
+    if not does_exist:
+        yellow = "\033[93m"
+        reset = "\033[0m"
+        print(
+            yellow
+            + f'[WARN]: body with name containing robot name "{robot_name}" and "base" could not be found. Make sure to add this to your xml files.'
+            + reset
+        )
+        return (does_exist, "")
+
+    # If you need to return the base body name
+    return (does_exist, bns[indx[0]])

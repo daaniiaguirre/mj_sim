@@ -5,10 +5,11 @@ from threading import Lock
 import glfw
 import mujoco as mj
 import mujoco.viewer
+import spatialmath as sm
 
-from robots.ur5e import UR5e
+from robots import Twof85, UR5e
 from sensors.camera import Camera
-from utils.mj import get_mj_data, get_mj_model
+from utils.mj import eq_id2name, get_mj_data, get_mj_model, set_freejoint_pose
 
 
 class MjSim:
@@ -25,7 +26,10 @@ class MjSim:
         self._lock = Lock()
 
         # UR5e robot interface
-        self.ur5e = UR5e(args, self._data, self._model)
+        self.ur5e = UR5e(self._args, self._data, self._model)
+
+        # 2f85
+        self.twof85 = Twof85(self._args, self._data, self._model)
 
         # camera in scene
         self.cam = Camera(self._args, self._model, self._data, "cam")
@@ -47,14 +51,42 @@ class MjSim:
         """
         if key == glfw.KEY_SPACE:
             print("Hello, MuJoCo engineer!")
-            self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q))
-            print(self.ur5e.fk(self.ur5e.q), self.ur5e.ctrl)
-            # self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.4))
+            self.ur5e.move_l(self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.2))
             print("UR5e force/torque measurement: ", self.ur5e.w)
 
         elif key == glfw.KEY_PERIOD:
             print("Shoot! I just took a picture")
             self.cam.shoot()
+
+        elif key == glfw.KEY_COMMA:
+            for i in range(self._model.neq):
+                name = eq_id2name(self._model, i)
+                if (name == "") or (name is None):
+                    continue
+                print(name)
+                print(i, name, self._model.equality(name))
+            pass
+        elif key == glfw.KEY_M:
+            for i in range(self._model.neq):
+                name = eq_id2name(self._model, i)
+                if (name == "") or (name is None):
+                    continue
+                print(name)
+                self._data.eq_active[i] = 0
+                set_freejoint_pose(
+                    self._data,
+                    "2f85_free",
+                    self.ur5e.T_world_base @ self.ur5e.get_ee_pose(),
+                )
+                print(self._model.equality(name).data)
+                self._data.eq_active[i] = 1
+                print(self._model.equality(name).data)
+                # print(i, name, self._model.equality(name))
+                # print(self._data.eq_active)
+                # print(self._data.eq_active)
+
+                # self._model.equality(name).active = False
+            pass
 
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """

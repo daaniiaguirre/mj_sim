@@ -1,7 +1,11 @@
 from abc import ABC, abstractmethod
 from typing import List, Union
 
+import mujoco as mj
 import numpy as np
+import spatialmath as sm
+
+from utils.mj import get_body_pose, get_site_id
 
 
 class BaseRobot(ABC):
@@ -40,7 +44,11 @@ class BaseRobot(ABC):
         raise NotImplementedError("property 'ddq' must be implemented in robot.")
 
     @property
-    @abstractmethod
+    def T_world_base(self) -> sm.SE3:
+        return get_body_pose(self._data, self._base_body_name)
+
+    @property
+    # @abstractmethod
     def ctrl(self) -> List[float]:
         """
         The control signal sent to the robot's actuator(s).
@@ -48,52 +56,104 @@ class BaseRobot(ABC):
         raise NotImplementedError("property 'ctrl' must be implemented in robot.")
 
     @property
-    @abstractmethod
-    def J(self) -> np.ndarray:
-        """
-        Full Jacobian of the robot.
-        """
-        raise NotImplementedError("property 'J' must be implemented in robot.")
-
-    @property
-    @abstractmethod
     def Jp(self) -> np.ndarray:
         """
-        Position Jacobian of the robot.
+        Get the position Jacobian in base frame.
+
+        Returns
+        ----------
+                Position Jacobian as a numpy array.
         """
-        raise NotImplementedError("property 'Jp' must be implemented in robot.")
+        sys_J = np.zeros((6, self._model.nv))
+        mj.mj_jacSite(
+            self._model,
+            self._data,
+            sys_J[:3],
+            sys_J[3:],
+            get_site_id(self._data, "tcp"),
+            # self._data.site("tcp").id,
+        )
+        self._Jp = self.T_world_base.R @ sys_J[:3]
+        return self._Jp[:, self._joint_ids]
 
     @property
-    @abstractmethod
     def Jo(self) -> np.ndarray:
         """
-        Orientation Jacobian of the robot.
+        Get the orientation Jacobian in base frame.
+
+        Returns
+        ----------
+                Orientation Jacobian as a numpy array.
         """
-        raise NotImplementedError("property 'Jo' must be implemented in robot.")
+        # Jacobian.
+        sys_J = np.zeros((6, self._model.nv))
+        mj.mj_jacSite(
+            self._model,
+            self._data,
+            sys_J[:3],
+            sys_J[3:],
+            get_site_id(self._data, "tcp"),
+        )
+        # transform into base frame
+        self._Jo = self.T_world_base.R @ sys_J[3:]
+        return self._Jo[:, self._joint_ids]
 
     @property
-    @abstractmethod
+    def J(self) -> np.ndarray:
+        """
+        Get the full Jacobian in base frame.
+
+        Returns
+        ----------
+                Full Jacobian as a numpy array.
+        """
+        return np.vstack((self.Jp, self.Jo))
+
+    @property
     def c(self) -> np.ndarray:
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        raise NotImplementedError("property 'c' must be implemented in robot.")
+        return self._data.qfrc_bias[self._joint_ids]
 
     @property
-    @abstractmethod
-    def Mx(self) -> np.ndarray:
-        """
-        Mass-Inertia matrix of the robot in task space.
-        """
-        raise NotImplementedError("property 'Mx' must be implemented in robot.")
-
-    @property
-    @abstractmethod
     def Mq(self) -> np.ndarray:
         """
-        Mass-Inertia matrix of the robot in configuration space.
+        Getter property for the inertia matrix M(q) in joint space.
+
+        Returns
+        ----------
+        - numpy.ndarray: Symmetric inertia matrix in joint space.
         """
-        raise NotImplementedError("property 'Mq' must be implemented in robot.")
+        sys_Mq_inv = np.zeros((self._model.nv, self._model.nv))
+
+        mj.mj_solveM(self._model, self._data, sys_Mq_inv, np.eye(self._model.nv))
+
+        Mq_inv = sys_Mq_inv[np.ix_(self._joint_ids, self._joint_ids)]
+
+        if abs(np.linalg.det(Mq_inv)) >= 1e-2:
+            self._Mq = np.linalg.inv(Mq_inv)
+        else:
+            self._Mq = np.linalg.pinv(Mq_inv, rcond=1e-2)
+        return self._Mq
+
+    @property
+    def Mx(self) -> np.ndarray:
+        """
+        Getter property for the inertia matrix M(q) in task space.
+
+        Returns
+        ----------
+        - numpy.ndarray: Symmetric inertia matrix in task space.
+        """
+        Mx_inv = self.J @ np.linalg.inv(self.Mq) @ self.J.T
+
+        if abs(np.linalg.det(Mx_inv)) >= 1e-2:
+            self._Mx = np.linalg.inv(Mx_inv)
+        else:
+            self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
+
+        return self._Mx
 
     @abstractmethod
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
