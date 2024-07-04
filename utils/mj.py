@@ -1233,29 +1233,6 @@ def get_contact_state(
     return (len(contact_states) > 0, contact_states)
 
 
-def is_geom_in_contact(data: mj.MjData, contact_state, geom_name: str) -> bool:
-    """
-    Checks if a specified geometry is involved in a contact state.
-
-    Parameters
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing the current state of the simulation.
-    contact_state : mj.MjContact
-        The contact state object representing a contact in the simulation.
-    geom_name : str
-        The name of the geometry to check for contact.
-
-    Returns
-    -------
-    bool
-        True if the specified geometry is involved in the contact, False otherwise.
-    """
-    cs_ids = [contact_state.geom1, contact_state.geom2]
-    geom_id = data.geom(geom_name).id
-    return geom_id in cs_ids
-
-
 def apply_wrench(
     data: mj.MjData, body_name: str, wrench: Union[np.ndarray, List, Tuple]
 ) -> None:
@@ -1332,3 +1309,152 @@ def get_base_body_name(
 
     # If you need to return the base body name
     return (does_exist, bns[indx[0]])
+
+
+def get_contact_state_between(
+    data: mj.MjData, model: mj.MjModel, geom_name_1: str, geom_name_2: str
+) -> Tuple[bool, List[ContactState]]:
+    """
+    Retrieve the contact states between two specified geometries in the MuJoCo model.
+
+    This function searches through all contacts in the MuJoCo simulation data to find
+    contacts between the specified geometries. If such contacts are found, the function
+    returns a list of `ContactState` objects representing the contact states. If no such
+    contacts are found, an empty list is returned.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing simulation data.
+    model : mj.MjModel
+        The MuJoCo model object.
+    geom_name_1 : str
+        The name of the first geometry.
+    geom_name_2 : str
+        The name of the second geometry.
+
+    Returns:
+    ----------
+    Tuple[bool, List[ContactState]]:
+        A tuple where the first element is a boolean indicating whether any contact states
+        between the specified geometries were found, and the second element is a list of
+        `ContactState` objects representing the contact states if found, otherwise an empty list.
+
+    Notes:
+    ----------
+    Ensure that the specified geometry names exist in the MuJoCo model.
+    """
+    contact_states = []
+    for i in range(data.ncon):
+        contact = data.contact[i]
+        if contact.geom == [geom_name_1, geom_name_2]:
+            contact_states.append(ContactState.from_mjcontact(contact, data, model, i))
+    return contact_states
+
+
+def is_geom_in_contact(data: mj.MjData, contact_state, geom_name: str) -> bool:
+    """
+    Checks if a specified geometry is involved in a contact state.
+
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current state of the simulation.
+    contact_state : mj.MjContact
+        The contact state object representing a contact in the simulation.
+    geom_name : str
+        The name of the geometry to check for contact.
+
+    Returns
+    -------
+    bool
+        True if the specified geometry is involved in the contact, False otherwise.
+    """
+    cs_ids = [contact_state.geom1, contact_state.geom2]
+    geom_id = data.geom(geom_name).id
+    return geom_id in cs_ids
+
+
+def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, str]]:
+    """
+    Retrieve a list of geometry pairs currently in contact in the MuJoCo simulation.
+
+    This function iterates through all contacts in the MuJoCo simulation data and
+    collects the names of geometries that are in contact. It returns a list of tuples,
+    where each tuple contains the names of two geometries that are in contact.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing simulation data.
+    model : mj.MjModel
+        The MuJoCo model object.
+
+    Returns:
+    ----------
+    List[Tuple[str, str]]:
+        A list of tuples, where each tuple contains the names of two geometries in contact.
+
+    Notes:
+    ----------
+    Ensure that the MuJoCo model and data are correctly initialized before calling this function.
+    """
+    contact_states = []
+    for i in range(data.ncon):
+        contact = data.contact[i]
+        contact_states.append(
+            (geom_id2name(model, contact.geom[0]), geom_id2name(model, contact.geom[1]))
+        )
+    return contact_states
+
+
+def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
+    """
+    Retrieve the position of a specified joint in the MuJoCo simulation.
+
+    This function returns the anchor position of the specified joint.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing simulation data.
+    joint_name : str
+        The name of the joint whose position is to be retrieved.
+
+    Returns:
+    ----------
+    np.ndarray:
+        The anchor position of the specified joint as a NumPy array.
+
+    Notes:
+    ----------
+    Ensure that the specified joint name exists in the MuJoCo model.
+    """
+    return data.joint(joint_name).xanchor
+
+
+def attach(data, model, eq_name: str, gripper_freejoint_name: str, T_w_ee: sm.SE3):
+    # iterate over all eqs and find the one you are looking for
+    eq_i = -1
+    for i in range(model.neq):
+        eq_name_i = eq_id2name(model, i)
+        if eq_name_i != eq_name:
+            continue
+        eq_i = i
+    # ensure equality is disabled
+    data.eq_active[eq_i] = 0
+    # move gripper free joint to robot tcp
+    set_freejoint_pose(data, gripper_freejoint_name, T_w_ee)
+
+    # set equality data (pos, ori, etc)
+    eq_data = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0])
+    model.equality(eq_name).data = eq_data
+
+    # set solref and solimp for equality constraint
+    eq_solimp = np.array([[0.99, 0.99, 0.001, 0.5, 1]])
+    eq_solref = np.array([0.0001, 1])
+    model.equality(eq_name).solimp = eq_solimp
+    model.equality(eq_name).solref = eq_solref
+
+    # activate equality
+    data.eq_active[i] = 1

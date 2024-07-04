@@ -44,7 +44,7 @@ The controller also adds a joint task in the nullspace for overactuated manipula
 ### Gravity Compensation
 
 Optionally, the controller applies gravity compensation to counteract the effect of gravity on the robot.
-
+Acknowledgments
 ## Usage
 
 To use the `OpSpace` controller, follow these steps:
@@ -56,5 +56,5 @@ To use the `OpSpace` controller, follow these steps:
 
 ![](docs/opspace_step_response.png)
 
-### Acknowledgements
+### Acknowledgments
 This work is based on the work of [Kevin Zakka](https://github.com/kevinzakka)'s implementation of [A Unified Approach for Motion and Force Control of Robot Manipulators: The Operational Space Formulation](https://khatib.stanford.edu/publications/pdfs/Khatib_1987_RA.pdf).
