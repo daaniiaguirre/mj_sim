@@ -1,7 +1,7 @@
 <mujoco model="demo scene">
 	
 	<compiler angle="radian" autolimits="true" />
-	<option timestep="0.002" integrator="implicitfast" solver="Newton" gravity="0 0 -9.82"
+	<option timestep="0.002" integrator="implicitfast" solver="PGS" gravity="0 0 -9.82"
 		cone="elliptic" />
 	
 	<include file="../assets/universal_robots_ur5e/ur5e.xml" />
