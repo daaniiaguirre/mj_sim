@@ -1,11 +1,12 @@
-import sys
 import argparse
 import logging
+import sys
 
 from sim import MjSim
 from utils.helpers import Bool
 
-_logger = logging.getLogger('mj_sim')
+_logger = logging.getLogger("mj_sim")
+
 
 def setup_logging(loglevel):
     """Setup basic logging
@@ -14,8 +15,9 @@ def setup_logging(loglevel):
       loglevel (int): minimum loglevel for emitting messages
     """
     logformat = "[%(asctime)s] %(levelname)s: %(message)s"
-    logging.basicConfig(level=loglevel, stream=sys.stdout,
-                        format=logformat, datefmt="%Y-%m-%d %H:%M:%S")
+    logging.basicConfig(
+        level=loglevel, stream=sys.stdout, format=logformat, datefmt="%Y-%m-%d %H:%M:%S"
+    )
 
 
 def main():
@@ -68,22 +70,15 @@ def main():
         default=480,
         help="Height of the camera view in the simulation.",
     )
-<<<<<<< HEAD
-    parser.add_argument("--render_size", type=float, default=0.1, help="test")
-    parser.add_argument("--state0", type=str, default="home", help="test")
-
-    parser.add_argument("--cam_width", type=int, default=640, help="test")
-    parser.add_argument("--cam_height", type=int, default=480, help="test")
     parser.add_argument(
         "-v",
         "--verbose",
         dest="loglevel",
         help="set loglevel to INFO",
         action="store_const",
-        const=logging.INFO)
+        const=logging.INFO,
+    )
 
-=======
->>>>>>> main
     args, _ = parser.parse_known_args()
 
     # set the default log level to INFO

@@ -13,9 +13,6 @@ from utils.mj import (
     get_actuator_range,
     get_base_body_name,
     get_body_id,
-    get_joint_ddq,
-    get_joint_dq,
-    get_joint_q,
     get_joint_range,
     get_model_actuator_names,
     get_model_body_names,
@@ -182,36 +179,6 @@ class Twof85(BaseRobot):
             [get_actuator_range(self.model, an) for an in self.actuator_names]
         ).T
 
-    @property
-    def q(self) -> np.ndarray:
-        """
-        Get the joint positions.
-
-        Returns:
-                Joint positions as a numpy array.
-        """
-        return np.array([get_joint_q(self._data, jn) for jn in self.joint_names])
-
-    @property
-    def dq(self) -> np.ndarray:
-        """
-        Get the joint velocities.
-
-        Returns:
-                Joint velocities as a numpy array.
-        """
-        return np.array([get_joint_dq(self._data, jn) for jn in self.joint_names])
-
-    @property
-    def ddq(self) -> np.ndarray:
-        """
-        Get the joint accelerations.
-
-        Returns:
-                Joint accelerations as a numpy array.
-        """
-        return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])
-
     def get_ee_pose(self) -> sm.SE3:
         return get_site_pose(self._data, "tcp")
 
@@ -219,7 +186,3 @@ class Twof85(BaseRobot):
         print(self._actuator_names, x)
         set_actuator_ctrl(self._data, self._actuator_names[0], x[0])
         # self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
-
-    @property
-    def ctrl(self):
-        return 0

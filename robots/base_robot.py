@@ -5,7 +5,14 @@ import mujoco as mj
 import numpy as np
 import spatialmath as sm
 
-from utils.mj import get_body_pose, get_site_id
+from utils.mj import (
+    get_actuator_ctrl,
+    get_body_pose,
+    get_joint_ddq,
+    get_joint_dq,
+    get_joint_q,
+    get_site_id,
+)
 
 
 class BaseRobot(ABC):
@@ -20,30 +27,6 @@ class BaseRobot(ABC):
         raise NotImplementedError("property 'name' must be implemented in robot.")
 
     @property
-    @abstractmethod
-    def q(self) -> List[float]:
-        """
-        The joint positions of the robot.
-        """
-        raise NotImplementedError("property 'q' must be implemented in robot.")
-
-    @property
-    @abstractmethod
-    def dq(self) -> List[float]:
-        """
-        The joint velocities of the robot.
-        """
-        raise NotImplementedError("property 'dq' must be implemented in robot.")
-
-    @property
-    @abstractmethod
-    def ddq(self) -> List[float]:
-        """
-        The joint accelerations of the robot.
-        """
-        raise NotImplementedError("property 'ddq' must be implemented in robot.")
-
-    @property
     def T_world_base(self) -> sm.SE3:
         return get_body_pose(self._data, self._base_body_name)
 
@@ -53,7 +36,9 @@ class BaseRobot(ABC):
         """
         The control signal sent to the robot's actuator(s).
         """
-        raise NotImplementedError("property 'ctrl' must be implemented in robot.")
+        return np.array(
+            [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
+        )
 
     @property
     def Jp(self) -> np.ndarray:
@@ -176,3 +161,36 @@ class BaseRobot(ABC):
         the robot task queue
         """
         raise NotImplementedError("method 'step' must be implemented in robot.")
+
+    @property
+    def q(self) -> np.ndarray:
+        """
+        Get the joint positions.
+
+        Returns
+        ----------
+                Joint positions as a numpy array.
+        """
+        return np.array([get_joint_q(self._data, jn) for jn in self.joint_names])
+
+    @property
+    def dq(self) -> np.ndarray:
+        """
+        Get the joint velocities.
+
+        Returns
+        ----------
+                Joint velocities as a numpy array.
+        """
+        return np.array([get_joint_dq(self._data, jn) for jn in self.joint_names])
+
+    @property
+    def ddq(self) -> np.ndarray:
+        """
+        Get the joint accelerations.
+
+        Returns
+        ----------
+                Joint accelerations as a numpy array.
+        """
+        return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])

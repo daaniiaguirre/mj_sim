@@ -58,6 +58,9 @@ class MjSim:
 
         elif key == glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
+            print(self.ur5e.q)
+            print(self.ur5e.dq)
+            print(self.ur5e.ddq)
 
         elif key == glfw.KEY_COMMA:
             print("Shoot! I just took a picture")

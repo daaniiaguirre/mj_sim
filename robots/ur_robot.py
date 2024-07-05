@@ -10,18 +10,15 @@ import roboticstoolbox as rtb
 import spatialmath as sm
 
 from ctrl.diffik.diffik import DiffIk
-from ctrl.dmp_position import DMPPosition
-from robots.base_robot import BaseRobot
+from ctrl.opspace.opspace import OpSpace
 
-# from ctrl.opspace.opspace import OpSpace
+# from ctrl.dmp_position import DMPPosition
+from robots.base_robot import BaseRobot
 from utils.mj import (
     actuator_id2name,
     get_actuator_ctrl,
     get_actuator_range,
     get_base_body_name,
-    get_joint_ddq,
-    get_joint_dq,
-    get_joint_q,
     get_joint_range,
     get_model_actuator_ids,
     get_model_body_ids,
@@ -29,7 +26,6 @@ from utils.mj import (
     get_model_joint_ids,
     get_model_joint_names,
     get_sensor_data,
-    get_site_id,
     set_actuator_ctrl,
     set_joint_q,
 )
@@ -67,19 +63,13 @@ class URRobot(BaseRobot):
 
         self.tcp_id = data.site("tcp").id
         self.controller = DiffIk(args, self)
-        # self.controller = OpSpace(args, self)
-        self.dmp = DMPPosition()
+        self.controller = OpSpace(args, self)
+        # self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R
 
         # Task queue
         self._task_queue = deque()
-
-        self._J = np.zeros((self.n_actuators, self.n_actuators))
-        self._Jp = np.zeros((3, self.n_actuators))
-        self._Jo = np.zeros((3, self.n_actuators))
-        self._Mq = np.zeros((self.n_joints, self.n_joints))
-        self._Mx = np.zeros((self.n_joints, self.n_joints))
 
     def init(self):
         [
@@ -252,153 +242,6 @@ class URRobot(BaseRobot):
         ).T
 
     @property
-    def q(self) -> np.ndarray:
-        """
-        Get the joint positions.
-
-        Returns
-        ----------
-                Joint positions as a numpy array.
-        """
-        return np.array([get_joint_q(self._data, jn) for jn in self.joint_names])
-
-    @property
-    def dq(self) -> np.ndarray:
-        """
-        Get the joint velocities.
-
-        Returns
-        ----------
-                Joint velocities as a numpy array.
-        """
-        return np.array([get_joint_dq(self._data, jn) for jn in self.joint_names])
-
-    @property
-    def ddq(self) -> np.ndarray:
-        """
-        Get the joint accelerations.
-
-        Returns
-        ----------
-                Joint accelerations as a numpy array.
-        """
-        return np.array([get_joint_ddq(self._data, jn) for jn in self.joint_names])
-
-    @property
-    def ctrl(self) -> np.ndarray:
-        return np.array(
-            [get_actuator_ctrl(self._data, an) for an in self.actuator_names]
-        )
-
-    @property
-    def Jp(self) -> np.ndarray:
-        """
-        Get the position Jacobian in base frame.
-
-        Returns
-        ----------
-                Position Jacobian as a numpy array.
-        """
-        sys_J = np.zeros((6, self._model.nv))
-        mj.mj_jacSite(
-            self._model,
-            self._data,
-            sys_J[:3],
-            sys_J[3:],
-            get_site_id(self._data, "tcp"),
-            # self._data.site("tcp").id,
-        )
-        self._Jp = self.T_world_base.R @ sys_J[:3]
-        return self._Jp[:, self._joint_ids]
-
-    @property
-    def Jo(self) -> np.ndarray:
-        """
-        Get the orientation Jacobian in base frame.
-
-        Returns
-        ----------
-                Orientation Jacobian as a numpy array.
-        """
-        # Jacobian.
-        sys_J = np.zeros((6, self._model.nv))
-        mj.mj_jacSite(
-            self._model,
-            self._data,
-            sys_J[:3],
-            sys_J[3:],
-            get_site_id(self._data, "tcp"),
-        )
-        # transform into base frame
-        self._Jo = self.T_world_base.R @ sys_J[3:]
-        return self._Jo[:, self._joint_ids]
-
-    @property
-    def J(self) -> np.ndarray:
-        """
-        Get the full Jacobian in base frame.
-
-        Returns
-        ----------
-                Full Jacobian as a numpy array.
-        """
-        return np.vstack((self.Jp, self.Jo))
-
-    # @property
-    # def T_world_base(self) -> sm.SE3:
-    #     """
-    #     Get the transformation matrix from world frame to base frame.
-
-    #     Returns
-    #     ----------
-    #             Transformation matrix as an SE3 object.
-    #     """
-    #     # find all bodies
-    #     # locate the name of the base body
-    #     # save it to base body name
-
-    #     return get_body_pose(self._data, "ur5e_base")
-
-    @property
-    def Mq(self) -> np.ndarray:
-        """
-        Getter property for the inertia matrix M(q) in joint space.
-
-        Returns
-        ----------
-        - numpy.ndarray: Symmetric inertia matrix in joint space.
-        """
-        sys_Mq_inv = np.zeros((self._model.nv, self._model.nv))
-
-        mj.mj_solveM(self._model, self._data, sys_Mq_inv, np.eye(self._model.nv))
-
-        Mq_inv = sys_Mq_inv[np.ix_(self._joint_ids, self._joint_ids)]
-
-        if abs(np.linalg.det(Mq_inv)) >= 1e-2:
-            self._Mq = np.linalg.inv(Mq_inv)
-        else:
-            self._Mq = np.linalg.pinv(Mq_inv, rcond=1e-2)
-        return self._Mq
-
-    @property
-    def Mx(self) -> np.ndarray:
-        """
-        Getter property for the inertia matrix M(q) in task space.
-
-        Returns
-        ----------
-        - numpy.ndarray: Symmetric inertia matrix in task space.
-        """
-        Mx_inv = self.J @ np.linalg.inv(self.Mq) @ self.J.T
-
-        if abs(np.linalg.det(Mx_inv)) >= 1e-2:
-            self._Mx = np.linalg.inv(Mx_inv)
-        else:
-            self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
-
-        return self._Mx
-
-    @property
     def w(self) -> np.ndarray:
         """
         Get the sensor wrench (force,torque) data from the force and toque sensor.
@@ -408,13 +251,6 @@ class URRobot(BaseRobot):
                 np.ndarray: The sensor data as a NumPy array.
         """
         return get_sensor_data(self._data)
-
-    @property
-    def c(self) -> np.ndarray:
-        """
-        bias force: Coriolis, centrifugal, gravitational
-        """
-        return self._data.qfrc_bias[self._joint_ids]
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
         """
