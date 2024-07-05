@@ -216,6 +216,7 @@ class Twof85(BaseRobot):
         return get_site_pose(self._data, "tcp")
 
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
+        print(self._actuator_names, x)
         set_actuator_ctrl(self._data, self._actuator_names[0], x[0])
         # self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
 

@@ -899,8 +899,6 @@ def save_mj_state(
         if existing_keys:
             existing_key = existing_keys[0]
             existing_key.set("time", replace_illegal_chars(str(data.time)))
-            print(len(data.qpos))
-            print(len(data.qvel))
             existing_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
             existing_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
             existing_key.set("ctrl", replace_illegal_chars(str(data.ctrl)[1:-1]))
@@ -1434,6 +1432,34 @@ def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
 
 
 def attach(data, model, eq_name: str, gripper_freejoint_name: str, T_w_ee: sm.SE3):
+    """
+    Attaches a gripper to a robot's end-effector by setting up an equality constraint in the MuJoCo model.
+
+    This function finds the specified equality constraint, disables it, moves the gripper's free joint
+    to the robot's tool center point (TCP), sets the equality data, and then activates the constraint.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    model : mj.MjModel
+        The MuJoCo model object.
+    eq_name : str
+        The name of the equality constraint to attach.
+    gripper_freejoint_name : str
+        The name of the free joint associated with the gripper.
+    T_w_ee : sm.SE3
+        The pose of the robot's end-effector in the world frame.
+
+    Returns:
+    ----------
+    None
+
+    Notes:
+    ----------
+    The equality constraint specified by eq_name must exist in the model.
+    The gripper free joint should be properly defined in the model for the attachment to work correctly.
+    """
     # iterate over all eqs and find the one you are looking for
     eq_i = -1
     for i in range(model.neq):
@@ -1458,3 +1484,37 @@ def attach(data, model, eq_name: str, gripper_freejoint_name: str, T_w_ee: sm.SE
 
     # activate equality
     data.eq_active[i] = 1
+
+
+def detach(data, model, eq_name: str):
+    """
+    Detaches a gripper from a robot by disabling the specified equality constraint in the MuJoCo model.
+
+    This function finds the specified equality constraint and disables it, effectively detaching the gripper.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    model : mj.MjModel
+        The MuJoCo model object.
+    eq_name : str
+        The name of the equality constraint to detach.
+
+    Returns:
+    ----------
+    None
+
+    Notes:
+    ----------
+    The equality constraint specified by eq_name must exist in the model.
+    """
+    # iterate over all eqs and find the one you are looking for
+    eq_i = -1
+    for i in range(model.neq):
+        eq_name_i = eq_id2name(model, i)
+        if eq_name_i != eq_name:
+            continue
+        eq_i = i
+    # disable equality
+    data.eq_active[eq_i] = 0

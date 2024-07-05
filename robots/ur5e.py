@@ -65,10 +65,6 @@ class UR5e(BaseRobot):
 
         self.R0 = self.fk(self.q).R
 
-        self._J = np.zeros((self.n_actuators, self._model.nv))
-        self._Mq = np.zeros((self._model.nv, self._model.nv))
-        self._Mx = np.zeros((self._model.nv, self._model.nv))
-
         # Task queue
         self._task_queue = deque()
 
@@ -96,20 +92,6 @@ class UR5e(BaseRobot):
         before doing so it checks if there are any tasks to be performed in
         the robot task queue (UR5e._task_queue)
         """
-        # if self.dmp.is_trained():
-        #     print(np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t))
-        #     if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-3:
-        #         x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
-        #         print(1 - x, x)
-        #         print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
-
-        #         p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
-        #         self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
-        #             pos=p, ori=self.R0
-        # )
-        # print(self.controller.T_target)
-
-        # check if there is any tasks to be performed in this step
         if self._task_queue:
             task_pose = self._task_queue.popleft()
             self.set_ee_pose(T=task_pose)
@@ -518,7 +500,6 @@ class UR5e(BaseRobot):
 
         # add task poses to the robot task queue
         for task_pose in c_traj:
-            print(task_pose)
             self._task_queue.append(task_pose)
 
     def move_j(

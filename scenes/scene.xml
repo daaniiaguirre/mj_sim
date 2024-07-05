@@ -7,8 +7,7 @@
 	<include file="../assets/universal_robots_ur5e/ur5e.xml" />
 	<include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
 	<include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
-
-	<include file="../assets/robotiq_2f85/2f85.xml" />
+	<include file="../assets/universal_robots_ur5e/flange_tool.xml" />
 
 	<statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
@@ -17,15 +16,6 @@
 		<rgba haze="0.15 0.25 0.35 1" />
 		<global azimuth="120" elevation="-20" />
 	</visual>
-
-	<contact>
-		<exclude body1="flange" body2="2f85_base" />
-		<exclude body1="flange" body2="base" />
-		<exclude body1="wrist_3_link" body2="2f85_base" />
-		<exclude body1="wrist_3_link" body2="base" />
-		<exclude body1="wrist_2_link" body2="2f85_base" />
-		<exclude body1="wrist_2_link" body2="base" />
-	</contact>
 
 	<asset>
 		<texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512"
@@ -55,8 +45,14 @@
 
 	</worldbody>
 
+	<contact>
+		<exclude body1="flange" body2="flange_tool" />
+		<exclude body1="wrist_3_link" body2="flange_tool" />
+		<exclude body1="wrist_2_link" body2="flange_tool" />
+	</contact>
+
 	<equality>
-		<weld name="attach" body1="flange" body2="2f85_base" active="false" />
+		<weld name="attach" body1="flange" body2="flange_tool" />
 	</equality>
 
 </mujoco>
