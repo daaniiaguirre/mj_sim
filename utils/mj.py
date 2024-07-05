@@ -310,48 +310,39 @@ def get_object_pose(data: mj.MjData, object_name: str) -> sm.SE3:
     return current_pose
 
 
-def set_object_pose(
-    data: mj.MjData,
-    model: mj.MjModel,
-    object_name: str,
-    pos: List = [0.5, 0.5, 0.5],
-    ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0],
-    pose: Union[None, List[float], np.ndarray, sm.SE3] = None,
-) -> np.ndarray:
+def set_freejoint_pose(data: mj.MjData, joint_name: str, T: sm.SE3) -> None:
     """
-    Set the pose of an object in the MuJoCo simulation.
+    Set the pose of a free joint in the MuJoCo model.
 
-    Parameters:
-    - data (mj.MjData): MuJoCo data object.
-    - model (mj.MjModel): MuJoCo model object.
-    - object_name (str): Name of the object whose pose needs to be set.
-    - pos (List): Position [x, y, z] of the object.
-    - ori (Union[np.ndarray, SE3]): Orientation of the object as a quaternion [qw, qx, qy, qz] or SE3 object.
-    - pose (Union[None, List[float], np.ndarray, SE3]): If provided, set the pose directly.
+    This function updates the position and orientation of a specified free joint
+    in the MuJoCo model to the given transformation matrix. The transformation
+    matrix T is split into its translational (t) and rotational (R) components,
+    with the rotation being converted to a quaternion format. These values are
+    then used to update the joint's position and orientation.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    joint_name : str
+        The name of the free joint to set the pose for.
+    T : sm.SE3
+        The desired transformation matrix for the joint. This includes the
+        translational and rotational components.
 
     Returns:
-    - np.ndarray: The current pose of the object [x, y, z, qw, qx, qy, qz].
+    ----------
+    None
+
+    Notes:
+    ----------
+    Ensure that the specified joint_name corresponds to a free joint in the
+    MuJoCo model.
     """
-
-    if pose is not None:
-        if isinstance(pose, sm.SE3):
-            target_pose = pose
-        else:
-            # Assuming pose is a list or numpy array [x, y, z, qw, qx, qy, qz]
-            target_pose = sm.SE3(pose[:3], pose[3:])
-    else:
-        # Use the provided position and orientation
-        target_pose = make_tf(pos=pos, ori=ori)
-
-    # Set the pose
-    data.body(object_name).xpos[:3] = target_pose.t
-    data.body(object_name).xquat[:] = smb.r2q(target_pose.R)
-
-    # Return the current pose
-    current_pose = np.concatenate(
-        [data.body(object_name).xpos[:3], data.body(object_name).xquat]
-    )
-    return current_pose
+    t = T.t
+    q = smb.r2q(T.R).data
+    T_new = np.append(t, q)
+    set_joint_q(data, joint_name, T_new)
 
 
 def get_body_names(model: mj.MjModel) -> List[str]:
@@ -424,6 +415,20 @@ def get_geom_pose(data: mj.MjData, geom_name: str) -> sm.SE3:
     t = data.geom(geom_name).xpos[:3]
     R = np.array(data.geom(geom_name).xmat).reshape((3, 3))
     return make_tf(pos=t, ori=R)
+
+
+def get_geom_id(data: mj.MjData, geom_name: str) -> int:
+    """
+    Retrieves the ID of a specific geom (geometry) in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            geom_name (str): The name of the geom.
+
+    Returns:
+            int: The ID of the specified geom.
+    """
+    return data.geom(geom_name).id
 
 
 def set_joint_qpos0(model: mj.MjModel, joint_name: str, qpos0: float) -> None:
@@ -721,6 +726,10 @@ def geom_id2name(model: mj.MjModel, id: int) -> str:
     return mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, id)
 
 
+def eq_id2name(model: mj.MjModel, id):
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, id)
+
+
 def geom_name2id(model: mj.MjModel, name: str) -> int:
     """
     Convert a geom name to its corresponding ID in the Mujoco model.
@@ -890,8 +899,6 @@ def save_mj_state(
         if existing_keys:
             existing_key = existing_keys[0]
             existing_key.set("time", replace_illegal_chars(str(data.time)))
-            print(len(data.qpos))
-            print(len(data.qvel))
             existing_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
             existing_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
             existing_key.set("ctrl", replace_illegal_chars(str(data.ctrl)[1:-1]))
@@ -1224,6 +1231,125 @@ def get_contact_state(
     return (len(contact_states) > 0, contact_states)
 
 
+def apply_wrench(
+    data: mj.MjData, body_name: str, wrench: Union[np.ndarray, List, Tuple]
+) -> None:
+    """
+    Applies a wrench (force and torque) to a specific body in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            body_name (str): The name of the body to which the wrench is applied.
+            wrench (Union[np.ndarray, List, Tuple]): The wrench to be applied, consisting of force and torque.
+                                                     It can be provided as a numpy array, list, or tuple.
+
+    Returns:
+            None
+    """
+    if isinstance(wrench, (list, tuple)):
+        wrench = np.array(wrench)
+    target_id = get_body_id(data, body_name)
+    data.xfrc_applied[target_id, :] = wrench
+
+
+def get_base_body_name(
+    data: mj.MjData, model: mj.MjModel, robot_name: str
+) -> Tuple[bool, str]:
+    """
+    Retrieve the name of the base body for a given robot in the MuJoCo model.
+
+    This function searches through the body names in the MuJoCo model to find a body name
+    that contains both "base" and the specified robot name. If such a body name is found,
+    it is returned along with a boolean indicating success. If no such body name is found,
+    a warning is printed, and a tuple containing False and an empty string is returned.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    model : mj.MjModel
+        The MuJoCo model object.
+    robot_name : str
+        The name of the robot to search for.
+
+    Returns:
+    ----------
+    Tuple[bool, str]:
+        A tuple where the first element is a boolean indicating whether a base body name
+        containing both "base" and the specified robot name was found, and the second
+        element is the base body name if found, otherwise an empty string.
+
+    Notes:
+    ----------
+    Ensure that your model XML files include a body with a name containing both
+    "base" and the specified robot name.
+    """
+    bns = get_body_names(model)
+
+    # Check if "base" and robot_name are in each body name
+    exists_conditions = [("base" in bn) and (robot_name in bn) for bn in bns]
+
+    # Check if any of the conditions are True
+    does_exist = np.any(exists_conditions)
+
+    # Find the index where the condition is True
+    indx = np.where(exists_conditions)[0]
+
+    if not does_exist:
+        yellow = "\033[93m"
+        reset = "\033[0m"
+        print(
+            yellow
+            + f'[WARN]: body with name containing robot name "{robot_name}" and "base" could not be found. Make sure to add this to your xml files.'
+            + reset
+        )
+        return (does_exist, "")
+
+    # If you need to return the base body name
+    return (does_exist, bns[indx[0]])
+
+
+def get_contact_state_between(
+    data: mj.MjData, model: mj.MjModel, geom_name_1: str, geom_name_2: str
+) -> Tuple[bool, List[ContactState]]:
+    """
+    Retrieve the contact states between two specified geometries in the MuJoCo model.
+
+    This function searches through all contacts in the MuJoCo simulation data to find
+    contacts between the specified geometries. If such contacts are found, the function
+    returns a list of `ContactState` objects representing the contact states. If no such
+    contacts are found, an empty list is returned.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing simulation data.
+    model : mj.MjModel
+        The MuJoCo model object.
+    geom_name_1 : str
+        The name of the first geometry.
+    geom_name_2 : str
+        The name of the second geometry.
+
+    Returns:
+    ----------
+    Tuple[bool, List[ContactState]]:
+        A tuple where the first element is a boolean indicating whether any contact states
+        between the specified geometries were found, and the second element is a list of
+        `ContactState` objects representing the contact states if found, otherwise an empty list.
+
+    Notes:
+    ----------
+    Ensure that the specified geometry names exist in the MuJoCo model.
+    """
+    contact_states = []
+    for i in range(data.ncon):
+        contact = data.contact[i]
+        if contact.geom == [geom_name_1, geom_name_2]:
+            contact_states.append(ContactState.from_mjcontact(contact, data, model, i))
+    return contact_states
+
+
 def is_geom_in_contact(data: mj.MjData, contact_state, geom_name: str) -> bool:
     """
     Checks if a specified geometry is involved in a contact state.
@@ -1247,10 +1373,148 @@ def is_geom_in_contact(data: mj.MjData, contact_state, geom_name: str) -> bool:
     return geom_id in cs_ids
 
 
-def poke(
-    data: mj.MjData, model: mj.MjModel, f_disturpance: Union[np.ndarray, List, Tuple]
-) -> None:
-    mj.mj_applyFT()
-    # void mj_applyFT(const mjModel* m, mjData* d, const mjtNum force[3], const mjtNum torque[3],
-    #                 const mjtNum point[3], int body, mjtNum* qfrc_target);
-    # This function can be used to apply a Cartesian force and torque to a point on a body, and add the result to the vector mjData.qfrc_applied of all applied forces. Note that the function requires a pointer to this vector, because sometimes we want to add the result to a different vector.
+def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, str]]:
+    """
+    Retrieve a list of geometry pairs currently in contact in the MuJoCo simulation.
+
+    This function iterates through all contacts in the MuJoCo simulation data and
+    collects the names of geometries that are in contact. It returns a list of tuples,
+    where each tuple contains the names of two geometries that are in contact.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing simulation data.
+    model : mj.MjModel
+        The MuJoCo model object.
+
+    Returns:
+    ----------
+    List[Tuple[str, str]]:
+        A list of tuples, where each tuple contains the names of two geometries in contact.
+
+    Notes:
+    ----------
+    Ensure that the MuJoCo model and data are correctly initialized before calling this function.
+    """
+    contact_states = []
+    for i in range(data.ncon):
+        contact = data.contact[i]
+        contact_states.append(
+            (geom_id2name(model, contact.geom[0]), geom_id2name(model, contact.geom[1]))
+        )
+    return contact_states
+
+
+def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
+    """
+    Retrieve the position of a specified joint in the MuJoCo simulation.
+
+    This function returns the anchor position of the specified joint.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing simulation data.
+    joint_name : str
+        The name of the joint whose position is to be retrieved.
+
+    Returns:
+    ----------
+    np.ndarray:
+        The anchor position of the specified joint as a NumPy array.
+
+    Notes:
+    ----------
+    Ensure that the specified joint name exists in the MuJoCo model.
+    """
+    return data.joint(joint_name).xanchor
+
+
+def attach(data, model, eq_name: str, gripper_freejoint_name: str, T_w_ee: sm.SE3):
+    """
+    Attaches a gripper to a robot's end-effector by setting up an equality constraint in the MuJoCo model.
+
+    This function finds the specified equality constraint, disables it, moves the gripper's free joint
+    to the robot's tool center point (TCP), sets the equality data, and then activates the constraint.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    model : mj.MjModel
+        The MuJoCo model object.
+    eq_name : str
+        The name of the equality constraint to attach.
+    gripper_freejoint_name : str
+        The name of the free joint associated with the gripper.
+    T_w_ee : sm.SE3
+        The pose of the robot's end-effector in the world frame.
+
+    Returns:
+    ----------
+    None
+
+    Notes:
+    ----------
+    The equality constraint specified by eq_name must exist in the model.
+    The gripper free joint should be properly defined in the model for the attachment to work correctly.
+    """
+    # iterate over all eqs and find the one you are looking for
+    eq_i = -1
+    for i in range(model.neq):
+        eq_name_i = eq_id2name(model, i)
+        if eq_name_i != eq_name:
+            continue
+        eq_i = i
+    # ensure equality is disabled
+    data.eq_active[eq_i] = 0
+    # move gripper free joint to robot tcp
+    set_freejoint_pose(data, gripper_freejoint_name, T_w_ee)
+
+    # set equality data (pos, ori, etc)
+    eq_data = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0])
+    model.equality(eq_name).data = eq_data
+
+    # set solref and solimp for equality constraint
+    eq_solimp = np.array([[0.99, 0.99, 0.001, 0.5, 1]])
+    eq_solref = np.array([0.0001, 1])
+    model.equality(eq_name).solimp = eq_solimp
+    model.equality(eq_name).solref = eq_solref
+
+    # activate equality
+    data.eq_active[i] = 1
+
+
+def detach(data, model, eq_name: str):
+    """
+    Detaches a gripper from a robot by disabling the specified equality constraint in the MuJoCo model.
+
+    This function finds the specified equality constraint and disables it, effectively detaching the gripper.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    model : mj.MjModel
+        The MuJoCo model object.
+    eq_name : str
+        The name of the equality constraint to detach.
+
+    Returns:
+    ----------
+    None
+
+    Notes:
+    ----------
+    The equality constraint specified by eq_name must exist in the model.
+    """
+    # iterate over all eqs and find the one you are looking for
+    eq_i = -1
+    for i in range(model.neq):
+        eq_name_i = eq_id2name(model, i)
+        if eq_name_i != eq_name:
+            continue
+        eq_i = i
+    # disable equality
+    data.eq_active[eq_i] = 0

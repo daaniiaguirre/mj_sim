@@ -5,10 +5,11 @@ from threading import Lock
 import glfw
 import mujoco as mj
 import mujoco.viewer
+import spatialmath as sm
 
 from robots.ur_robot import URRobot
 from sensors.camera import Camera
-from utils.mj import get_mj_data, get_mj_model
+from utils.mj import attach, get_mj_data, get_mj_model
 
 
 class MjSim:
@@ -33,7 +34,13 @@ class MjSim:
         # register control loop to trigger at each timestep
         mj.set_mjcb_control(self.controller_callback)
 
-        self.ur5e.dmp.load("docs/demonstration.csv")
+        attach(
+            self._data,
+            self._model,
+            "attach",
+            "flange_tool",
+            self.ur5e.T_world_base @ self.ur5e.get_ee_pose(),
+        )
 
     def keyboard_callback(self, key) -> None:
         """
@@ -47,12 +54,12 @@ class MjSim:
         """
         if key == glfw.KEY_SPACE:
             print("Hello, MuJoCo engineer!")
-            self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q))
-            print(self.ur5e.fk(self.ur5e.q), self.ur5e.ctrl)
-            # self.ur5e.set_ee_pose(T=self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.4))
-            print("UR5e force/torque measurement: ", self.ur5e.w)
+            self.ur5e.move_l(self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.41))
 
         elif key == glfw.KEY_PERIOD:
+            print("UR5e force/torque measurement: ", self.ur5e.w)
+
+        elif key == glfw.KEY_COMMA:
             print("Shoot! I just took a picture")
             self.cam.shoot()
 

@@ -1,5 +1,5 @@
-import math
 import enum
+import math
 from collections import deque
 from typing import List, Union
 
@@ -18,7 +18,7 @@ from utils.mj import (
     actuator_id2name,
     get_actuator_ctrl,
     get_actuator_range,
-    get_body_pose,
+    get_base_body_name,
     get_joint_ddq,
     get_joint_dq,
     get_joint_q,
@@ -37,11 +37,10 @@ from utils.rtb import make_tf
 
 
 class URRobot(BaseRobot):
-
     class Type(enum.Enum):
-        UR3e = 'ur3e'
-        UR5e = 'ur5e'
-        UR10e = 'ur10e'
+        UR3e = "ur3e"
+        UR5e = "ur5e"
+        UR10e = "ur10e"
 
     def __init__(self, args, data, model, robot_type: Type = Type.UR5e) -> None:
         self._args = args
@@ -55,6 +54,7 @@ class URRobot(BaseRobot):
 
         self._body_ids = get_model_body_ids(self._model, self.name)
         self._body_names = get_model_body_names(self._model, self.name)
+        self._base_body_name = get_base_body_name(self._data, self._model, self.name)[1]
 
         self._actuator_ids = get_model_actuator_ids(self._model, self.name)
         self._actuator_names = [
@@ -71,10 +71,6 @@ class URRobot(BaseRobot):
         self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R
-
-        self._J = np.zeros((self.n_actuators, self._model.nv))
-        self._Mq = np.zeros((self._model.nv, self._model.nv))
-        self._Mx = np.zeros((self._model.nv, self._model.nv))
 
         # Task queue
         self._task_queue = deque()
@@ -103,20 +99,6 @@ class URRobot(BaseRobot):
         before doing so it checks if there are any tasks to be performed in
         the robot task queue (URRobot._task_queue)
         """
-        # if self.dmp.is_trained():
-        #     print(np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t))
-        #     if np.linalg.norm(self.controller.T_target.t - self.fk(self.q).t) < 10e-3:
-        #         x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
-        #         print(1 - x, x)
-        #         print(f"{self.controller.T_target.t} {self.fk(self.q).t}")
-
-        #         p, dp, ddp = self.dmp.step(x=x, dt=self.dmp.dt, tau=self.dmp.tau)
-        #         self.controller.T_target = sm.SE3.Rz(np.pi) @ make_tf(
-        #             pos=p, ori=self.R0
-        # )
-        # print(self.controller.T_target)
-
-        # check if there is any tasks to be performed in this step
         if self._task_queue:
             task_pose = self._task_queue.popleft()
             self.set_ee_pose(T=task_pose)
@@ -167,7 +149,7 @@ class URRobot(BaseRobot):
                 Name of the UR robot.
         """
         return self._robot_type
-    
+
     @property
     def type(self) -> str:
         """
@@ -362,16 +344,20 @@ class URRobot(BaseRobot):
         """
         return np.vstack((self.Jp, self.Jo))
 
-    @property
-    def T_world_base(self) -> sm.SE3:
-        """
-        Get the transformation matrix from world frame to base frame.
+    # @property
+    # def T_world_base(self) -> sm.SE3:
+    #     """
+    #     Get the transformation matrix from world frame to base frame.
 
-        Returns
-        ----------
-                Transformation matrix as an SE3 object.
-        """
-        return get_body_pose(self._data, self._robot_type + "_base")
+    #     Returns
+    #     ----------
+    #             Transformation matrix as an SE3 object.
+    #     """
+    #     # find all bodies
+    #     # locate the name of the base body
+    #     # save it to base body name
+
+    #     return get_body_pose(self._data, "ur5e_base")
 
     @property
     def Mq(self) -> np.ndarray:
@@ -519,7 +505,7 @@ class URRobot(BaseRobot):
         if T0 == T1:
             success = False
             return success
-        
+
         # calculate trajectory duration based on provided velocity and difference of SE(3) matrices as differential motion.
         delta = T0.delta(T1)
         duration = np.linalg.norm(delta) / velocity
@@ -572,7 +558,7 @@ class URRobot(BaseRobot):
 
         current_q = self.q
         target_q = np.array(q)
-        
+
         # check if current and target is identical within some tolerance and abort if so.
         if np.allclose(current_q, target_q):
             success = False
@@ -596,7 +582,7 @@ class URRobot(BaseRobot):
         trajectory_samples = int(duration * int(1 / self.dt))
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
         j_traj = rtb.jtraj(current_q, target_q, t_array).q
-        
+
         # add task poses to the robot task queue
         for joint_q in j_traj:
             # we perform forward kinematics, because we are using the opspace controller.
@@ -606,10 +592,24 @@ class URRobot(BaseRobot):
         return success
 
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        """This function is not means to be called from anywhere else than in the manipulators controller.
+        """This function is not meant to be called from anywhere else than in the manipulators controller.
 
         Args
         ----------
-                x (Union[list, np.ndarray]): _description_
+                x (Union[list, np.ndarray]): control signal
         """
         self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
+
+    def move_traj(self, T: Union[sm.SE3, List]) -> None:
+        """
+        Move the robot along a given trajectory.
+
+        This function enqueues a series of task poses for the robot to follow sequentially.
+
+        Args
+        ----------
+                T (Union[sm.SE3, List]): List of desired end-effector poses in the base frame.
+        """
+        # add task poses to the robot task queue
+        for task_pose in T:
+            self._task_queue.append(task_pose)

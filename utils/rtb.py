@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 import spatialmath as sm
 import spatialmath.base as smb
+from scipy.spatial.transform import Rotation as R
+from scipy.spatial.transform import Slerp
 
 
 def make_tf(
@@ -189,3 +191,101 @@ def csvread(
         transformations.append(sm.SE3.Rt(rotation, translation))
 
     return sm.SE3(transformations)
+
+
+def trapezoidal_times(steps, accel_ratio=0.1, decel_ratio=0.1):
+    """
+    Generate trapezoidal profile timing steps.
+
+    Parameters:
+    - steps: int, number of steps.
+    - accel_ratio: float, ratio of acceleration phase duration to total duration.
+    - decel_ratio: float, ratio of deceleration phase duration to total duration.
+
+    Returns:
+    - np.ndarray, array of times normalized to [0, 1].
+    """
+    accel_steps = int(accel_ratio * steps)
+    decel_steps = int(decel_ratio * steps)
+    const_steps = steps - accel_steps - decel_steps
+
+    # Generate time steps for each phase
+    accel_times = np.linspace(0, accel_ratio, accel_steps, endpoint=False)
+    const_times = np.linspace(accel_ratio, 1 - decel_ratio, const_steps, endpoint=False)
+    decel_times = np.linspace(1 - decel_ratio, 1, decel_steps)
+
+    # Concatenate the times
+    times = np.concatenate((accel_times, const_times, decel_times))
+    return times
+
+
+def interpolate(T_start, T_end, n_steps, accel_ratio=0.1, decel_ratio=0.1):
+    """
+    Interpolate between two SE3 homogeneous transformation matrices with a trapezoidal profile.
+
+    Parameters:
+    - T_start: SE3, starting transformation matrix.
+    - T_end: SE3, ending transformation matrix.
+    - n_steps: int, number of interpolation n_steps.
+    - accel_ratio: float, ratio of acceleration phase duration to total duration.
+    - decel_ratio: float, ratio of deceleration phase duration to total duration.
+
+    Returns:
+    - List[SE3], list of interpolated SE3 transformation matrices.
+    """
+    # Extract translation components
+    t_start = T_start.t
+    t_end = T_end.t
+
+    # Extract rotation components and convert to numpy arrays
+    R_start = T_start.R
+    R_end = T_end.R
+
+    # Initialize list of interpolated transformations
+    interpolated_trajectories = []
+
+    # Generate trapezoidal times
+    times = trapezoidal_times(n_steps, accel_ratio, decel_ratio)
+
+    # Create SLERP object
+    slerp = Slerp([0, 1], R.from_matrix([R_start, R_end]))
+
+    for alpha in times:
+        # Interpolate translations
+        t_interp = (1 - alpha) * t_start + alpha * t_end
+
+        # Interpolate rotations using SLERP
+        R_interp = slerp([alpha]).as_matrix()[0]
+
+        # Create the interpolated SE3 transformation matrix
+        T_interp = sm.SE3.Rt(R_interp, t_interp)
+
+        # Add to the list
+        interpolated_trajectories.append(T_interp)
+
+    return interpolated_trajectories
+
+
+def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
+    """
+    Save a list of SE3 transformation matrices to a CSV file.
+
+    Parameters:
+    - Traj: List[SE3]
+        A list of SE3 objects representing the trajectory.
+    - save_path: str
+        The file path where the trajectory will be saved as a CSV file.
+
+    Raises:
+    - TypeError: If Traj is not a list of SE3 objects or save_path is not a string.
+    """
+    if not isinstance(Traj, list) or not all(isinstance(se3, sm.SE3) for se3 in Traj):
+        raise TypeError("Traj must be a list of SE3 objects")
+    if not isinstance(save_path, str):
+        raise TypeError("save_path must be a string")
+
+    # Convert the SE3 objects to 4x4 numpy arrays
+    matrices = [se3.A for se3 in Traj]
+
+    # Save to a CSV file
+    np.savetxt(save_path, np.vstack(matrices), delimiter=",")

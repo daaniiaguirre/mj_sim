@@ -1,15 +1,14 @@
 <mujoco model="demo scene">
-	
+
 	<compiler angle="radian" autolimits="true" />
-	<option timestep="0.002" integrator="implicitfast" solver="Newton" gravity="0 0 -9.82"
+	<option timestep="0.002" integrator="implicitfast" solver="PGS" gravity="0 0 -9.82"
 		cone="elliptic" />
-	
+
 	<include file="../assets/universal_robots_ur5e/ur5e.xml" />
 	<include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
 	<include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
-	
-	<include file="../assets/robotiq_2f85/2f85.xml"/>
-	
+	<include file="../assets/universal_robots_ur5e/flange_tool.xml" />
+
 	<statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
 	<visual>
@@ -17,7 +16,6 @@
 		<rgba haze="0.15 0.25 0.35 1" />
 		<global azimuth="120" elevation="-20" />
 	</visual>
-
 
 	<asset>
 		<texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512"
@@ -44,25 +42,17 @@
 			mode="targetbody"
 			target="wrist_3_link"
 		/>
-		<!-- target="flange_tool" -->
-
-		<body mocap="true">
-		</body>
-
-		<!-- <geom name="start" type="sphere" rgba="1 0 0 1" size="0.01"
-			pos="0.70907034 0.24253907 0.47677529" conaffinity="0" contype="0" group="2" />
-			
-		<geom name="end" type="sphere" rgba="0 1 0 1" size="0.01"
-			pos="0.62651095 0.26300179 0.44356366" conaffinity="0" contype="0" group="2" /> -->
-
-		<!-- <geom name="target" type="sphere" rgba="1 0 0 1" size="0.025"
-			pos="0.7088 0.2424 0.4768" conaffinity="0" contype="0" group="2" /> -->
-		<!-- pos="0.26724971 -0.50927947  0.47003792" conaffinity="0" contype="0" group="2" /> -->
-		<!-- <geom name="target" type="sphere" rgba="1 0 0 1" size="0.025" pos="-0.26724971  0.50927947  0.47003792" conaffinity="0" contype="0" group="2" /> -->
-		<!-- <geom name="target" type="sphere" size="0.05" pos="0.6209 0.0625 0.47341" /> -->
-		<!-- <geom name="target" type="sphere" size="0.05" pos="0.3976 -0.3129 0.3855" /> -->
-		<!-- <geom name="target" type="sphere" size="0.05" pos="0.252 -0.6524 0.6557" /> -->
 
 	</worldbody>
+
+	<contact>
+		<exclude body1="flange" body2="flange_tool" />
+		<exclude body1="wrist_3_link" body2="flange_tool" />
+		<exclude body1="wrist_2_link" body2="flange_tool" />
+	</contact>
+
+	<equality>
+		<weld name="attach" body1="flange" body2="flange_tool" />
+	</equality>
 
 </mujoco>
