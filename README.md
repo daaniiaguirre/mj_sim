@@ -4,12 +4,16 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
 
 ## Table of Contents
 
-1. [Setup](#Setup)
-3. [Installation](#installation)
-   - [Setting up a Virtual Environment](#setting-up-virtual-environment)
-   - [Installing Dependencies](#installing-dependencies)
-4. [Usage](#usage)
-   - [Running Demo](#running-demo)
+- [mj\_sim](#mj_sim)
+  - [Table of Contents](#table-of-contents)
+  - [Setup](#setup)
+    - [Getting Repository](#getting-repository)
+    - [Setting up a Virtual Environment](#setting-up-a-virtual-environment)
+    - [Activating a Virtual Environment](#activating-a-virtual-environment)
+    - [Installing Dependencies](#installing-dependencies)
+  - [Usage](#usage)
+    - [Running Demo](#running-demo)
+- [Cite this work](#cite-this-work)
 
 ## Setup
 
