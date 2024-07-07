@@ -66,7 +66,6 @@ class URRobot(BaseRobot):
         self.tcp_id = data.site("tcp").id
         self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
-        # self.dmp = DMPPosition()
 
         self.R0 = self.fk(self.q).R
 
