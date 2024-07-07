@@ -1,13 +1,15 @@
 import enum
 import math
 from collections import deque
-from typing import List, Union
+from typing import List, Optional, Union
 
 import mujoco as mj
 import mujoco.viewer
 import numpy as np
 import roboticstoolbox as rtb
 import spatialmath as sm
+import spatialmath.base as smb
+from mujoco import minimize
 
 from ctrl.diffik.diffik import DiffIk
 from ctrl.opspace.opspace import OpSpace
@@ -290,6 +292,160 @@ class URRobot(BaseRobot):
         self._data.qpos[self._joint_ids] = q0
 
         return T_base_tcp
+
+    def ik(self, T: sm.SE3) -> np.ndarray:
+        """
+        Compute the inverse kinematics for the given target pose.
+
+        This function calculates the joint angles required to achieve the specified
+        end-effector pose using inverse kinematics. It uses an analytic Jacobian
+        and residual function to iteratively solve for the joint angles that minimize
+        the difference between the current end-effector pose and the target pose.
+
+        Args:
+        ----------
+        T : sm.SE3
+            The target pose for the end-effector, represented as a transformation matrix.
+
+        Returns:
+        ----------
+        np.ndarray
+            The joint angles that achieve the target pose.
+
+        Notes:
+        ----------
+        - This function utilizes MuJoCo for forward kinematics and quaternion operations.
+        - The `least_squares` solver is used to minimize the residuals iteratively.
+        - Ensure that `self._model` and `self._data` are properly initialized with the
+        MuJoCo model and data respectively.
+        """
+
+        def ik_jac(
+            x: np.ndarray,
+            res: np.ndarray,
+            pos: Optional[np.ndarray] = None,
+            quat: Optional[np.ndarray] = None,
+            radius: float = 0.04,
+            reg: float = 1e-3,
+        ) -> np.ndarray:
+            """Analytic Jacobian of inverse kinematics residual
+
+            Args:
+                x: joint angles.
+                pos: target position for the end effector.
+                quat: target orientation for the end effector.
+                radius: scaling of the 3D cross.
+
+            Returns:
+                The Jacobian of the Inverse Kinematics task.
+            """
+            # least_squares() passes the value of the residual at x which is sometimes
+            # useful, but we don't need it here.
+            del res
+
+            T = make_tf(pos=pos, ori=quat)
+
+            # Call mj_kinematics and mj_comPos (required for Jacobians).
+            mujoco.mj_kinematics(self._model, self._data)
+
+            # Get Deffector, the 3x3 mju_subquat Jacobian
+            effector_quat = np.empty(4)
+            mujoco.mju_mat2Quat(effector_quat, self.get_ee_pose().R.flatten())
+            # mujoco.mju_mat2Quat(effector_quat, data.site("effector").xmat)
+            target_quat = smb.r2q(T.R)
+            # target_quat =  data.body("target").xquat
+            Deffector = np.empty((3, 3))
+            mujoco.mjd_subQuat(target_quat, effector_quat, None, Deffector)
+
+            # Rotate into target frame, multiply by subQuat Jacobian, scale by radius.
+            target_mat = T.R
+            mat = radius * Deffector.T @ target_mat.T
+            Jo = mat @ self.Jo
+
+            # Regularization Jacobian.
+            Jr = reg * np.eye(self.n_joints)
+
+            return np.vstack((self.Jp, Jo, Jr))
+
+        def ik_res(
+            x: np.ndarray,
+            pos: Optional[np.ndarray] = None,
+            quat: Optional[np.ndarray] = None,
+            radius: float = 0.04,
+            reg: float = 1e-3,
+            reg_target: Optional[np.ndarray] = None,
+        ) -> np.ndarray:
+            """Residual for inverse kinematics.
+
+            Args:
+                x: joint angles.
+                pos: target position for the end effector.
+                quat: target orientation for the end effector.
+                radius: scaling of the 3D cross.
+
+            Returns:
+                The residual of the Inverse Kinematics task.
+            """
+
+            # Move the mocap body to the target
+            # id = model.body("target").mocapid
+            # data.mocap_pos[id] = model.body("target").pos if pos is None else pos
+            # data.mocap_quat[id] = model.body("target").quat if quat is None else quat
+
+            T = make_tf(pos=pos, ori=quat)
+
+            # Set qpos, compute forward kinematics.
+            res = []
+            # for i in range(len(x)):
+
+            [set_joint_q(self._data, self.joint_names[i], x[i]) for i in range(len(x))]
+            mujoco.mj_kinematics(self._model, self._data)
+
+            # Position residual.
+            res_pos = self.get_ee_pose().t - T.t
+
+            # Effector quat, use mju_mat2quat.
+            effector_quat = np.empty(4)
+            mujoco.mju_mat2Quat(effector_quat, self.get_ee_pose().R.flatten())
+            # mujoco.mju_mat2Quat(effector_quat, data.site("effector").xmat)
+
+            # Target quat, exploit the fact that the site is aligned with the body.
+            target_quat = smb.r2q(T.R)
+            # target_quat = data.body("target").xquat
+
+            # Orientation residual: quaternion difference.
+            res_quat = np.empty(3)
+            mujoco.mju_subQuat(res_quat, target_quat, effector_quat)
+            res_quat *= radius
+
+            # Regularization residual.
+            reg_target = self.q if reg_target is None else reg_target
+            res_reg = reg * (x.flatten() - reg_target.flatten())
+
+            res_i = np.hstack((res_pos, res_quat, res_reg)).T
+
+            res.append(np.atleast_2d(res_i).T)
+            return np.hstack(res)
+
+        # Define IK problem
+        # https://colab.research.google.com/github/google-deepmind/mujoco/blob/main/python/least_squares.ipynb#scrollTo=mfhCxqQiio5l
+
+        pos = T.t
+        quat = smb.r2q(T.R)
+        bounds = self.joint_limits
+        q0 = self.q
+
+        ik_target = lambda x: ik_res(x, pos=pos, quat=quat)
+        jac_target = lambda x, r: ik_jac(x, r, pos=pos, quat=quat)
+
+        q, _ = minimize.least_squares(
+            q0, ik_target, bounds, jacobian=jac_target, verbose=0
+        )
+
+        # reset to current q
+        [set_joint_q(self._data, self.joint_names[i], q0[i]) for i in range(len(q0))]
+
+        return q
 
     def get_ee_pose(self) -> sm.SE3:
         """

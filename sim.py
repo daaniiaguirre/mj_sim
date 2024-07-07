@@ -54,7 +54,7 @@ class MjSim:
         """
         if key == glfw.KEY_SPACE:
             print("Hello, MuJoCo engineer!")
-            self.ur5e.move_l(self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.41))
+            self.ur5e.move_l(self.ur5e.fk(self.ur5e.q) @ sm.SE3.Tz(0.2))
 
         elif key == glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
