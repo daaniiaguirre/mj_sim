@@ -726,8 +726,60 @@ def geom_id2name(model: mj.MjModel, id: int) -> str:
     return mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, id)
 
 
-def eq_id2name(model: mj.MjModel, id):
+def eq_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Convert an equality ID to its corresponding name in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            id (int): The ID of the equality.
+
+    Returns:
+            str: The name of the equality corresponding to the given ID.
+    """
     return mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, id)
+
+
+def eq_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Convert an equality name to its corresponding ID in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            name (str): The name of the equality.
+
+    Returns:
+            int: The ID of the equality corresponding to the given name.
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_EQUALITY, name)
+
+
+def cam_id2name(model: mj.MjModel, id: int) -> str:
+    """
+    Convert a camera ID to its corresponding name in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            id (int): The ID of the camera.
+
+    Returns:
+            str: The name of the camera corresponding to the given ID.
+    """
+    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_CAMERA, id)
+
+
+def cam_name2id(model: mj.MjModel, name: str) -> int:
+    """
+    Convert a camera name to its corresponding ID in the Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+            name (str): The name of the camera.
+
+    Returns:
+            int: The ID of the camera corresponding to the given name.
+    """
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, name)
 
 
 def geom_name2id(model: mj.MjModel, name: str) -> int:

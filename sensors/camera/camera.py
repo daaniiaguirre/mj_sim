@@ -4,6 +4,7 @@ from datetime import datetime
 import cv2
 import mujoco as mj
 import numpy as np
+import spatialmath as sm
 
 from utils.rtb import make_tf
 from utils.vis import pcwrite
@@ -112,7 +113,7 @@ class Camera:
         return K
 
     @property
-    def T_world_cam(self) -> np.ndarray:
+    def T_world_cam(self) -> sm.SE3:
         """
         Compute the homogeneous transformation matrix for the camera.
 
@@ -123,8 +124,9 @@ class Camera:
         np.ndarray: The 4x4 homogeneous transformation matrix representing the camera's pose.
         """
         pos = self._data.cam(self._cam_id).xpos
-        rot = self._data.cam(self._cam_id).xmat.reshape(3, 3).T
-        T = make_tf(pos=pos, ori=rot).A
+        rot = self._data.cam(self._cam_id).xmat.reshape(3, 3)
+
+        T = make_tf(pos=pos, ori=rot)
         return T
 
     @property
@@ -138,7 +140,7 @@ class Camera:
         Returns:
         np.ndarray: The 3x4 projection matrix.
         """
-        return self.K @ self.T_world_cam
+        return self.K @ self.T_world_cam.A[:3, :]
 
     @property
     def image(self) -> np.ndarray:

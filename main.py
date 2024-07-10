@@ -47,7 +47,7 @@ def main():
         "--manual_ctrl",
         type=Bool,
         default=False,
-        help="Boolean flag to enable manual control of the simulation.",
+        help="Boolean flag to enable manual control in the simulation.",
     )
     parser.add_argument(
         "--render_size",

@@ -1,11 +1,11 @@
-glfw==2.7.0
-mujoco==3.1.5
+mujoco==3.1.6
 numpy==1.24.4
 numpy_quaternion==2023.0.3
 open3d==0.13.0
 opencv_python==4.9.0.80
 spatialmath_python==1.1.9
 roboticstoolbox-python==1.1.1
+glfw==2.7.0
+
 tensorboard==2.14.0
 torch==2.3.0
-glfw==2.7.0

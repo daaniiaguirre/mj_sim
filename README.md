@@ -9,7 +9,7 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
   - [Setup](#setup)
     - [Getting Repository](#getting-repository)
     - [Setting up a Virtual Environment](#setting-up-a-virtual-environment)
-    - [Activating a Virtual Environment](#activating-a-virtual-environment)
+    - [Activating a Virtual Environmentv](#activating-a-virtual-environmentv)
     - [Installing Dependencies](#installing-dependencies)
   - [Usage](#usage)
     - [Running Demo](#running-demo)
@@ -53,8 +53,7 @@ python3.8 -m venv venv            # Linux (Ubuntu) and MacOS
 virtualenv --python C:\Path\To\Python\python.exe venv            # Windows
 ```
 
-### Activating a Virtual Environment
-
+### Activating a Virtual Environmentv
 ```bash
 source venv/bin/activate          # Activate the virtual environment (Linux/Macos)
 ```
