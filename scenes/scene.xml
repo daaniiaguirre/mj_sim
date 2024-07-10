@@ -41,11 +41,10 @@
 		<camera
 			name="cam"
 			pos="1 1 1"
-			quat="0.24480895 0.14031792 0.47707211 0.83233506"
+			mode="targetbody"
+			target="wrist_3_link"
 		/>
-		<!-- mode="targetbody"
-			target="wrist_3_link" -->
-
+			
 	</worldbody>
 
 	<contact>

@@ -61,8 +61,7 @@ class MjSim:
 
         elif key == glfw.KEY_COMMA:
             print("Shoot! I just took a picture")
-            # self.cam.shoot()
-            print(self.cam.T_world_cam)
+            self.cam.shoot()
 
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """
