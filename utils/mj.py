@@ -431,6 +431,24 @@ def get_geom_id(data: mj.MjData, geom_name: str) -> int:
     return data.geom(geom_name).id
 
 
+def get_cam_pose(data: mj.MjData, identifier: Union[str, int]) -> sm.SE3:
+    """
+    Retrieve the pose of a camera in the Mujoco model.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data structure containing the simulation state.
+            identifier (Union[str, int]): The identifier of the camera, either its name (str) or its ID (int).
+
+    Returns:
+            sm.SE3: The pose of the camera as a transformation matrix.
+    """
+    if isinstance(identifier, int):
+        identifier = cam_id2name(data.model, identifier)
+    t = data.cam(identifier).xpos
+    R = np.array(data.cam(identifier).xmat).reshape((3, 3))
+    return make_tf(pos=t, ori=R)
+
+
 def set_joint_qpos0(model: mj.MjModel, joint_name: str, qpos0: float) -> None:
     """
     Sets the default position of a joint in the Mujoco model.

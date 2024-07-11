@@ -9,7 +9,7 @@ import spatialmath as sm
 
 from robots.ur_robot import URRobot
 from sensors.camera import Camera
-from utils.mj import attach, get_mj_data, get_mj_model
+from utils.mj import attach, get_cam_pose, get_mj_data, get_mj_model
 
 
 class MjSim:
@@ -63,6 +63,9 @@ class MjSim:
             print("Shoot! I just took a picture")
             self.cam.shoot()
 
+        elif key == glfw.KEY_M:
+            get_cam_pose(self._data, "cam")
+
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """
         Method for the controller callback. This method should not be called explicitly,
@@ -98,6 +101,7 @@ class MjSim:
             # toggle site frame visualization.
             if self._args.show_site_frames:
                 viewer.opt.frame = mj.mjtFrame.mjFRAME_SITE
+                print(viewer.cam)
 
             while viewer.is_running():
                 step_start = time.time()
