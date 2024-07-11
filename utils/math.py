@@ -316,3 +316,110 @@ def npq2np(npq: quaternion.quaternion) -> np.ndarray:
     np.ndarray: A numpy array with 4 elements representing the quaternion (w, x, y, z).
     """
     return np.array([npq.w, npq.x, npq.y, npq.z])
+
+
+def euclidean_distance(T1: sm.SE3, T2: sm.SE3) -> float:
+    """
+    Calculate the Euclidean distance between the translation components of two SE3 poses.
+
+    Parameters:
+    - T1 (sm.SE3): The first SE3 pose.
+    - T2 (sm.SE3): The second SE3 pose.
+
+    Returns:
+    float: The Euclidean distance between the translation components of T1 and T2.
+    """
+    return np.linalg.norm(T1.t - T2.t)
+
+
+def angular_distance(T1: sm.SE3, T2: sm.SE3) -> float:
+    """
+    Calculate the angular distance between the rotation components of two SE3 poses.
+
+    Parameters:
+    - T1 (sm.SE3): The first SE3 pose.
+    - T2 (sm.SE3): The second SE3 pose.
+
+    Returns:
+    float: The angular distance between the rotation components of T1 and T2 in radians.
+    """
+    q1 = UnitQuaternion(T1.R)
+    q2 = UnitQuaternion(T2.R)
+    return 2 * np.arccos(np.abs(np.dot(q1.vec, q2.vec)))
+
+
+def pose_distance(
+    T1: sm.SE3, T2: sm.SE3, alpha: float = 1.0, beta: float = 1.0
+) -> float:
+    """
+    Calculate the combined distance between two SE3 poses using a weighted sum of
+    translational and angular distances.
+
+    Parameters:
+    - T1 (sm.SE3): The first SE3 pose.
+    - T2 (sm.SE3): The second SE3 pose.
+    - alpha (float): Weight for the translational distance. Default is 1.0.
+    - beta (float): Weight for the angular distance. Default is 1.0.
+
+    Returns:
+    float: The combined pose distance.
+    """
+    trans_dist = euclidean_distance(T1, T2)
+    ang_dist = angular_distance(T1, T2)
+    return alpha * trans_dist + beta * ang_dist
+
+
+def frobenius_norm(T1: sm.SE3, T2: sm.SE3) -> float:
+    """
+    Calculate the Frobenius norm of the difference between two SE3 transformation matrices.
+
+    Parameters:
+    - T1 (sm.SE3): The first SE3 pose.
+    - T2 (sm.SE3): The second SE3 pose.
+
+    Returns:
+    float: The Frobenius norm of the difference between the transformation matrices of T1 and T2.
+    """
+    return np.linalg.norm(T1.A - T2.A, "fro")
+
+
+def geodesic_distance(T1: sm.SE3, T2: sm.SE3) -> float:
+    """
+    Calculate the geodesic distance between two SE3 poses.
+
+    Parameters:
+    - T1 (sm.SE3): The first SE3 pose.
+    - T2 (sm.SE3): The second SE3 pose.
+
+    Returns:
+    float: The geodesic distance between T1 and T2.
+    """
+    T_diff = T1.inv() * T2
+    log_map = sm.SE3.Log(T_diff)
+    return np.linalg.norm(log_map)
+
+
+def hausdorff_distance(T1: sm.SE3, T2: sm.SE3, points: np.ndarray) -> float:
+    """
+    Calculate the Hausdorff distance between two SE3 poses given a set of points.
+
+    Parameters:
+    - T1 (sm.SE3): The first SE3 pose.
+    - T2 (sm.SE3): The second SE3 pose.
+    - points (np.ndarray): A set of points to compare the transformed poses.
+
+    Returns:
+    float: The Hausdorff distance between T1 and T2.
+    """
+    transformed_points_T1 = np.dot(T1.A[:3, :3], points.T).T + T1.t
+    transformed_points_T2 = np.dot(T2.A[:3, :3], points.T).T + T2.t
+
+    dist_matrix = np.linalg.norm(
+        transformed_points_T1[:, np.newaxis, :]
+        - transformed_points_T2[np.newaxis, :, :],
+        axis=2,
+    )
+    hausdorff_dist = max(
+        np.max(np.min(dist_matrix, axis=1)), np.max(np.min(dist_matrix, axis=0))
+    )
+    return hausdorff_dist

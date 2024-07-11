@@ -1,7 +1,7 @@
 import enum
 import math
 from collections import deque
-from typing import List, Optional, Union
+from typing import List, Optional, Tuple, Union
 
 import mujoco as mj
 import mujoco.viewer
@@ -292,7 +292,9 @@ class URRobot(BaseRobot):
 
         return T_base_tcp
 
-    def ik(self, T: sm.SE3) -> np.ndarray:
+    def ik(
+        self, T: sm.SE3, iter: int = 10, epsilon: float = 1e-6, radius: float = 0.04
+    ) -> Tuple[np.ndarray, bool]:
         """
         Compute the inverse kinematics for the given target pose.
 
@@ -305,18 +307,15 @@ class URRobot(BaseRobot):
         ----------
         T : sm.SE3
             The target pose for the end-effector, represented as a transformation matrix.
+        iter : int
+            Maximum number of iterations for the solver.
+        epsilon : float
+            Convergence threshold for the distance measure.
 
         Returns:
         ----------
-        np.ndarray
-            The joint angles that achieve the target pose.
-
-        Notes:
-        ----------
-        - This function utilizes MuJoCo for forward kinematics and quaternion operations.
-        - The `least_squares` solver is used to minimize the residuals iteratively.
-        - Ensure that `self._model` and `self._data` are properly initialized with the
-        MuJoCo model and data respectively.
+        Tuple[np.ndarray, bool]
+            The joint angles that achieve the target pose and a boolean indicating if the pose was reachable.
         """
 
         def ik_jac(
@@ -426,25 +425,51 @@ class URRobot(BaseRobot):
             res.append(np.atleast_2d(res_i).T)
             return np.hstack(res)
 
+        def distance_measure(pos_error: np.ndarray, ori_error: np.ndarray) -> float:
+            """Compute the distance measure for convergence."""
+            return np.linalg.norm(pos_error) + np.linalg.norm(ori_error)
+
         # Define IK problem
         # https://colab.research.google.com/github/google-deepmind/mujoco/blob/main/python/least_squares.ipynb#scrollTo=mfhCxqQiio5l
 
         pos = T.t
         quat = smb.r2q(T.R)
         bounds = self.joint_limits
+        q0_init = self.q
         q0 = self.q
+        converged = False
 
-        ik_target = lambda x: ik_res(x, pos=pos, quat=quat)
-        jac_target = lambda x, r: ik_jac(x, r, pos=pos, quat=quat)
+        for i in range(iter):
+            ik_target = lambda x: ik_res(x, pos=pos, quat=quat)
+            jac_target = lambda x, r: ik_jac(x, r, pos=pos, quat=quat)
 
-        q, _ = minimize.least_squares(
-            q0, ik_target, bounds, jacobian=jac_target, verbose=0
-        )
+            q, _ = minimize.least_squares(
+                q0, ik_target, bounds, jacobian=jac_target, verbose=0
+            )
+
+            # set robot self.q to q
+            [set_joint_q(self._data, self.joint_names[i], q[i]) for i in range(len(q))]
+
+            pos_error = self.get_ee_pose().t - pos
+            effector_quat = np.empty(4)
+            mujoco.mju_mat2Quat(effector_quat, self.get_ee_pose().R.flatten())
+            res_quat = np.empty(3)
+            mujoco.mju_subQuat(res_quat, quat, effector_quat)
+            res_quat *= radius
+            distance = distance_measure(pos_error, res_quat)
+            # eval steps and epsilon
+            if distance < epsilon:
+                converged = True
+                break
+            q0 = q
 
         # reset to current q
-        [set_joint_q(self._data, self.joint_names[i], q0[i]) for i in range(len(q0))]
+        [
+            set_joint_q(self._data, self.joint_names[i], q0_init[i])
+            for i in range(len(q0_init))
+        ]
 
-        return q
+        return q, converged
 
     def get_ee_pose(self) -> sm.SE3:
         """
