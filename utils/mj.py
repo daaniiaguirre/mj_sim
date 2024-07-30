@@ -371,6 +371,19 @@ def get_body_id(model: mj.MjModel, body_name: str) -> int:
     return model.body(body_name).id
 
 
+def get_body_ids(model: mj.MjModel) -> int:
+    """
+    Retrieves the ids of all bodies in the given Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+
+    Returns:
+            List[str]: A list containing the ids of all bodies in the model.
+    """
+    return [model.body(i).id for i in range(model.nbody)]
+
+
 def get_geom_names(model: mj.MjModel) -> List[str]:
     """
     Retrieves the names of all geoms (geometries) in the given Mujoco model.
@@ -382,6 +395,19 @@ def get_geom_names(model: mj.MjModel) -> List[str]:
             List[str]: A list containing the names of all geoms in the model.
     """
     return [model.geom(i).name for i in range(model.ngeom)]
+
+
+def get_geom_ids(model: mj.MjModel) -> List[str]:
+    """
+    Retrieves the ids of all geoms (geometries) in the given Mujoco model.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model.
+
+    Returns:
+            List[str]: A list containing the ids of all geoms in the model.
+    """
+    return [model.geom(i).id for i in range(model.ngeom)]
 
 
 def get_body_pose(data: mj.MjData, body_name: str) -> sm.SE3:
@@ -1588,3 +1614,30 @@ def detach(data, model, eq_name: str):
         eq_i = i
     # disable equality
     data.eq_active[eq_i] = 0
+
+
+def get_geom_distance(
+    data: mj.MjData,
+    model: mj.MjModel,
+    geom1: Union[int, str],
+    geom2: Union[int, str],
+    distmax: float = 10.0,
+) -> Tuple[float, np.ndarray]:
+    """
+    Calculate the smallest signed distance between two geoms and the segment from one geom to another.
+
+    Parameters:
+    - model (mj.MjModel): MuJoCo model object.
+    - data (mj.MjData): MuJoCo data object.
+    - geom_name1 (str): Name of the first geom.
+    - geom_name2 (str): Name of the second geom.
+    - distmax (float): Maximum distance for calculating the distance. Defaults to 10.0.
+
+    Returns:
+    - Tuple[float, np.ndarray]: Smallest signed distance between the two geoms and the segment from geom1 to geom2.
+    """
+    geom1 = geom_name2id(model, geom1) if isinstance(geom1, str) else geom1
+    geom2 = geom_name2id(model, geom2) if isinstance(geom2, str) else geom2
+    from_to = np.zeros(6)
+    distance = mj.mj_geomDistance(model, data, geom1, geom2, distmax, from_to)
+    return distance, from_to

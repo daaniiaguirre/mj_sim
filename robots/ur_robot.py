@@ -25,6 +25,8 @@ from utils.mj import (
     get_model_actuator_ids,
     get_model_body_ids,
     get_model_body_names,
+    get_model_geom_ids,
+    get_model_geom_names,
     get_model_joint_ids,
     get_model_joint_names,
     get_sensor_data,
@@ -58,6 +60,9 @@ class URRobot(BaseRobot):
         self._actuator_names = [
             actuator_id2name(self._model, aid) for aid in self._actuator_ids
         ]
+
+        self._geom_ids = get_model_geom_ids(self._model, self.name)
+        self._geom_names = get_model_geom_names(self._model, self.name)
 
         self._joint_ids = get_model_joint_ids(self._model, self.name)
         self._joint_names = get_model_joint_names(self._model, self.name)
@@ -438,6 +443,7 @@ class URRobot(BaseRobot):
         q0_init = self.q
         q0 = self.q
         converged = False
+        q_error = np.finfo(np.float64).max
 
         for i in range(iter):
             ik_target = lambda x: ik_res(x, pos=pos, quat=quat)
@@ -457,6 +463,9 @@ class URRobot(BaseRobot):
             mujoco.mju_subQuat(res_quat, quat, effector_quat)
             res_quat *= radius
             distance = distance_measure(pos_error, res_quat)
+
+            q_error = q - q0
+
             # eval steps and epsilon
             if distance < epsilon:
                 converged = True
@@ -469,7 +478,9 @@ class URRobot(BaseRobot):
             for i in range(len(q0_init))
         ]
 
-        return q, converged
+        t_error = self.fk(q).t - pos
+
+        return q, converged, q_error, t_error
 
     def get_ee_pose(self) -> sm.SE3:
         """

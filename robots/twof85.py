@@ -16,6 +16,7 @@ from utils.mj import (
     get_joint_range,
     get_model_actuator_names,
     get_model_body_names,
+    get_model_geom_ids,
     get_model_geom_names,
     get_model_joint_names,
     get_site_pose,
@@ -39,7 +40,8 @@ class Twof85(BaseRobot):
         self._actuator_ids = [
             get_actuator_id(self._model, an) for an in self._actuator_names
         ]
-
+        self._geom_ids = get_model_geom_ids(self._model, self.name)
+        self._geom_names = get_model_geom_names(self._model, self.name)
         self._body_ids = [get_body_id(self._model, bn) for bn in self._body_names]
 
         self.tcp_id = model.site("tcp").id
