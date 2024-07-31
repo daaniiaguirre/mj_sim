@@ -1,5 +1,6 @@
 import enum
 import math
+import time as t
 from collections import deque
 from typing import List, Optional, Tuple, Union
 
@@ -298,7 +299,13 @@ class URRobot(BaseRobot):
         return T_base_tcp
 
     def ik(
-        self, T: sm.SE3, iter: int = 10, epsilon: float = 1e-6, radius: float = 0.04
+        self,
+        T: sm.SE3,
+        iter: int = 10,
+        iter_interpolation: int = 3,
+        epsilon: float = 1e-6,
+        radius: float = 0.4,
+        # self, T: sm.SE3, iter: int = 10, epsilon: float = 1e-6, radius: float = 0.04
     ) -> Tuple[np.ndarray, bool]:
         """
         Compute the inverse kinematics for the given target pose.
@@ -350,11 +357,12 @@ class URRobot(BaseRobot):
 
             # Call mj_kinematics and mj_comPos (required for Jacobians).
             mujoco.mj_kinematics(self._model, self._data)
+            mujoco.mj_comPos(self._model, self._data)
 
             # Get Deffector, the 3x3 mju_subquat Jacobian
             effector_quat = np.empty(4)
+
             mujoco.mju_mat2Quat(effector_quat, self.get_ee_pose().R.flatten())
-            # mujoco.mju_mat2Quat(effector_quat, data.site("effector").xmat)
             target_quat = smb.r2q(T.R)
             # target_quat =  data.body("target").xquat
             Deffector = np.empty((3, 3))
@@ -367,7 +375,6 @@ class URRobot(BaseRobot):
 
             # Regularization Jacobian.
             Jr = reg * np.eye(self.n_joints)
-
             return np.vstack((self.Jp, Jo, Jr))
 
         def ik_res(
@@ -390,21 +397,20 @@ class URRobot(BaseRobot):
                 The residual of the Inverse Kinematics task.
             """
 
-            # Move the mocap body to the target
-            # id = model.body("target").mocapid
-            # data.mocap_pos[id] = model.body("target").pos if pos is None else pos
-            # data.mocap_quat[id] = model.body("target").quat if quat is None else quat
-
             T = make_tf(pos=pos, ori=quat)
 
             # Set qpos, compute forward kinematics.
             res = []
-            # for i in range(len(x)):
+
+            # q1 = self.q
 
             [set_joint_q(self._data, self.joint_names[i], x[i]) for i in range(len(x))]
             mujoco.mj_kinematics(self._model, self._data)
 
+            # print(np.linalg.norm(self.q - q1))
+
             # Position residual.
+            # res_pos = T.t - self.get_ee_pose().t
             res_pos = self.get_ee_pose().t - T.t
 
             # Effector quat, use mju_mat2quat.
@@ -422,7 +428,7 @@ class URRobot(BaseRobot):
             res_quat *= radius
 
             # Regularization residual.
-            reg_target = self.q if reg_target is None else reg_target
+            reg_target = q0_init if reg_target is None else reg_target
             res_reg = reg * (x.flatten() - reg_target.flatten())
 
             res_i = np.hstack((res_pos, res_quat, res_reg)).T
@@ -445,32 +451,47 @@ class URRobot(BaseRobot):
         converged = False
         q_error = np.finfo(np.float64).max
 
-        for i in range(iter):
-            ik_target = lambda x: ik_res(x, pos=pos, quat=quat)
-            jac_target = lambda x, r: ik_jac(x, r, pos=pos, quat=quat)
+        _T = rtb.ctraj(self.get_ee_pose(), T, iter_interpolation)
 
-            q, _ = minimize.least_squares(
-                q0, ik_target, bounds, jacobian=jac_target, verbose=0
-            )
+        t0 = t.perf_counter()
 
-            # set robot self.q to q
-            [set_joint_q(self._data, self.joint_names[i], q[i]) for i in range(len(q))]
+        for Ti in _T:
+            pos = Ti.t
+            quat = smb.r2q(T.R)
+            for _ in range(iter):
+                ik_target = lambda x: ik_res(x, pos=pos, quat=quat, reg_target=q0)
+                jac_target = lambda x, r: ik_jac(x, r, pos=pos, quat=quat)
 
-            pos_error = self.get_ee_pose().t - pos
-            effector_quat = np.empty(4)
-            mujoco.mju_mat2Quat(effector_quat, self.get_ee_pose().R.flatten())
-            res_quat = np.empty(3)
-            mujoco.mju_subQuat(res_quat, quat, effector_quat)
-            res_quat *= radius
-            distance = distance_measure(pos_error, res_quat)
+                q, _ = minimize.least_squares(
+                    q0,
+                    ik_target,
+                    bounds,
+                    jacobian=jac_target,
+                    verbose=0,
+                )
 
-            q_error = q - q0
+                [
+                    set_joint_q(self._data, self.joint_names[i], qi)
+                    for i, qi in enumerate(q)
+                ]
 
-            # eval steps and epsilon
-            if distance < epsilon:
-                converged = True
-                break
-            q0 = q
+                mj.mj_kinematics(self._model, self._data)
+
+                pos_error = self.get_ee_pose().t - pos
+                effector_quat = np.empty(4)
+                mujoco.mju_mat2Quat(effector_quat, self.get_ee_pose().R.flatten())
+                res_quat = np.empty(3)
+                mujoco.mju_subQuat(res_quat, quat, effector_quat)
+                res_quat *= radius
+                distance = distance_measure(pos_error, res_quat)
+
+                q_error = q - q0
+
+                # eval steps and epsilon
+                if distance < epsilon:
+                    converged = True
+                    break
+                q0 = q
 
         # reset to current q
         [
@@ -478,9 +499,11 @@ class URRobot(BaseRobot):
             for i in range(len(q0_init))
         ]
 
+        time = t.perf_counter() - t0
+
         t_error = self.fk(q).t - pos
 
-        return q, converged, q_error, t_error
+        return q, converged, q_error, t_error, {"time": time}
 
     def get_ee_pose(self) -> sm.SE3:
         """

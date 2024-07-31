@@ -1,4 +1,6 @@
 import argparse
+import time
+from contextlib import contextmanager
 
 
 def Bool(x):
@@ -11,3 +13,15 @@ def Callable(callable_name: str):
     if callable is None or not callable(callable):
         raise argparse.ArgumentTypeError(f"Function '{callable_name}' not found")
     return callable
+
+
+@contextmanager
+def timer(context: str = None):
+    t = time.perf_counter()
+
+    yield
+
+    if context is not None:
+        print(f"{context}: Elapsed time:", time.perf_counter() - t)
+    else:
+        print("Elapsed time:", time.perf_counter() - t)

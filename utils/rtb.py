@@ -222,7 +222,7 @@ def trapezoidal_times(steps, accel_ratio=0.1, decel_ratio=0.1):
 def interpolate(
     T_start: sm.SE3,
     T_end: sm.SE3,
-    n_steps: int,
+    n_steps: int = 10,
     accel_ratio: float = 0.1,
     decel_ratio: float = 0.1,
 ) -> List[sm.SE3]:

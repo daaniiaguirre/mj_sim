@@ -9,7 +9,7 @@ import spatialmath as sm
 
 from robots.ur_robot import URRobot
 from sensors.camera import Camera
-from utils.mj import attach, get_geom_distance, get_mj_data, get_mj_model
+from utils.mj import attach, get_mj_data, get_mj_model
 
 
 class MjSim:
@@ -42,9 +42,6 @@ class MjSim:
             self.ur5e.T_world_base @ self.ur5e.get_ee_pose(),
         )
 
-        self.flag = False
-        self.data = {"data": []}
-
     def keyboard_callback(self, key) -> None:
         """
         Method for the keyboard callback. This method should not be called explicitly.
@@ -62,32 +59,9 @@ class MjSim:
         elif key == glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
 
-            ee_pose = self.ur5e.T_world_base @ self.ur5e.get_ee_pose() @ sm.SE3.Tx(0.3)
-            self.ur5e.move_l(self.ur5e.T_world_base.inv() @ ee_pose)
-
-            # q_current = self.ur5e.q
-            # T_current = self.ur5e.T_world_base @ self.ur5e.get_ee_pose()
-
-            # print("q_current", q_current)
-            # print("T_current", T_current)
-            # from utils.mj import get_geom_pose
-
-            # T_target = get_geom_pose(self._data, "target")
-            # print("T_target", T_target)
-            # print("q_target", self.ur5e.ik(T_target))
-
         elif key == glfw.KEY_COMMA:
-            self.flag = True
-            ee_pose = self.ur5e.T_world_base @ self.ur5e.get_ee_pose() @ sm.SE3.Tx(-0.6)
-            self.ur5e.move_l(self.ur5e.T_world_base.inv() @ ee_pose)
-            # print("Shoot! I just took a picture")
-            # self.cam.shoot()
-        elif key == glfw.KEY_M:
-            pass
-            # import json
-
-            # with open("data.json", "w") as f:
-            #     json.dump(self.data, f)
+            print("Shoot! I just took a picture")
+            self.cam.shoot()
 
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """
@@ -102,12 +76,6 @@ class MjSim:
         - None.
         """
         if not self._args.manual_ctrl:
-            if self.flag:
-                self.data["data"].append(
-                    get_geom_distance(
-                        self._data, self._model, "target", "flange_tool_base"
-                    )[0]
-                )
             self.ur5e.step()
 
     def run(self) -> None:
