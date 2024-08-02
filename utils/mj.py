@@ -345,6 +345,39 @@ def set_freejoint_pose(data: mj.MjData, joint_name: str, T: sm.SE3) -> None:
     set_joint_q(data, joint_name, T_new)
 
 
+def get_freejoint_pose(data: mj.MjData, joint_name: str) -> sm.SE3:
+    """
+    Get the pose of a free joint in the MuJoCo model.
+
+    This function retrieves the current position and orientation of a specified
+    free joint in the MuJoCo model. The joint's position and orientation are
+    extracted from the MuJoCo data object and converted into a transformation
+    matrix (SE3). The orientation is converted from quaternion format to a
+    rotation matrix.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object.
+    joint_name : str
+        The name of the free joint to get the pose of.
+
+    Returns:
+    ----------
+    sm.SE3
+        The current transformation matrix of the joint, which includes both
+        the translational and rotational components.
+
+    Notes:
+    ----------
+    Ensure that the specified joint_name corresponds to a free joint in the
+    MuJoCo model.
+    """
+    q_free = data.joint(joint_name).qpos
+    T = make_tf(pos=q_free[:3], ori=q_free[3:])
+    return T
+
+
 def get_body_names(model: mj.MjModel) -> List[str]:
     """
     Retrieves the names of all bodies in the given Mujoco model.
