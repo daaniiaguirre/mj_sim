@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from enum import Enum
 from threading import Lock
 from typing import List, Tuple, Union
 
@@ -137,6 +138,143 @@ class ContactState:
         )
 
 
+class JointType(Enum):
+    FREE: int = 0
+    BALL: int = 1
+    SLIDE: int = 2
+    HINGE: int = 3
+
+
+def get_number_of_generalized_coordinates(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of generalized coordinates (qpos) in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of generalized coordinates (nq).
+    """
+    return model.nq
+
+
+def get_dof(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of degrees of freedom (DOF) in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of degrees of freedom (nv).
+    """
+    return model.nv
+
+
+def get_number_of_actuators(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of actuators in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of actuators (nu).
+    """
+    return model.nu
+
+
+def get_number_of_activation_states(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of activation states in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of activation states (na).
+    """
+    return model.na
+
+
+def get_number_of_bodies(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of bodies in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of bodies (nbody).
+    """
+    return model.nbody
+
+
+def get_number_of_joints(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of joints in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of joints (njnt).
+    """
+    return model.njnt
+
+
+def get_number_of_geoms(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of geometries (geoms) in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of geometries (ngeom).
+    """
+    return model.ngeom
+
+
+def get_number_of_sites(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of sites in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of sites (nsite).
+    """
+    return model.nsite
+
+
+def get_number_of_cameras(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of cameras in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of cameras (ncam).
+    """
+    return model.ncam
+
+
+def get_number_of_equalities(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of equality constraints in the Mujoco simulation.
+
+    Parameters:
+            model (mj.MjModel): The Mujoco model associated with the simulation.
+
+    Returns:
+            int: The number of equality constraints (neq).
+    """
+    return model.neq
+
+
 def get_actuator_names(model: mj.MjModel) -> List[str]:
     """
     Get a list of actuator names from the MuJoCo model.
@@ -160,12 +298,14 @@ def get_actuator_ctrl(data: mj.MjData, actuator_name: str) -> float:
     return data.actuator(actuator_name).ctrl[0]
 
 
-def set_actuator_ctrl(data: mj.MjData, actuator_name: str, ctrl: float) -> None:
+def set_actuator_ctrl(
+    data: mj.MjData, actuator_name: str, ctrl: Union[np.ndarray, float]
+) -> None:
     """
     Set the control value for a specific joint in the MuJoCo simulation.
 
     Parameters:
-    - ctrl (float): The control value to be set for the joint.
+    - ctrl (float, np.ndarray): The control value(s) to be set for the joint.
     - actuator_name (str): The name of the joint for which the control value is to be set.
     """
     data.actuator(actuator_name).ctrl = ctrl
@@ -217,18 +357,6 @@ def get_joint_value(data: mj.MjData, joint_name: str, rad: bool = True) -> float
         if rad
         else np.rad2deg(data.joint(joint_name).qpos[0])
     )
-
-
-def set_joint_value(data: mj.MjData, joint_name: str, q: float) -> None:
-    """
-    Set the value of a specific joint in the MuJoCo simulation.
-
-    Parameters:
-    - data (mj.MjData): MuJoCo data object.
-    - joint_name (str): The name of the joint for which the value is to be set.
-    - q (float): The value to be set for the joint.
-    """
-    data.joint(joint_name).qpos[0] = q
 
 
 def get_joint_range(model, joint_name: str) -> np.ndarray:
@@ -310,7 +438,9 @@ def get_object_pose(data: mj.MjData, object_name: str) -> sm.SE3:
     return current_pose
 
 
-def set_freejoint_pose(data: mj.MjData, joint_name: str, T: sm.SE3) -> None:
+def set_freejoint_pose(
+    data: mj.MjData, model: mj.MjModel, joint_name: str, T: sm.SE3
+) -> None:
     """
     Set the pose of a free joint in the MuJoCo model.
 
@@ -342,7 +472,7 @@ def set_freejoint_pose(data: mj.MjData, joint_name: str, T: sm.SE3) -> None:
     t = T.t
     q = smb.r2q(T.R).data
     T_new = np.append(t, q)
-    set_joint_q(data, joint_name, T_new)
+    set_joint_q(data, model, joint_name, T_new)
 
 
 def get_freejoint_pose(data: mj.MjData, joint_name: str) -> sm.SE3:
@@ -508,31 +638,66 @@ def get_cam_pose(data: mj.MjData, identifier: Union[str, int]) -> sm.SE3:
     return make_tf(pos=t, ori=R)
 
 
-def set_joint_qpos0(model: mj.MjModel, joint_name: str, qpos0: float) -> None:
+def set_joint_qpos0(
+    model: mj.MjModel, joint_name: str, qpos0: Union[np.ndarray, float]
+) -> None:
     """
     Sets the default position of a joint in the Mujoco model.
 
     Parameters:
             model (mj.MjModel): The Mujoco model.
             joint_name (str): The name of the joint.
-            qpos0 (float): The default position to be set for the joint.
+            qpos0 (float, np.ndarray): The default position to be set for the joint.
     """
     model.joint(joint_name).qpos0 = qpos0
 
 
-def set_joint_q(data: mj.MjData, joint_name: str, q: float, unit: str = "rad") -> None:
+def get_joint_qpos_addr(model, joint_name: Union[str, int]):
+    joint_id = (
+        joint_name if isinstance(joint_name, int) else joint_name2id(model, joint_name)
+    )
+
+    return model.jnt_qposadr[joint_id]
+
+
+def set_joint_q(
+    data: mj.MjData,
+    model: mj.MjModel,
+    joint_name: Union[int, str],
+    q: Union[np.ndarray, float],
+    unit: str = "rad",
+) -> None:
     """
-    Sets the position (angle) of a joint in the Mujoco simulation.
+    Sets the position(s) (angle(s)) of a joint in the Mujoco simulation.
 
     Parameters:
             data (mj.MjData): The Mujoco data associated with the simulation.
-            joint_name (str): The name of the joint.
-            q (float): The position (angle) to be set for the joint.
+                model : mj.MjModel The MuJoCo model object containing the simulation model.
+            joint_name (str, int): The name or ID of the joint.
+            q (float, np.ndarray): The position(s) (angle(s)) to be set for the joint.
             unit (str, optional): Unit of the position value, either "rad" (radians) or "deg" (degrees).
                     Defaults to "rad".
     """
-    q = np.rad2deg(q) if unit != "rad" else q
-    data.joint(joint_name).qpos = q
+    # Convert q to degrees if the unit is not radians
+    if unit != "rad":
+        q = np.rad2deg(q)
+
+    q_indxs = get_joint_indxs(data, model, joint_name)
+
+    # Ensure q is a numpy array
+    if isinstance(q, (int, float)):
+        q = np.array([q])
+    if isinstance(q, list):
+        q = np.array(q)
+
+    # Validate the dimensions of q
+    if q.shape[0] != len(q_indxs):
+        raise ValueError(
+            f"Dimension mismatch: Expected dimension {q_indxs}, "
+            f"but got {q.shape[0]} for joint '{joint_name}'."
+        )
+
+    data.qpos[q_indxs] = q
 
 
 def set_joint_dq(data: mj.MjData, joint_name: str, dq: float) -> None:
@@ -570,7 +735,80 @@ def get_joint_q(data: mj.MjData, joint_name: str) -> List[float]:
     Returns:
             List[float]: The position (angle) of the specified joint.
     """
-    return data.joint(joint_name).qpos[0]
+    return data.joint(joint_name).qpos
+
+
+def get_joint_type(model: mj.MjModel, joint_name: Union[int, str]) -> JointType:
+    """
+    Retrieves the type of a joint in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str, int): The name or id of the joint.
+
+    Returns:
+            JointType: The type of the specified joint.
+    """
+    return JointType(model.joint(joint_name).type[0])
+
+
+def get_joint_id(data: mj.MjData, joint_name: Union[int, str]) -> int:
+    """
+    Retrieves the ID of a joint in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (str): The name or ID of the joint.
+
+    Returns:
+            int: The ID of the specified joint.
+    """
+    return data.joint(joint_name).id
+
+
+def get_joint_ids(data: mj.MjData) -> List[int]:
+    """
+    Retrieves the IDs of all joints in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+
+    Returns:
+            int: The IDs of the joints in the simulation.
+    """
+    return [get_joint_id(data, jid) for jid in range(get_number_of_joints(data))]
+
+
+def get_joint_indxs(
+    data: mj.MjModel, model: mj.MjModel, joint_name: Union[int, str]
+) -> np.ndarray:
+    """
+    Retrieves the indices in the qpos array corresponding to the specified joint in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (Union[int, str]): The name or ID of the joint.
+
+    Returns:
+            np.ndarray: The indices in the qpos array corresponding to the specified joint.
+    """
+    addr = get_joint_qpos_addr(model, joint_name)
+    joint_dim = get_joint_dim(data, joint_name)
+    return list(range(addr, addr + joint_dim))
+
+
+def get_joint_dim(data: mj.MjData, joint_name: Union[str, int]) -> Union[int, Tuple]:
+    """
+    Retrieves the dimensionality (number of qpos elements) of the specified joint in the Mujoco simulation.
+
+    Parameters:
+            data (mj.MjData): The Mujoco data associated with the simulation.
+            joint_name (Union[str, int]): The name or ID of the joint.
+
+    Returns:
+            int: The dimensionality of the specified joint.
+    """
+    return len(data.joint(joint_name).qpos)
 
 
 def get_joint_dq(data: mj.MjData, joint_name: str) -> List[float]:
@@ -1145,7 +1383,9 @@ def get_model_geom_ids(model: mj.MjModel, model_name: str) -> List[int]:
     return geom_ids
 
 
-def get_model_joint_ids(model: mj.MjModel, model_name: str) -> List[int]:
+def get_model_joint_ids(
+    model: mj.MjModel, model_name: str, filter_freejoints: bool = True
+) -> List[int]:
     """
     Retrieve the IDs of the joints associated with a specified model in a Mujoco simulation.
 
@@ -1169,7 +1409,36 @@ def get_model_joint_ids(model: mj.MjModel, model_name: str) -> List[int]:
             # If matched, add the joint ID to the list
             joint_ids.append(jnt_id)
 
+    #  TODO : fix the problem with free joints
+    if filter_freejoints:
+        joint_ids = [
+            jid
+            for jid in joint_ids
+            if JointType(model.joint(jid).type[0]) is not JointType.FREE
+        ]
     return joint_ids
+
+
+def get_model_joint_indxs(
+    data: mj.MjData, model: mj.MjModel, model_name: str, filter_freejoints: bool = True
+) -> List[int]:
+    """
+    Retrieve the IDs of the joints associated with a specified model in a Mujoco simulation.
+
+    Args:
+        model (mj.MjModel): The Mujoco model object.
+        model_name (str): The name of the model whose joints are to be retrieved.
+
+    Returns:
+        List[int]: A list of joint IDs associated with the specified model.
+    """
+    # Get body IDs belonging to the specified model
+    joint_ids = get_model_joint_ids(model, model_name)
+    model_joint_indxs = np.array(
+        [get_joint_indxs(data, model, jid) for jid in joint_ids]
+    ).flatten()
+
+    return model_joint_indxs
 
 
 def get_model_actuator_ids(model: mj.MjModel, model_name: str) -> List[int]:
@@ -1560,7 +1829,13 @@ def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
     return data.joint(joint_name).xanchor
 
 
-def attach(data, model, eq_name: str, gripper_freejoint_name: str, T_w_ee: sm.SE3):
+def attach(
+    data: mj.MjData,
+    model: mj.MjModel,
+    eq_name: str,
+    gripper_freejoint_name: str,
+    T_w_ee: sm.SE3,
+):
     """
     Attaches a gripper to a robot's end-effector by setting up an equality constraint in the MuJoCo model.
 
@@ -1599,7 +1874,7 @@ def attach(data, model, eq_name: str, gripper_freejoint_name: str, T_w_ee: sm.SE
     # ensure equality is disabled
     data.eq_active[eq_i] = 0
     # move gripper free joint to robot tcp
-    set_freejoint_pose(data, gripper_freejoint_name, T_w_ee)
+    set_freejoint_pose(data, model, gripper_freejoint_name, T_w_ee)
 
     # set equality data (pos, ori, etc)
     eq_data = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0])

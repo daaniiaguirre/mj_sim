@@ -59,7 +59,8 @@ class BaseRobot(ABC):
             # self._data.site("tcp").id,
         )
         self._Jp = self.T_world_base.R @ sys_J[:3]
-        return self._Jp[:, self._joint_ids]
+        return self._Jp[:, self._joint_indxs]
+        # return self._Jp[:, self._joint_ids]
 
     @property
     def Jo(self) -> np.ndarray:
@@ -81,7 +82,7 @@ class BaseRobot(ABC):
         )
         # transform into base frame
         self._Jo = self.T_world_base.R @ sys_J[3:]
-        return self._Jo[:, self._joint_ids]
+        return self._Jo[:, self._joint_indxs]
 
     @property
     def J(self) -> np.ndarray:
@@ -99,7 +100,7 @@ class BaseRobot(ABC):
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        return self._data.qfrc_bias[self._joint_ids]
+        return self._data.qfrc_bias[self._joint_indxs]
 
     @property
     def Mq(self) -> np.ndarray:
@@ -114,7 +115,7 @@ class BaseRobot(ABC):
 
         mj.mj_solveM(self._model, self._data, sys_Mq_inv, np.eye(self._model.nv))
 
-        Mq_inv = sys_Mq_inv[np.ix_(self._joint_ids, self._joint_ids)]
+        Mq_inv = sys_Mq_inv[np.ix_(self._joint_indxs, self._joint_indxs)]
 
         if abs(np.linalg.det(Mq_inv)) >= 1e-2:
             self._Mq = np.linalg.inv(Mq_inv)

@@ -4,7 +4,7 @@ import spatialmath as sm
 import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
-from utils.mj import get_site_id
+from utils.mj import get_joint_dim, get_site_id
 
 
 class DiffIk(BaseController):
@@ -15,6 +15,7 @@ class DiffIk(BaseController):
 
         # Integration timestep in seconds. This corresponds to the amount of time the joint
         # velocities will be integrated for to obtain the desired joint positions.
+        # self.integration_dt: float = 0.1
         self.integration_dt: float = 1.0
 
         # Damping term for the pseudoinverse. This is used to prevent joint velocities from
@@ -41,7 +42,7 @@ class DiffIk(BaseController):
         self.tcp_id = get_site_id(self._data, "tcp")
         self.robot = robot
 
-        self.T_target = robot.fk(self.robot.q)
+        self.T_target = robot.get_ee_pose()
 
     def step(self) -> None:
         """
@@ -56,7 +57,7 @@ class DiffIk(BaseController):
             np.ndarray: Joint positions to be applied to the robot.
         """
         # get the .tcp pose in base frame
-        T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
+        T_base_tcp: sm.SE3 = self.robot.get_ee_pose()
 
         # compute position error: p0 - p1
         self.error_pos[:] = self.T_target.t - T_base_tcp.t
@@ -86,14 +87,21 @@ class DiffIk(BaseController):
         q = self.robot.q
 
         qpos = np.zeros(shape=len(self._data.qpos))
-        qpos[self.robot._joint_ids] = q
+
+        indexes = self._model.jnt_qposadr[self.robot._joint_ids]
+
+        qpos_dims = [get_joint_dim(self._data, jid) for jid in self.robot._joint_ids]
+
+        for i, indx in enumerate(indexes):
+            s = slice(indx, indx + qpos_dims[i])
+            qpos[s] = q[i]
 
         qvel = np.zeros(shape=len(self._data.qvel))
-        qvel[self.robot._joint_ids] = dq
+        qvel[indexes] = dq
 
         mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
 
-        q = qpos[self.robot._joint_ids]
+        q = qpos[indexes]
 
         # clip control q values to joint limits
         q = np.clip(q, *self.robot.actuator_limits)

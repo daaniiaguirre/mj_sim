@@ -13,7 +13,6 @@ import spatialmath.base as smb
 from mujoco import minimize
 
 from ctrl.diffik.diffik import DiffIk
-from ctrl.opspace.opspace import OpSpace
 
 # from ctrl.dmp_position import DMPPosition
 from robots.base_robot import BaseRobot
@@ -29,6 +28,7 @@ from utils.mj import (
     get_model_geom_ids,
     get_model_geom_names,
     get_model_joint_ids,
+    get_model_joint_indxs,
     get_model_joint_names,
     get_sensor_data,
     set_actuator_ctrl,
@@ -51,7 +51,7 @@ class URRobot(BaseRobot):
         self.dt = self._model.opt.timestep
 
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
-        self.home_ctrl = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
+        self._task_queue = deque()
 
         self._body_ids = get_model_body_ids(self._model, self.name)
         self._body_names = get_model_body_names(self._model, self.name)
@@ -65,28 +65,25 @@ class URRobot(BaseRobot):
         self._geom_ids = get_model_geom_ids(self._model, self.name)
         self._geom_names = get_model_geom_names(self._model, self.name)
 
+        self._joint_indxs = get_model_joint_indxs(self._data, self._model, self.name)
         self._joint_ids = get_model_joint_ids(self._model, self.name)
         self._joint_names = get_model_joint_names(self._model, self.name)
-        self.init()
 
         self.tcp_id = data.site("tcp").id
         self.controller = DiffIk(args, self)
-        self.controller = OpSpace(args, self)
+        # self.controller = OpSpace(args, self)
 
-        self.R0 = self.fk(self.q).R
+        self.init()
 
         # Task queue
-        self._task_queue = deque()
 
     def init(self):
         [
-            set_joint_q(self._data, jn, self.home_qpos[i])
+            set_joint_q(self._data, self._model, jn, self.home_qpos[i])
             for i, jn in enumerate(self.joint_names)
         ]
-        [
-            set_actuator_ctrl(self._data, an, self.home_ctrl[i])
-            for i, an in enumerate(self.actuator_names)
-        ]
+        self.controller.T_target = self.get_ee_pose()
+        self.step()
 
     def step(self):
         """
@@ -281,8 +278,10 @@ class URRobot(BaseRobot):
 
         # save the original state before performing forward kinematics
         q0 = self.q
-
-        self._data.qpos[self._joint_ids] = q
+        [
+            set_joint_q(self._data, self._model, jn, q[i])
+            for i, jn in enumerate(self._joint_names)
+        ]
 
         # compute forward kinematics
         mj.mj_kinematics(self._model, self._data)
@@ -294,7 +293,10 @@ class URRobot(BaseRobot):
         T_base_tcp = self.T_world_base.inv() @ T_world_tcp
 
         # return to pre- forward kinematics state
-        self._data.qpos[self._joint_ids] = q0
+        [
+            set_joint_q(self._data, self._model, jn, q0[i])
+            for i, jn in enumerate(self._joint_names)
+        ]
 
         return T_base_tcp
 
@@ -406,8 +408,6 @@ class URRobot(BaseRobot):
 
             [set_joint_q(self._data, self.joint_names[i], x[i]) for i in range(len(x))]
             mujoco.mj_kinematics(self._model, self._data)
-
-            # print(np.linalg.norm(self.q - q1))
 
             # Position residual.
             # res_pos = T.t - self.get_ee_pose().t
@@ -648,7 +648,11 @@ class URRobot(BaseRobot):
         ----------
                 x (Union[list, np.ndarray]): control signal
         """
-        self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
+        [
+            set_actuator_ctrl(self._data, an, x[i])
+            for i, an in enumerate(self._actuator_names)
+        ]
+        # self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
 
     def move_traj(self, T: Union[sm.SE3, List]) -> None:
         """

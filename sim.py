@@ -8,7 +8,7 @@ import mujoco.viewer
 import spatialmath as sm
 
 from robots.ur_robot import URRobot
-from sensors.camera import Camera
+from sensors import Camera
 from utils.mj import attach, get_mj_data, get_mj_model
 
 
@@ -93,7 +93,8 @@ class MjSim:
             data=self._data,
             key_callback=lambda key: key_queue.put(key),
         ) as viewer:
-            self.cam._renderer.render()
+            if hasattr(self, "cam"):
+                self.cam._renderer.render()
 
             # toggle site frame visualization.
             if self._args.show_site_frames:
@@ -105,7 +106,6 @@ class MjSim:
                 while not key_queue.empty():
                     self.keyboard_callback(key_queue.get())
 
-                # step the simulation.
                 mj.mj_step(self._model, self._data)
                 viewer.sync()
 
