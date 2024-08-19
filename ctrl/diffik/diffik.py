@@ -15,7 +15,6 @@ class DiffIk(BaseController):
 
         # Integration timestep in seconds. This corresponds to the amount of time the joint
         # velocities will be integrated for to obtain the desired joint positions.
-        # self.integration_dt: float = 0.1
         self.integration_dt: float = 1.0
 
         # Damping term for the pseudoinverse. This is used to prevent joint velocities from
@@ -43,6 +42,8 @@ class DiffIk(BaseController):
         self.robot = robot
 
         self.T_target = robot.get_ee_pose()
+
+        self.i = 0
 
     def step(self) -> None:
         """
@@ -88,7 +89,7 @@ class DiffIk(BaseController):
 
         qpos = np.zeros(shape=len(self._data.qpos))
 
-        indexes = self._model.jnt_qposadr[self.robot._joint_ids]
+        indexes = self.robot._joint_indxs
 
         qpos_dims = [get_joint_dim(self._data, jid) for jid in self.robot._joint_ids]
 
@@ -96,8 +97,9 @@ class DiffIk(BaseController):
             s = slice(indx, indx + qpos_dims[i])
             qpos[s] = q[i]
 
-        qvel = np.zeros(shape=len(self._data.qvel))
-        qvel[indexes] = dq
+        qvel = self._data.qvel
+
+        qvel[self.robot._dof_indxs] = dq
 
         mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
 

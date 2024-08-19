@@ -75,6 +75,7 @@ class MjSim:
         Returns:
         - None.
         """
+
         if not self._args.manual_ctrl:
             self.ur5e.step()
 

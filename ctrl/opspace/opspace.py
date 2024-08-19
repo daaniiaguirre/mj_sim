@@ -54,12 +54,13 @@ class OpSpace(BaseController):
 
         self.robot = robot
         self.T_target: sm.SE3 = robot.fk(self.robot.q)
-        print("robot.fk(self.robot.q)\n", robot.fk(self.robot.q))
         self.q0 = self.robot.q
 
         # self.site_quat = smb.r2q(self.T_target.R)
         self.site_quat = np.zeros(4)
         self.site_quat_conj = np.zeros(4)
+
+        self.i = 0
 
     def step(self) -> None:
         """
@@ -73,11 +74,6 @@ class OpSpace(BaseController):
         """
         # get the .tcp pose in base frame
         T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
-
-        print(self.T_target)
-        print(T_base_tcp)
-
-        # exit()
 
         # spatial velocity (aka twist).
         dx = self.T_target.t - T_base_tcp.t
@@ -107,9 +103,7 @@ class OpSpace(BaseController):
         if self._args.gravity_comp:
             tau += self.robot.c
 
-        print("dx", dx)
-        print("self.error_quat", self.error_quat)
-
         # Set the control signal and step the simulation.
         tau = np.clip(tau, *self.robot.actuator_limits)
+
         return tau

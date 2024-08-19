@@ -29,7 +29,6 @@ def r(args, robot) -> float:
 
 
 def d(args, robot) -> bool:
-    # print(np.abs(robot.q) > np.deg2rad(45), np.abs(robot.q), np.deg2rad(45))
     if args.t > args.episode_timeout:
         return True
     if np.abs(robot.q) > np.deg2rad(45):

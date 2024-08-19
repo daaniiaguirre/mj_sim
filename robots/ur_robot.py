@@ -13,6 +13,7 @@ import spatialmath.base as smb
 from mujoco import minimize
 
 from ctrl.diffik.diffik import DiffIk
+from ctrl.opspace.opspace import OpSpace
 
 # from ctrl.dmp_position import DMPPosition
 from robots.base_robot import BaseRobot
@@ -27,10 +28,12 @@ from utils.mj import (
     get_model_body_names,
     get_model_geom_ids,
     get_model_geom_names,
+    get_model_joint_dof_indxs,
     get_model_joint_ids,
     get_model_joint_indxs,
     get_model_joint_names,
     get_sensor_data,
+    get_site_id,
     set_actuator_ctrl,
     set_joint_q,
 )
@@ -55,7 +58,15 @@ class URRobot(BaseRobot):
 
         self._body_ids = get_model_body_ids(self._model, self.name)
         self._body_names = get_model_body_names(self._model, self.name)
-        self._base_body_name = get_base_body_name(self._data, self._model, self.name)[1]
+        does_base_exist, self._base_body_name = get_base_body_name(
+            self._data, self._model, self.name
+        )
+
+        if not does_base_exist:
+            raise ValueError(
+                f"The base body for the model '{self.name}' does not exist. "
+                f"Ensure that the base body name contains both 'base' and the model's name '{self.name}'."
+            )
 
         self._actuator_ids = get_model_actuator_ids(self._model, self.name)
         self._actuator_names = [
@@ -66,16 +77,15 @@ class URRobot(BaseRobot):
         self._geom_names = get_model_geom_names(self._model, self.name)
 
         self._joint_indxs = get_model_joint_indxs(self._data, self._model, self.name)
+        self._dof_indxs = get_model_joint_dof_indxs(self._model, self.name)
         self._joint_ids = get_model_joint_ids(self._model, self.name)
+
         self._joint_names = get_model_joint_names(self._model, self.name)
 
-        self.tcp_id = data.site("tcp").id
+        self.tcp_id = get_site_id(self._data, "tcp")
         self.controller = DiffIk(args, self)
-        # self.controller = OpSpace(args, self)
-
+        self.controller = OpSpace(args, self)
         self.init()
-
-        # Task queue
 
     def init(self):
         [
@@ -83,7 +93,6 @@ class URRobot(BaseRobot):
             for i, jn in enumerate(self.joint_names)
         ]
         self.controller.T_target = self.get_ee_pose()
-        self.step()
 
     def step(self):
         """
@@ -254,7 +263,9 @@ class URRobot(BaseRobot):
         ----------
                 np.ndarray: The sensor data as a NumPy array.
         """
-        return get_sensor_data(self._data)
+        return np.append(
+            get_sensor_data(self._data, "force"), get_sensor_data(self._data, "torque")
+        )
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
         """

@@ -147,7 +147,6 @@ def normalize(
     """
     if isinstance(image, np.ndarray):
         # Normalize NumPy array
-        print(np.min(image), np.max(image))
         return (image - np.min(image)) / (np.max(image) - np.min(image))
 
     elif isinstance(image, list):

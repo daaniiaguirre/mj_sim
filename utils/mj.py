@@ -158,7 +158,7 @@ def get_number_of_generalized_coordinates(model: mj.MjModel) -> int:
     return model.nq
 
 
-def get_dof(model: mj.MjModel) -> int:
+def get_number_of_dof(model: mj.MjModel) -> int:
     """
     Retrieves the number of degrees of freedom (DOF) in the Mujoco simulation.
 
@@ -724,7 +724,7 @@ def set_joint_ddq(data: mj.MjData, joint_name: str, ddq: float) -> None:
     data.joint(joint_name).qacc = ddq
 
 
-def get_joint_q(data: mj.MjData, joint_name: str) -> List[float]:
+def get_joint_q(data: mj.MjData, model: mj.MjModel, joint_name: str) -> List[float]:
     """
     Retrieves the position (angle) of a joint in the Mujoco simulation.
 
@@ -735,7 +735,9 @@ def get_joint_q(data: mj.MjData, joint_name: str) -> List[float]:
     Returns:
             List[float]: The position (angle) of the specified joint.
     """
-    return data.joint(joint_name).qpos
+    # Convert q to degrees if the unit is not radians
+    q_indxs = get_joint_indxs(data, model, joint_name)
+    return data.qpos[q_indxs]
 
 
 def get_joint_type(model: mj.MjModel, joint_name: Union[int, str]) -> JointType:
@@ -797,6 +799,19 @@ def get_joint_indxs(
     return list(range(addr, addr + joint_dim))
 
 
+def get_joint_dof_indxs(model: mj.MjModel, joint_name: Union[int, str]) -> np.ndarray:
+    joint_id = (
+        joint_name if isinstance(joint_name, int) else joint_name2id(model, joint_name)
+    )
+
+    return model.jnt_dofadr[joint_id]
+
+
+def get_model_joint_dof_indxs(model: mj.MjModel, model_name: str) -> np.ndarray:
+    joint_ids = get_model_joint_ids(model, model_name)
+    return np.array([get_joint_dof_indxs(model, jid) for jid in joint_ids])
+
+
 def get_joint_dim(data: mj.MjData, joint_name: Union[str, int]) -> Union[int, Tuple]:
     """
     Retrieves the dimensionality (number of qpos elements) of the specified joint in the Mujoco simulation.
@@ -811,7 +826,7 @@ def get_joint_dim(data: mj.MjData, joint_name: Union[str, int]) -> Union[int, Tu
     return len(data.joint(joint_name).qpos)
 
 
-def get_joint_dq(data: mj.MjData, joint_name: str) -> List[float]:
+def get_joint_dq(data: mj.MjData, model: mj.MjModel, joint_name: str) -> List[float]:
     """
     Retrieves the velocity of a joint in the Mujoco simulation.
 
@@ -822,10 +837,11 @@ def get_joint_dq(data: mj.MjData, joint_name: str) -> List[float]:
     Returns:
             List[float]: The velocity of the specified joint.
     """
-    return data.joint(joint_name).qvel[0]
+    q_indxs = get_joint_dof_indxs(model, joint_name)
+    return data.qvel[q_indxs]
 
 
-def get_joint_ddq(data: mj.MjData, joint_name: str) -> List[float]:
+def get_joint_ddq(data: mj.MjData, model: mj.MjModel, joint_name: str) -> List[float]:
     """
     Retrieves the acceleration of a joint in the Mujoco simulation.
 
@@ -836,7 +852,8 @@ def get_joint_ddq(data: mj.MjData, joint_name: str) -> List[float]:
     Returns:
             List[float]: The acceleration of the specified joint.
     """
-    return data.joint(joint_name).qacc[0]
+    q_indxs = get_joint_indxs(data, model, joint_name)
+    return data.qacc[q_indxs]
 
 
 def get_mj_model(scene_path: str) -> mj.MjModel:
@@ -943,7 +960,7 @@ def get_mj_context(
     return mj.MjrContext()
 
 
-def get_sensor_data(data: mj.MjData) -> np.ndarray:
+def get_sensor_data(data: mj.MjData, sensor_name: Union[str, int]) -> np.ndarray:
     """
     Get sensor data from MuJoCo data object.
 
@@ -953,7 +970,7 @@ def get_sensor_data(data: mj.MjData) -> np.ndarray:
     Returns:
             np.ndarray: Sensor data.
     """
-    return data.sensordata
+    return data.sensor(sensor_name).data
 
 
 def get_actuator_id(model: mj.MjModel, actuator_name: str) -> List[str]:
@@ -1055,7 +1072,7 @@ def eq_id2name(model: mj.MjModel, id: int) -> str:
     return mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, id)
 
 
-def eq_name2id(model: mj.MjModel, name: str) -> int:
+def eq_name2id(model: mj.MjModel, equality_name: str) -> int:
     """
     Convert an equality name to its corresponding ID in the Mujoco model.
 
@@ -1066,7 +1083,11 @@ def eq_name2id(model: mj.MjModel, name: str) -> int:
     Returns:
             int: The ID of the equality corresponding to the given name.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_EQUALITY, name)
+    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_EQUALITY, equality_name)
+
+
+def get_equality_id(model: mj.MjModel, equality_name: str):
+    return model.equality(equality_name).id
 
 
 def cam_id2name(model: mj.MjModel, id: int) -> str:
@@ -1409,7 +1430,6 @@ def get_model_joint_ids(
             # If matched, add the joint ID to the list
             joint_ids.append(jnt_id)
 
-    #  TODO : fix the problem with free joints
     if filter_freejoints:
         joint_ids = [
             jid
@@ -1434,6 +1454,13 @@ def get_model_joint_indxs(
     """
     # Get body IDs belonging to the specified model
     joint_ids = get_model_joint_ids(model, model_name)
+
+    if filter_freejoints:
+        joint_ids = [
+            jid
+            for jid in joint_ids
+            if JointType(model.joint(jid).type[0]) is not JointType.FREE
+        ]
     model_joint_indxs = np.array(
         [get_joint_indxs(data, model, jid) for jid in joint_ids]
     ).flatten()
@@ -1832,7 +1859,7 @@ def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
 def attach(
     data: mj.MjData,
     model: mj.MjModel,
-    eq_name: str,
+    equality_name: str,
     gripper_freejoint_name: str,
     T_w_ee: sm.SE3,
 ):
@@ -1865,29 +1892,34 @@ def attach(
     The gripper free joint should be properly defined in the model for the attachment to work correctly.
     """
     # iterate over all eqs and find the one you are looking for
-    eq_i = -1
-    for i in range(model.neq):
-        eq_name_i = eq_id2name(model, i)
-        if eq_name_i != eq_name:
-            continue
-        eq_i = i
+    # eq_i = -1
+    # for i in range(model.neq):
+    #     eq_name_i = eq_id2name(model, i)
+    #     if eq_name_i != eq_name:
+    #         continue
+    #     eq_i = i
+    # data.eq_active[eq_i] = 0
+
+    eq_id = get_equality_id(model, equality_name)
+
     # ensure equality is disabled
-    data.eq_active[eq_i] = 0
+    data.eq_active[eq_id] = 0
+
     # move gripper free joint to robot tcp
     set_freejoint_pose(data, model, gripper_freejoint_name, T_w_ee)
 
     # set equality data (pos, ori, etc)
     eq_data = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0])
-    model.equality(eq_name).data = eq_data
+    model.equality(equality_name).data = eq_data
 
     # set solref and solimp for equality constraint
     eq_solimp = np.array([[0.99, 0.99, 0.001, 0.5, 1]])
     eq_solref = np.array([0.0001, 1])
-    model.equality(eq_name).solimp = eq_solimp
-    model.equality(eq_name).solref = eq_solref
+    model.equality(equality_name).solimp = eq_solimp
+    model.equality(equality_name).solref = eq_solref
 
     # activate equality
-    data.eq_active[i] = 1
+    data.eq_active[eq_id] = 1
 
 
 def detach(data, model, eq_name: str):
