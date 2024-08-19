@@ -15,6 +15,7 @@ from utils.mj import (
     geom_id2name,
     geom_name2id,
     get_actuator_ctrl,
+    get_actuator_forcerange,
     get_actuator_id,
     get_actuator_names,
     get_actuator_range,
@@ -81,6 +82,7 @@ from utils.mj import (
     set_joint_dq,
     set_joint_q,
     set_joint_qpos0,
+    set_mocap_pose,
     site_id2name,
     site_name2id,
 )
@@ -232,5 +234,10 @@ print(f"{get_model_actuator_names(m,model_name)=}")
 
 
 print(f"{get_model_joint_qpos_indxs(d,m,model_name)=}")
+print(f"{get_actuator_forcerange(m,actuator_name)=}")
 
-print(m.mocap)
+print(set_mocap_pose(d, m, "mocap", sm.SE3.Tz(1)))
+
+
+# bids = get_body_ids(m)
+# print(d.body(bids[-1]))

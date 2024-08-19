@@ -2684,45 +2684,38 @@ def get_model_actuator_names(model: mj.MjModel, model_name: str) -> List[str]:
     ]
 
 
-def set_actuator_forcerange(
-    model: mj.MjModel, actuator_name: str, force_range: Union[List, tuple]
-) -> None:
+def get_actuator_forcerange(model: mj.MjModel, actuator_name: str) -> np.ndarray:
     """
-    Set the force range of the specified actuator in a Mujoco simulation model.
+    Retrieve the force range of the specified actuator in a MuJoCo simulation model.
 
-    Args:
-        model (mj.MjModel): The Mujoco model object.
-        actuator_name (str): The name of the actuator whose force range is to be set.
-        force_range (Union[List, tuple]): The force range to be set for the actuator.
-            Should be a list or tuple containing two elements representing the minimum and maximum force values.
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    actuator_name : str
+        The name of the actuator whose force range is to be retrieved.
 
-    Returns:
-        None
+    Returns
+    -------
+    np.ndarray
+        The force range of the specified actuator, typically a list containing the minimum and maximum force values.
+
+    Notes
+    -----
+    - If the actuator_name is provided as a string, it will be converted to the corresponding actuator ID using `actuator_name2id`.
+    - The function then returns the `forcerange` attribute for the specified actuator.
     """
-    if (
-        isinstance(actuator_name, list)
-        or isinstance(actuator_name, np.ndarray)
-        or isinstance(actuator_name, tuple)
-    ):
-        actuator_name = actuator_name[0]
-    model.actuator(actuator_name).forcerange = force_range
-
-
-def get_actuator_forcerange(model: mj.MjModel, actuator_name: str) -> List[float]:
-    """
-    Retrieve the force range of the specified actuator in a Mujoco simulation model.
-
-    Args:
-        model (mj.MjModel): The Mujoco model object.
-        actuator_name (str): The name of the actuator whose force range is to be retrieved.
-
-    Returns:
-        List[float]: Force range of the specified actuator.
-    """
+    actuator_name = (
+        actuator_name
+        if isinstance(actuator_name, int)
+        else actuator_name2id(model, actuator_name)
+    )
     return model.actuator(actuator_name).forcerange
 
 
-def set_mocap_pose(data: mj.MjData, T: sm.SE3) -> None:
+def set_mocap_pose(
+    data: mj.MjData, model: mj.MjModel, mocap_name: Union[int, str], T: sm.SE3
+) -> None:
     """
     Set the pose of the mocap object in the MuJoCo simulation.
 
@@ -2733,8 +2726,23 @@ def set_mocap_pose(data: mj.MjData, T: sm.SE3) -> None:
     Returns:
     - None
     """
-    data.mocap_pos[0] = T.t
-    data.mocap_quat[0] = smb.r2q(T.R)
+    mocap_mask = model.body_mocapid
+    # Create a boolean mask where a is non-negative (>= 0)
+    mask = mocap_mask >= 0
+    body_indices = np.where(mask)[0]
+
+    mocap_names = [body_id2name(model, bid) for bid in body_indices]
+    print(mocap_names, mocap_name)
+    a = np.where(mocap_name == mocap_names)
+
+    # TODO: fix this
+
+    print(a)
+
+    data.body(body_indices)[0] = T.t
+    data.body(body_indices)[0] = smb.r2q(T.R)
+    # data.mocap_pos[0] = T.t
+    # data.mocap_quat[0] = smb.r2q(T.R)
 
 
 def get_mocap_pose(data: mj.MjData) -> sm.SE3:
