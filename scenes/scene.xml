@@ -45,18 +45,18 @@
 			target="wrist_3_link"
 		/>
 
-		<!-- <body name="mocap" mocap="true" pos="0.22331901 0.37537452 0.08791326">
+		<body name="mocap" mocap="true" pos="0.22331901 0.37537452 0.08791326">
 			<geom name="mocap" type="sphere" size="0.001"/>
-		</body> -->
+		</body>
 
 
 	</worldbody>
 
 
 	<contact>
-		<!-- <exclude body1="flange" body2="flange_tool" />
+		<exclude body1="flange" body2="flange_tool" />
 		<exclude body1="wrist_3_link" body2="flange_tool" />
-		<exclude body1="wrist_2_link" body2="flange_tool" /> -->
+		<exclude body1="wrist_2_link" body2="flange_tool" />
 		<!-- <exclude body1="mocap" body2="ur5e_base" /> -->
 	</contact>
 

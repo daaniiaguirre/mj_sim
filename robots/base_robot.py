@@ -29,7 +29,7 @@ class BaseRobot(ABC):
 
     @property
     def T_world_base(self) -> sm.SE3:
-        return get_body_pose(self._data, self._base_body_name)
+        return get_body_pose(self._data, self._model, self._base_body_name)
 
     @property
     def ctrl(self) -> List[float]:
@@ -49,7 +49,7 @@ class BaseRobot(ABC):
         ----------
                 Position Jacobian as a numpy array.
         """
-        sys_J = np.zeros((6, self._model.nv))
+        sys_J = np.zeros((6, get_number_of_dof(self._model)))
 
         mj.mj_jacSite(
             self._model,

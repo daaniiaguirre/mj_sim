@@ -72,6 +72,7 @@ class OpSpace(BaseController):
         Returns:
             np.ndarray: Control signal (torques) to be applied to the robot's joints.
         """
+
         # get the .tcp pose in base frame
         T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
 
