@@ -6,10 +6,13 @@ import spatialmath as sm
 from utils.mj import (
     actuator_id2name,
     actuator_name2id,
+    apply_wrench,
+    attach,
     body_id2name,
     body_name2id,
     cam_id2name,
     cam_name2id,
+    detach,
     eq_id2name,
     eq_name2id,
     geom_id2name,
@@ -19,6 +22,7 @@ from utils.mj import (
     get_actuator_id,
     get_actuator_names,
     get_actuator_range,
+    get_base_body_name,
     get_body_id,
     get_body_ids,
     get_body_names,
@@ -26,12 +30,15 @@ from utils.mj import (
     get_body_parent_name,
     get_body_pose,
     get_cam_pose,
+    get_contact_states,
     get_equality_id,
     get_freejoint_pose,
+    get_geom_distance,
     get_geom_id,
     get_geom_ids,
     get_geom_names,
     get_geom_pose,
+    get_geoms_in_contact,
     get_joint_ddq,
     get_joint_dim,
     get_joint_dof_indxs,
@@ -39,6 +46,7 @@ from utils.mj import (
     get_joint_id,
     get_joint_ids,
     get_joint_names,
+    get_joint_pos,
     get_joint_q,
     get_joint_qpos_addr,
     get_joint_qpos_indxs,
@@ -52,6 +60,7 @@ from utils.mj import (
     get_mj_perturbation,
     get_mj_scene,
     get_mj_window,
+    get_mocap_pose,
     get_model_actuator_ids,
     get_model_actuator_names,
     get_model_body_ids,
@@ -73,6 +82,9 @@ from utils.mj import (
     get_number_of_joints,
     get_number_of_sites,
     get_sensor_data,
+    get_site_id,
+    get_site_pose,
+    is_mocap,
     joint_id2name,
     joint_name2id,
     sensor_name2id,
@@ -106,6 +118,8 @@ joint_id = joint_name2id(m, joint_name)
 
 body_name = "ur5e_base"
 body_id = body_name2id(m, body_name)
+
+mocap_name = "mocap"
 
 geom_name = "wrist3"
 geom_id = geom_name2id(m, geom_name)
@@ -236,7 +250,31 @@ print(f"{get_model_actuator_names(m,model_name)=}")
 print(f"{get_model_joint_qpos_indxs(d,m,model_name)=}")
 print(f"{get_actuator_forcerange(m,actuator_name)=}")
 
-print(set_mocap_pose(d, m, "mocap", sm.SE3.Tz(1)))
+print(f"{is_mocap(m,body_name)=}")
+print(f"{is_mocap(m,mocap_name)=}")
+
+print(f"{get_mocap_pose(d, m, mocap_name)=}")
+print(f"{set_mocap_pose(d, m, mocap_name, sm.SE3.Tz(1))=}")
+print(f"{get_mocap_pose(d, m, mocap_name)=}")
+
+print(f"{get_site_pose(d, m, site_name)=}")
+print(f"{get_site_id(d, site_name)=}")
+
+item = "ur_mounting_plate"
+
+# wait a bot for contact states
+for i in range(10):
+    mj.mj_step(m, d)
+
+print(f"{get_contact_states(d, m)=}")
+print(f"{apply_wrench(d,m, body_name, [1, 1, 1, 1, 1, 1])=}")
+print(f"{get_base_body_name(d, m, model_name)=}")
+print(f"{get_geoms_in_contact(d, m)=}")
+print(f"{get_joint_pos(d, m, joint_name)=}")
+
+print(f"{attach(d, m, equality_name,free_joint_name,sm.SE3.Tz(1))=}")
+print(f"{detach(d, m, equality_name)=}")
+print(f"{get_geom_distance(d, m, geom_name, item)=}")
 
 
 # bids = get_body_ids(m)

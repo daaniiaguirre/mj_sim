@@ -1,4 +1,5 @@
 import os
+import warnings
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from enum import Enum
@@ -2713,117 +2714,306 @@ def get_actuator_forcerange(model: mj.MjModel, actuator_name: str) -> np.ndarray
     return model.actuator(actuator_name).forcerange
 
 
+def is_mocap(model: mj.MjModel, body_name: Union[int, str]) -> bool:
+    """
+    Check if a given body in the MuJoCo model is a mocap (motion capture) body.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    body_name : Union[int, str]
+        The name or ID of the body to check. If a string is provided, it will be converted to the corresponding body ID.
+
+    Returns
+    -------
+    bool
+        True if the specified body is a mocap body, False otherwise.
+
+    Notes
+    -----
+    - Mocap bodies in MuJoCo are bodies whose `body_mocapid` is greater than or equal to 0.
+    """
+    body_name = (
+        body_name if isinstance(body_name, int) else body_name2id(model, body_name)
+    )
+
+    return model.body_mocapid[body_name] >= 0
+
+
 def set_mocap_pose(
     data: mj.MjData, model: mj.MjModel, mocap_name: Union[int, str], T: sm.SE3
 ) -> None:
     """
-    Set the pose of the mocap object in the MuJoCo simulation.
+    Set the pose of a mocap (motion capture) body in the MuJoCo simulation.
 
-    Parameters:
-    - data (mj.MjData): The MuJoCo data structure.
-    - T (sm.SE3): The pose (position and orientation) of the mocap object represented as an SE3 object.
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current simulation state.
+    model : mj.MjModel
+        The MuJoCo model object defining the simulation structure.
+    mocap_name : Union[int, str]
+        The name or ID of the mocap body whose pose is to be set. If a string is provided, it will be converted to the corresponding body ID.
+    T : sm.SE3
+        The desired pose (position and orientation) of the mocap body, represented as an SE3 object.
 
-    Returns:
-    - None
+    Returns
+    -------
+    None
+        This function does not return any value.
+
+    Notes
+    -----
+    - The function sets the `xpos` (position) and `xquat` (orientation) of the mocap body in the simulation.
+    - If the specified body is not a mocap body, a warning will be issued.
     """
-    mocap_mask = model.body_mocapid
-    # Create a boolean mask where a is non-negative (>= 0)
-    mask = mocap_mask >= 0
-    body_indices = np.where(mask)[0]
+    # convert name to id
+    mocap_name = (
+        mocap_name if isinstance(mocap_name, int) else body_name2id(model, mocap_name)
+    )
 
-    mocap_names = [body_id2name(model, bid) for bid in body_indices]
-    print(mocap_names, mocap_name)
-    a = np.where(mocap_name == mocap_names)
-
-    # TODO: fix this
-
-    print(a)
-
-    data.body(body_indices)[0] = T.t
-    data.body(body_indices)[0] = smb.r2q(T.R)
-    # data.mocap_pos[0] = T.t
-    # data.mocap_quat[0] = smb.r2q(T.R)
+    if is_mocap(model, mocap_name):
+        data.body(mocap_name).xpos = T.t
+        data.body(mocap_name).xquat = smb.r2q(T.R)
+    else:
+        warnings.warn(
+            f"The body with name '{mocap_name}' is not a mocap body.",
+            UserWarning,
+        )
 
 
-def get_mocap_pose(data: mj.MjData) -> sm.SE3:
+def get_mocap_pose(
+    data: mj.MjData, model: mj.MjModel, mocap_name: Union[int, str]
+) -> sm.SE3:
     """
-    Get the pose of the mocap object in the MuJoCo simulation.
+    Get the pose of a mocap (motion capture) object in the MuJoCo simulation.
 
-    Parameters:
-    - data (mj.MjData): The MuJoCo data structure.
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current simulation state.
+    model : mj.MjModel
+        The MuJoCo model object defining the simulation structure.
+    mocap_name : Union[int, str]
+        The name or ID of the mocap object whose pose is to be retrieved. If a string is provided, it will be converted to the corresponding body ID.
 
-    Returns:
-    - sm.SE3: The pose (position and orientation) of the mocap object represented as an SE3 object.
+    Returns
+    -------
+    sm.SE3
+        The pose (position and orientation) of the mocap object, represented as an SE3 object.
+
+    Raises
+    ------
+    ValueError
+        If the specified body is not a mocap object.
+
+    Notes
+    -----
+    - The function checks if the given body is a mocap object using the `is_mocap` function.
+    - If the body is a mocap object, the function retrieves its pose using `get_body_pose`.
     """
-    return make_tf(pos=data.mocap_pos[0], ori=data.mocap_quat[0])
+    if is_mocap(model, mocap_name):
+        return get_body_pose(data, model, mocap_name)
+    else:
+        raise ValueError(f"The body '{mocap_name}' is not a mocap object.")
 
 
-def get_site_pose(data: mj.MjData, site_name: str) -> sm.SE3:
+def get_site_pose(
+    data: mj.MjData, model: mj.MjModel, site_name: Union[int, str]
+) -> sm.SE3:
     """
     Get the pose of a site in the MuJoCo simulation.
 
-    Parameters:
-    - data (mj.MjData): The MuJoCo data structure.
-    - site_name (str): The name of the site whose pose is to be retrieved.
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current simulation state.
+    model : mj.MjModel
+        The MuJoCo model object defining the simulation structure.
+    site_name : Union[int, str]
+        The name or ID of the site whose pose is to be retrieved. If a string is provided, it will be converted to the corresponding site ID.
 
-    Returns:
-    - sm.SE3: The pose (position and orientation) of the specified site represented as an SE3 object.
+    Returns
+    -------
+    sm.SE3
+        The pose (position and orientation) of the specified site, represented as an SE3 object.
+
+    Raises
+    ------
+    ValueError
+        If the specified site does not exist in the model.
+
+    Notes
+    -----
+    - The function converts the site name to its corresponding ID if a string is provided.
+    - The pose includes both the position and orientation of the site in the form of an SE3 object.
     """
-    return make_tf(pos=data.site(site_name).xpos, ori=data.site(site_name).xmat)
+    try:
+        site_id = (
+            site_name if isinstance(site_name, int) else site_name2id(model, site_name)
+        )
+        return make_tf(pos=data.site(site_id).xpos, ori=data.site(site_id).xmat)
+    except Exception:
+        raise ValueError(f"The site '{site_name}' does not exist in the model.")
 
 
 def get_site_id(data: mj.MjData, site_name: str) -> int:
-    return data.site(site_name).id
-
-
-def get_contact_state(
-    data: mj.MjData, model: mj.MjModel, geom_name: str
-) -> Tuple[bool, List[ContactState]]:
     """
-    Retrieves the contact states for a specified geometry in the MuJoCo simulation.
+    Get the ID of a site in the MuJoCo simulation by its name.
+
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current simulation state.
+    site_name : str
+        The name of the site whose ID is to be retrieved.
+
+    Returns
+    -------
+    int
+        The ID of the specified site.
+
+    Raises
+    ------
+    ValueError
+        If the specified site does not exist in the model.
+    """
+    try:
+        return data.site(site_name).id
+    except Exception:
+        raise ValueError(f"The site '{site_name}' does not exist in the model.")
+
+
+def get_contact_states(
+    data: mj.MjData, model: mj.MjModel, geom_name1: str = None, geom_name2: str = None
+) -> List[ContactState]:
+    """
+    Retrieves the contact states for specified geometries in the MuJoCo simulation.
 
     Parameters
     ----------
     data : mj.MjData
         The MuJoCo data object containing the current state of the simulation.
     model : mj.MjModel
-        The MuJoCo model object containing the simulation model.
-    geom_name : str
-        The name of the geometry to check for contact.
+        The MuJoCo model object defining the simulation structure.
+    geom_name1 : str, optional
+        The name of the first geometry to check for contact. If provided, the function will filter the
+        contact states to include only those involving this geometry. Default is None.
+    geom_name2 : str, optional
+        The name of the second geometry to check for contact. If provided, the function will filter the
+        contact states to include only those involving this geometry. Default is None.
 
     Returns
     -------
-    Tuple[bool, List[ContactState]]
-        A tuple where the first element is a boolean indicating whether the specified geometry is in contact,
-        and the second element is a list of ContactState objects representing the states of the contacts if they exist.
+    List[ContactState]
+        A list of ContactState objects representing the states of the contacts. If specific geometry names
+        are provided, the list will be filtered to include only the contacts involving the specified geometries.
+
+    Notes
+    -----
+    - The function simulates forward dynamics to ensure that the contact states are up-to-date.
+    - If both `geom_name1` and `geom_name2` are provided, the function returns only the contacts involving both geometries.
+    - If only one geometry name is provided, the function returns all contacts involving that geometry.
+    - If no geometry names are provided, the function returns all contact states in the simulation.
+
+    Raises
+    ------
+    ValueError
+        If the provided geometry names do not exist in the model.
     """
-    contact_states = []
+
+    # Update the dynamics to ensure contacts are accurate
+    mj.mj_fwdActuation(model, data)
+    mj.mj_fwdAcceleration(model, data)
+    mj.mj_fwdConstraint(model, data)
+    mj.mj_sensorAcc(model, data)
+    mj.mj_checkAcc(model, data)
+
+    # Get all contact states
+    contact_states: List[ContactState] = []
     for i in range(data.ncon):
         contact = data.contact[i]
-        if is_geom_in_contact(data, contact, geom_name):
-            cs = ContactState.from_mjcontact(contact, data, model, i)
-            contact_states.append(cs)
-    return (len(contact_states) > 0, contact_states)
+        cs = ContactState.from_mjcontact(contact, data, model, i)
+        contact_states.append(cs)
+
+    # Filter contacts based on the provided geometry names
+    if geom_name1 is not None:
+        geom_id1 = geom_name2id(model, geom_name1)
+        contact_states = [
+            cs for cs in contact_states if cs.geom1 == geom_id1 or cs.geom2 == geom_id1
+        ]
+
+    if geom_name2 is not None:
+        geom_id2 = geom_name2id(model, geom_name2)
+        contact_states = [
+            cs
+            for cs in contact_states
+            if (cs.geom1 == geom_id2 or cs.geom2 == geom_id2)
+            and (geom_name1 is None or cs.geom1 == geom_id1 or cs.geom2 == geom_id1)
+        ]
+
+    return contact_states
 
 
 def apply_wrench(
-    data: mj.MjData, body_name: str, wrench: Union[np.ndarray, List, Tuple]
+    data: mj.MjData,
+    model: mj.MjModel,
+    body_name: str,
+    wrench: Union[np.ndarray, List, Tuple],
 ) -> None:
     """
-    Applies a wrench (force and torque) to a specific body in the Mujoco simulation.
+    Applies a wrench (force and torque) to a specific body in the MuJoCo simulation.
 
-    Parameters:
-            data (mj.MjData): The Mujoco data associated with the simulation.
-            body_name (str): The name of the body to which the wrench is applied.
-            wrench (Union[np.ndarray, List, Tuple]): The wrench to be applied, consisting of force and torque.
-                                                     It can be provided as a numpy array, list, or tuple.
+    The wrench is a 6-dimensional vector that includes both force (fx, fy, fz) and torque (tx, ty, tz).
+    This function allows you to apply the wrench to a body in the simulation using its name.
 
-    Returns:
-            None
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object associated with the current simulation state.
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
+    body_name : str
+        The name of the body to which the wrench will be applied.
+    wrench : Union[np.ndarray, List, Tuple]
+        The wrench to be applied, provided as a 6-dimensional vector in any of the following formats:
+        - numpy array
+        - list
+        - tuple
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If the wrench is not a 6-dimensional vector or if the body name does not exist in the model.
+    TypeError
+        If the wrench is not a type that can be converted to a numpy array.
     """
+
+    # Ensure the wrench is a numpy array
     if isinstance(wrench, (list, tuple)):
-        wrench = np.array(wrench)
-    target_id = get_body_id(data, body_name)
+        try:
+            wrench = np.array(wrench)
+        except Exception as e:
+            raise TypeError(f"Unable to convert wrench to numpy array: {e}")
+
+    # Validate the wrench dimensions
+    if wrench.shape != (6,):
+        raise ValueError(
+            "The wrench must be a 6-dimensional vector [fx, fy, fz, tx, ty, tz]."
+        )
+
+    # Get the body ID
+    try:
+        target_id = get_body_id(model, body_name)
+    except Exception:
+        raise ValueError(f"The body name '{body_name}' does not exist in the model.")
+
+    # Apply the wrench to the specified body
     data.xfrc_applied[target_id, :] = wrench
 
 
@@ -2836,9 +3026,9 @@ def get_base_body_name(
     This function searches through the body names in the MuJoCo model to find a body name
     that contains both "base" and the specified robot name. If such a body name is found,
     it is returned along with a boolean indicating success. If no such body name is found,
-    a warning is printed, and a tuple containing False and an empty string is returned.
+    an error is raised, and a tuple containing False and an empty string is returned.
 
-    Args:
+    Parameters
     ----------
     data : mj.MjData
         The MuJoCo data object.
@@ -2847,15 +3037,20 @@ def get_base_body_name(
     robot_name : str
         The name of the robot to search for.
 
-    Returns:
-    ----------
+    Returns
+    -------
     Tuple[bool, str]:
         A tuple where the first element is a boolean indicating whether a base body name
         containing both "base" and the specified robot name was found, and the second
         element is the base body name if found, otherwise an empty string.
 
-    Notes:
-    ----------
+    Raises
+    ------
+    ValueError
+        If no body name containing both "base" and the specified robot name is found.
+
+    Notes
+    -----
     Ensure that your model XML files include a body with a name containing both
     "base" and the specified robot name.
     """
@@ -2871,81 +3066,13 @@ def get_base_body_name(
     indx = np.where(exists_conditions)[0]
 
     if not does_exist:
-        yellow = "\033[93m"
-        reset = "\033[0m"
-        print(
-            yellow
-            + f'[WARN]: body with name containing robot name "{robot_name}" and "base" could not be found. Make sure to add this to your xml files.'
-            + reset
+        raise ValueError(
+            f'Body with name containing robot name "{robot_name}" and "base" could not be found. '
+            "Make sure to add this to your XML files."
         )
-        return (does_exist, "")
 
     # If you need to return the base body name
     return (does_exist, bns[indx[0]])
-
-
-def get_contact_state_between(
-    data: mj.MjData, model: mj.MjModel, geom_name_1: str, geom_name_2: str
-) -> Tuple[bool, List[ContactState]]:
-    """
-    Retrieve the contact states between two specified geometries in the MuJoCo model.
-
-    This function searches through all contacts in the MuJoCo simulation data to find
-    contacts between the specified geometries. If such contacts are found, the function
-    returns a list of `ContactState` objects representing the contact states. If no such
-    contacts are found, an empty list is returned.
-
-    Args:
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing simulation data.
-    model : mj.MjModel
-        The MuJoCo model object.
-    geom_name_1 : str
-        The name of the first geometry.
-    geom_name_2 : str
-        The name of the second geometry.
-
-    Returns:
-    ----------
-    Tuple[bool, List[ContactState]]:
-        A tuple where the first element is a boolean indicating whether any contact states
-        between the specified geometries were found, and the second element is a list of
-        `ContactState` objects representing the contact states if found, otherwise an empty list.
-
-    Notes:
-    ----------
-    Ensure that the specified geometry names exist in the MuJoCo model.
-    """
-    contact_states = []
-    for i in range(data.ncon):
-        contact = data.contact[i]
-        if contact.geom == [geom_name_1, geom_name_2]:
-            contact_states.append(ContactState.from_mjcontact(contact, data, model, i))
-    return contact_states
-
-
-def is_geom_in_contact(data: mj.MjData, contact_state, geom_name: str) -> bool:
-    """
-    Checks if a specified geometry is involved in a contact state.
-
-    Parameters
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing the current state of the simulation.
-    contact_state : mj.MjContact
-        The contact state object representing a contact in the simulation.
-    geom_name : str
-        The name of the geometry to check for contact.
-
-    Returns
-    -------
-    bool
-        True if the specified geometry is involved in the contact, False otherwise.
-    """
-    cs_ids = [contact_state.geom1, contact_state.geom2]
-    geom_id = data.geom(geom_name).id
-    return geom_id in cs_ids
 
 
 def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, str]]:
@@ -2956,32 +3083,35 @@ def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, 
     collects the names of geometries that are in contact. It returns a list of tuples,
     where each tuple contains the names of two geometries that are in contact.
 
-    Args:
+    Args
     ----------
     data : mj.MjData
-        The MuJoCo data object containing simulation data.
+        The MuJoCo data object containing the current state of the simulation.
     model : mj.MjModel
-        The MuJoCo model object.
+        The MuJoCo model object containing the simulation model.
 
-    Returns:
+    Returns
     ----------
     List[Tuple[str, str]]:
-        A list of tuples, where each tuple contains the names of two geometries in contact.
+        A list of tuples, where each tuple contains the names of two geometries that are in contact.
 
-    Notes:
+    Notes
     ----------
     Ensure that the MuJoCo model and data are correctly initialized before calling this function.
+    The function assumes that all contact pairs are relevant and does not filter them.
     """
     contact_states = []
+
     for i in range(data.ncon):
         contact = data.contact[i]
-        contact_states.append(
-            (geom_id2name(model, contact.geom[0]), geom_id2name(model, contact.geom[1]))
-        )
+        geom1_name = geom_id2name(model, contact.geom1)
+        geom2_name = geom_id2name(model, contact.geom2)
+        contact_states.append((geom1_name, geom2_name))
+
     return contact_states
 
 
-def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
+def get_joint_pos(data: mj.MjData, model: mj.MjModel, joint_name: str) -> np.ndarray:
     """
     Retrieve the position of a specified joint in the MuJoCo simulation.
 
@@ -2991,6 +3121,8 @@ def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
     ----------
     data : mj.MjData
         The MuJoCo data object containing simulation data.
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
     joint_name : str
         The name of the joint whose position is to be retrieved.
 
@@ -3002,8 +3134,13 @@ def get_joint_pos(data: mj.MjData, joint_name: str) -> np.ndarray:
     Notes:
     ----------
     Ensure that the specified joint name exists in the MuJoCo model.
+    Raises a ValueError if the joint name is not found.
     """
-    return data.joint(joint_name).xanchor
+    try:
+        joint_id = joint_name2id(model, joint_name)
+        return data.joint(joint_id).xanchor
+    except Exception as e:
+        raise ValueError(f"Joint '{joint_name}' not found in the model.") from e
 
 
 def attach(
@@ -3012,7 +3149,12 @@ def attach(
     equality_name: str,
     gripper_freejoint_name: str,
     T_w_ee: sm.SE3,
-):
+    eq_data: np.ndarray = np.array(
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    ),
+    eq_solimp: np.ndarray = np.array([[0.99, 0.99, 0.001, 0.5, 1]]),
+    eq_solref: np.ndarray = np.array([0.0001, 1]),
+) -> None:
     """
     Attaches a gripper to a robot's end-effector by setting up an equality constraint in the MuJoCo model.
 
@@ -3022,15 +3164,21 @@ def attach(
     Args:
     ----------
     data : mj.MjData
-        The MuJoCo data object.
+        The MuJoCo data object containing the current state of the simulation.
     model : mj.MjModel
-        The MuJoCo model object.
-    eq_name : str
+        The MuJoCo model object containing the simulation model.
+    equality_name : str
         The name of the equality constraint to attach.
     gripper_freejoint_name : str
         The name of the free joint associated with the gripper.
     T_w_ee : sm.SE3
-        The pose of the robot's end-effector in the world frame.
+        The pose of the robot's end-effector in the world frame, represented as an SE3 object.
+    eq_data : np.ndarray, optional
+        The data for the equality constraint (position, orientation, etc.). Default is an array with a specific configuration.
+    eq_solimp : np.ndarray, optional
+        The solimp parameters for the equality constraint. Default is an array with specific values.
+    eq_solref : np.ndarray, optional
+        The solref parameters for the equality constraint. Default is an array with specific values.
 
     Returns:
     ----------
@@ -3038,41 +3186,36 @@ def attach(
 
     Notes:
     ----------
-    The equality constraint specified by eq_name must exist in the model.
-    The gripper free joint should be properly defined in the model for the attachment to work correctly.
+    - The equality constraint specified by `equality_name` must exist in the model.
+    - The gripper free joint should be properly defined in the model for the attachment to work correctly.
+    - Ensure that the `T_w_ee` pose transformation is accurate and reflects the correct pose of the end-effector.
+    - If the `equality_name` does not exist in the model, this function will raise a `ValueError`.
     """
-    # iterate over all eqs and find the one you are looking for
-    # eq_i = -1
-    # for i in range(model.neq):
-    #     eq_name_i = eq_id2name(model, i)
-    #     if eq_name_i != eq_name:
-    #         continue
-    #     eq_i = i
-    # data.eq_active[eq_i] = 0
-
     eq_id = get_equality_id(model, equality_name)
 
-    # ensure equality is disabled
+    if eq_id is None:
+        raise ValueError(
+            f"Equality constraint with name '{equality_name}' not found in the model."
+        )
+
+    # Ensure equality is disabled
     data.eq_active[eq_id] = 0
 
-    # move gripper free joint to robot tcp
+    # Move gripper free joint to robot TCP
     set_freejoint_pose(data, model, gripper_freejoint_name, T_w_ee)
 
-    # set equality data (pos, ori, etc)
-    eq_data = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0])
+    # Set equality data (pos, ori, etc.)
     model.equality(equality_name).data = eq_data
 
-    # set solref and solimp for equality constraint
-    eq_solimp = np.array([[0.99, 0.99, 0.001, 0.5, 1]])
-    eq_solref = np.array([0.0001, 1])
+    # Set solref and solimp for equality constraint
     model.equality(equality_name).solimp = eq_solimp
     model.equality(equality_name).solref = eq_solref
 
-    # activate equality
+    # Activate equality
     data.eq_active[eq_id] = 1
 
 
-def detach(data, model, eq_name: str):
+def detach(data: mj.MjData, model: mj.MjModel, equality_name: str) -> None:
     """
     Detaches a gripper from a robot by disabling the specified equality constraint in the MuJoCo model.
 
@@ -3081,10 +3224,10 @@ def detach(data, model, eq_name: str):
     Args:
     ----------
     data : mj.MjData
-        The MuJoCo data object.
+        The MuJoCo data object containing the current state of the simulation.
     model : mj.MjModel
-        The MuJoCo model object.
-    eq_name : str
+        The MuJoCo model object containing the simulation model.
+    equality_name : str
         The name of the equality constraint to detach.
 
     Returns:
@@ -3093,16 +3236,22 @@ def detach(data, model, eq_name: str):
 
     Notes:
     ----------
-    The equality constraint specified by eq_name must exist in the model.
+    - The equality constraint specified by `equality_name` must exist in the model.
+    - If the `equality_name` does not exist, a `ValueError` will be raised.
     """
-    # iterate over all eqs and find the one you are looking for
     eq_i = -1
     for i in range(model.neq):
         eq_name_i = eq_id2name(model, i)
-        if eq_name_i != eq_name:
-            continue
-        eq_i = i
-    # disable equality
+        if eq_name_i == equality_name:
+            eq_i = i
+            break
+
+    if eq_i == -1:
+        raise ValueError(
+            f"Equality constraint with name '{equality_name}' not found in the model."
+        )
+
+    # Disable equality
     data.eq_active[eq_i] = 0
 
 
@@ -3114,20 +3263,56 @@ def get_geom_distance(
     distmax: float = 10.0,
 ) -> Tuple[float, np.ndarray]:
     """
-    Calculate the smallest signed distance between two geoms and the segment from one geom to another.
+    Calculate the smallest signed distance between two geometries (geoms) and the segment from one geom to the other.
 
-    Parameters:
-    - model (mj.MjModel): MuJoCo model object.
-    - data (mj.MjData): MuJoCo data object.
-    - geom_name1 (str): Name of the first geom.
-    - geom_name2 (str): Name of the second geom.
-    - distmax (float): Maximum distance for calculating the distance. Defaults to 10.0.
+    This function computes the distance between two specified geoms and provides the segment vector between them.
+    The distance is computed within a specified maximum distance, `distmax`. If the distance is greater than
+    `distmax`, the function will return `distmax`.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current state of the simulation.
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
+    geom1 : Union[int, str]
+        The ID or name of the first geometry.
+    geom2 : Union[int, str]
+        The ID or name of the second geometry.
+    distmax : float, optional
+        The maximum distance for the distance calculation. Defaults to 10.0.
 
     Returns:
-    - Tuple[float, np.ndarray]: Smallest signed distance between the two geoms and the segment from geom1 to geom2.
+    ----------
+    Tuple[float, np.ndarray]
+        A tuple where the first element is the smallest signed distance between the two geoms, and the second
+        element is the segment vector from `geom1` to `geom2`.
+
+    Raises:
+    ----------
+    ValueError
+        If `geom1` or `geom2` is not a valid geometry ID or name, or if `distmax` is not a positive number.
+
+    Notes:
+    ----------
+    - Ensure that both `geom1` and `geom2` are valid geometry IDs or names within the MuJoCo model.
+    - The distance calculation is sensitive to the model and simulation state. Ensure that the simulation is updated
+      if necessary before calling this function.
     """
+
+    if not isinstance(distmax, (int, float)) or distmax <= 0:
+        raise ValueError(
+            f"Invalid `distmax` value: {distmax}. It must be a positive number."
+        )
+
+    # Convert geom names to IDs if necessary
     geom1 = geom_name2id(model, geom1) if isinstance(geom1, str) else geom1
     geom2 = geom_name2id(model, geom2) if isinstance(geom2, str) else geom2
+
+    # Initialize the segment vector
     from_to = np.zeros(6)
+
+    # Calculate the distance and segment
     distance = mj.mj_geomDistance(model, data, geom1, geom2, distmax, from_to)
+
     return distance, from_to
