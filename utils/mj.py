@@ -142,6 +142,187 @@ class ContactState:
         )
 
 
+class RobotInfo:
+    def __init__(self, data: mj.MjData, model: mj.MjModel, name: str):
+        """
+        Initialize the RobotInfo class with information from the MuJoCo model.
+
+        Parameters
+        ----------
+        data : mj.MjData
+            The MuJoCo data object containing the current state of the simulation.
+        model : mj.MjModel
+            The MuJoCo model object containing the simulation model.
+        name : str
+            The name of the robot to retrieve information for.
+
+        Raises
+        ------
+        ValueError
+            If the base body for the model does not exist.
+        """
+        self._data = data
+        self._model = model
+        self.name = name
+
+        # Retrieve and store model information
+        self._body_ids = get_model_body_ids(model, name)
+        self._body_names = get_model_body_names(model, name)
+
+        does_base_exist, self._base_body_name = get_base_body_name(data, model, name)
+        if not does_base_exist:
+            raise ValueError(
+                f"The base body for the model '{name}' does not exist. "
+                f"Ensure that the base body name contains both 'base' and the model's name '{name}'."
+            )
+
+        self._actuator_ids = get_model_actuator_ids(model, name)
+        self._actuator_names = [
+            actuator_id2name(model, aid) for aid in self._actuator_ids
+        ]
+
+        self._geom_ids = get_model_geom_ids(model, name)
+        self._geom_names = get_model_geom_names(model, name)
+
+        self._joint_indxs = get_model_joint_qpos_indxs(data, model, name)
+        self._dof_indxs = get_model_joint_dof_indxs(model, name)
+        self._joint_ids = get_model_joint_ids(model, name)
+
+        self._joint_names = get_model_joint_names(model, name)
+
+    @property
+    def body_ids(self):
+        """
+        List of body IDs associated with the robot model.
+
+        Returns
+        -------
+        List[int]
+            A list of integer IDs representing the bodies in the robot model.
+        """
+        return self._body_ids
+
+    @property
+    def body_names(self):
+        """
+        List of body names associated with the robot model.
+
+        Returns
+        -------
+        List[str]
+            A list of names of the bodies in the robot model.
+        """
+        return self._body_names
+
+    @property
+    def base_body_name(self):
+        """
+        Name of the base body of the robot model.
+
+        Returns
+        -------
+        str
+            The name of the base body if it exists, otherwise an empty string.
+        """
+        return self._base_body_name
+
+    @property
+    def actuator_ids(self):
+        """
+        List of actuator IDs associated with the robot model.
+
+        Returns
+        -------
+        List[int]
+            A list of integer IDs representing the actuators in the robot model.
+        """
+        return self._actuator_ids
+
+    @property
+    def actuator_names(self):
+        """
+        List of actuator names associated with the robot model.
+
+        Returns
+        -------
+        List[str]
+            A list of names of the actuators in the robot model.
+        """
+        return self._actuator_names
+
+    @property
+    def geom_ids(self):
+        """
+        List of geometry IDs associated with the robot model.
+
+        Returns
+        -------
+        List[int]
+            A list of integer IDs representing the geometries in the robot model.
+        """
+        return self._geom_ids
+
+    @property
+    def geom_names(self):
+        """
+        List of geometry names associated with the robot model.
+
+        Returns
+        -------
+        List[str]
+            A list of names of the geometries in the robot model.
+        """
+        return self._geom_names
+
+    @property
+    def joint_indxs(self):
+        """
+        List of indices for joint positions in the robot model.
+
+        Returns
+        -------
+        List[int]
+            A list of integer indices corresponding to the joint positions in the robot model.
+        """
+        return self._joint_indxs
+
+    @property
+    def dof_indxs(self):
+        """
+        List of indices for degrees of freedom in the robot model.
+
+        Returns
+        -------
+        List[int]
+            A list of integer indices corresponding to the degrees of freedom in the robot model.
+        """
+        return self._dof_indxs
+
+    @property
+    def joint_ids(self):
+        """
+        List of joint IDs associated with the robot model.
+
+        Returns
+        -------
+        List[int]
+            A list of integer IDs representing the joints in the robot model.
+        """
+        return self._joint_ids
+
+    @property
+    def joint_names(self):
+        """
+        List of joint names associated with the robot model.
+
+        Returns
+        -------
+        List[str]
+            A list of names of the joints in the robot model.
+        """
+        return self._joint_names
+
+
 class JointType(Enum):
     """
     Enumeration of joint types used in MuJoCo simulations.
