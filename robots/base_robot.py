@@ -6,6 +6,7 @@ import numpy as np
 import spatialmath as sm
 
 from utils.mj import (
+    RobotInfo,
     get_actuator_ctrl,
     get_body_pose,
     get_joint_ddq,
@@ -26,6 +27,13 @@ class BaseRobot(ABC):
         Name of the robot.
         """
         raise NotImplementedError("property 'name' must be implemented in robot.")
+
+    @property
+    @abstractmethod
+    def info(self) -> RobotInfo:
+        raise NotImplementedError(
+            "property 'info' of type RobotInfo must be implemented in robot."
+        )
 
     @property
     def T_world_base(self) -> sm.SE3:
@@ -176,7 +184,7 @@ class BaseRobot(ABC):
         """
         # return [get_joint_q(self._data, self._model, jn) for jn in self._joint_ids]
         q = np.array(
-            [get_joint_q(self._data, self._model, jn) for jn in self._joint_ids]
+            [get_joint_q(self._data, self._model, jn) for jn in self.info._joint_ids]
         ).flatten()
         return q
 

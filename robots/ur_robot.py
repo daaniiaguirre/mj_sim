@@ -18,20 +18,10 @@ from ctrl.opspace.opspace import OpSpace
 # from ctrl.dmp_position import DMPPosition
 from robots.base_robot import BaseRobot
 from utils.mj import (
-    actuator_id2name,
+    RobotInfo,
     get_actuator_ctrl,
     get_actuator_range,
-    get_base_body_name,
     get_joint_range,
-    get_model_actuator_ids,
-    get_model_body_ids,
-    get_model_body_names,
-    get_model_geom_ids,
-    get_model_geom_names,
-    get_model_joint_dof_indxs,
-    get_model_joint_ids,
-    get_model_joint_names,
-    get_model_joint_qpos_indxs,
     get_sensor_data,
     get_site_id,
     set_actuator_ctrl,
@@ -56,33 +46,35 @@ class URRobot(BaseRobot):
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
         self._task_queue = deque()
 
-        self._body_ids = get_model_body_ids(self._model, self.name)
-        self._body_names = get_model_body_names(self._model, self.name)
-        does_base_exist, self._base_body_name = get_base_body_name(
-            self._data, self._model, self.name
-        )
+        self._info = RobotInfo(self._data, self._model, self.name)
 
-        if not does_base_exist:
-            raise ValueError(
-                f"The base body for the model '{self.name}' does not exist. "
-                f"Ensure that the base body name contains both 'base' and the model's name '{self.name}'."
-            )
+        # self._body_ids = get_model_body_ids(self._model, self.name)
+        # self._body_names = get_model_body_names(self._model, self.name)
+        # does_base_exist, self._base_body_name = get_base_body_name(
+        #     self._data, self._model, self.name
+        # )
 
-        self._actuator_ids = get_model_actuator_ids(self._model, self.name)
-        self._actuator_names = [
-            actuator_id2name(self._model, aid) for aid in self._actuator_ids
-        ]
+        # if not does_base_exist:
+        #     raise ValueError(
+        #         f"The base body for the model '{self.name}' does not exist. "
+        #         f"Ensure that the base body name contains both 'base' and the model's name '{self.name}'."
+        #     )
 
-        self._geom_ids = get_model_geom_ids(self._model, self.name)
-        self._geom_names = get_model_geom_names(self._model, self.name)
+        # self._actuator_ids = get_model_actuator_ids(self._model, self.name)
+        # self._actuator_names = [
+        #     actuator_id2name(self._model, aid) for aid in self._actuator_ids
+        # ]
 
-        self._joint_indxs = get_model_joint_qpos_indxs(
-            self._data, self._model, self.name
-        )
-        self._dof_indxs = get_model_joint_dof_indxs(self._model, self.name)
-        self._joint_ids = get_model_joint_ids(self._model, self.name)
+        # self._geom_ids = get_model_geom_ids(self._model, self.name)
+        # self._geom_names = get_model_geom_names(self._model, self.name)
 
-        self._joint_names = get_model_joint_names(self._model, self.name)
+        # self._joint_indxs = get_model_joint_qpos_indxs(
+        #     self._data, self._model, self.name
+        # )
+        # self._dof_indxs = get_model_joint_dof_indxs(self._model, self.name)
+        # self._joint_ids = get_model_joint_ids(self._model, self.name)
+
+        # self._joint_names = get_model_joint_names(self._model, self.name)
 
         self.tcp_id = get_site_id(self._data, "tcp")
         self.controller = DiffIk(args, self)
@@ -110,6 +102,10 @@ class URRobot(BaseRobot):
 
         x = self.controller.step()
         self.set_ctrl(x)
+
+    @property
+    def info(self) -> RobotInfo:
+        return self._info
 
     @property
     def args(self):
@@ -175,7 +171,7 @@ class URRobot(BaseRobot):
         ----------
                 Number of actuators.
         """
-        return len(self._actuator_names)
+        return len(self.info.actuator_names)
 
     @property
     def n_joints(self) -> int:
@@ -186,7 +182,7 @@ class URRobot(BaseRobot):
         ----------
                 Number of joints.
         """
-        return len(self._joint_names)
+        return len(self.info.joint_names)
 
     @property
     def actuator_values(self) -> List[float]:
@@ -197,7 +193,7 @@ class URRobot(BaseRobot):
         ----------
                 List of actuator values.
         """
-        return [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
+        return [get_actuator_ctrl(self._data, an) for an in self.info.actuator_names]
 
     @property
     def joint_names(self) -> List[str]:
@@ -208,7 +204,7 @@ class URRobot(BaseRobot):
         ----------
                 List of joint names.
         """
-        return self._joint_names
+        return self.info.joint_names
 
     @property
     def actuator_names(self) -> List[str]:
@@ -219,7 +215,7 @@ class URRobot(BaseRobot):
         ----------
                 List of actuator names.
         """
-        return self._actuator_names
+        return self.info.actuator_names
 
     @property
     def body_names(self) -> List[str]:
@@ -230,7 +226,7 @@ class URRobot(BaseRobot):
         ----------
                 List of body names.
         """
-        return self._body_names
+        return self.info.body_names
 
     @property
     def joint_limits(self) -> np.ndarray:
@@ -293,7 +289,7 @@ class URRobot(BaseRobot):
         q0 = self.q
         [
             set_joint_q(self._data, self._model, jn, q[i])
-            for i, jn in enumerate(self._joint_names)
+            for i, jn in enumerate(self.info.joint_names)
         ]
 
         # compute forward kinematics
@@ -308,7 +304,7 @@ class URRobot(BaseRobot):
         # return to pre- forward kinematics state
         [
             set_joint_q(self._data, self._model, jn, q0[i])
-            for i, jn in enumerate(self._joint_names)
+            for i, jn in enumerate(self.info.joint_names)
         ]
 
         return T_base_tcp

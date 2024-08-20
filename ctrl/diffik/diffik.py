@@ -23,7 +23,7 @@ class DiffIk(BaseController):
 
         # Whether to enable gravity compensation.
         if self._args.gravity_comp:
-            body_ids = robot._body_ids
+            body_ids = robot.info._body_ids
             self._model.body_gravcomp[body_ids] = 1.0
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.
