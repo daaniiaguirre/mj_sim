@@ -30,8 +30,8 @@ from utils.mj import (
     get_model_geom_names,
     get_model_joint_dof_indxs,
     get_model_joint_ids,
-    get_model_joint_indxs,
     get_model_joint_names,
+    get_model_joint_qpos_indxs,
     get_sensor_data,
     get_site_id,
     set_actuator_ctrl,
@@ -76,7 +76,9 @@ class URRobot(BaseRobot):
         self._geom_ids = get_model_geom_ids(self._model, self.name)
         self._geom_names = get_model_geom_names(self._model, self.name)
 
-        self._joint_indxs = get_model_joint_indxs(self._data, self._model, self.name)
+        self._joint_indxs = get_model_joint_qpos_indxs(
+            self._data, self._model, self.name
+        )
         self._dof_indxs = get_model_joint_dof_indxs(self._model, self.name)
         self._joint_ids = get_model_joint_ids(self._model, self.name)
 

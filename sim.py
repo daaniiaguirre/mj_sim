@@ -9,7 +9,7 @@ import spatialmath as sm
 
 from robots.ur_robot import URRobot
 from sensors import Camera
-from utils.mj import *
+from utils.mj import attach, get_mj_data, get_mj_model
 
 
 class MjSim:
@@ -34,25 +34,6 @@ class MjSim:
         # register control loop to trigger at each timestep
         mj.set_mjcb_control(self.controller_callback)
 
-        mj.mj_step(self._model, self._data)
-        print(f"{get_number_of_generalized_coordinates(self._model)=}")
-        print(f"{get_number_of_dof(self._model)=}")
-        print(f"{get_number_of_actuators(self._model)=}")
-        print(f"{get_number_of_activation_states(self._model)=}")
-        print(f"{get_number_of_bodies(self._model)=}")
-        print(f"{get_number_of_joints(self._model)=}")
-        print(f"{get_number_of_geoms(self._model)=}")
-        print(f"{get_number_of_sites(self._model)=}")
-        print(f"{get_number_of_cameras(self._model)=}")
-        print(f"{get_number_of_equalities(self._model)=}")
-        print(f"{get_number_of_equalities(self._model)=}")
-
-        # print(type(self._model.actuator("ur5e_shoulder_pan").ctrlrange))
-        # print(self._model.joint("elbow").range)
-        # print(get_body_pose(self._data, self._model, "ur5e_base"))
-        # print(get_geom_pose(self._data, self._model, "wrist3"))
-        # print(get_cam_pose(self._data, self._model, "cam"))
-        exit()
         attach(
             self._data,
             self._model,
@@ -77,9 +58,6 @@ class MjSim:
 
         elif key == glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
-            set_joint_q(self._data, self._model, "elbow", 1.67)
-            set_joint_dq(self._data, self._model, "elbow", 1.67)
-            set_joint_ddq(self._data, self._model, "elbow", 1.67)
 
         elif key == glfw.KEY_COMMA:
             print("Shoot! I just took a picture")
