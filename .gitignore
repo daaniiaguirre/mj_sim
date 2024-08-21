@@ -6,6 +6,7 @@ MUJOCO_LOG.TXT
 mjmodel.xml
 test.py
 *.ipynb
+testing.py
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
