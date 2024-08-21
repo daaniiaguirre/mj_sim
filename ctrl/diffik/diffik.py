@@ -4,11 +4,12 @@ import spatialmath as sm
 import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
+from robots import BaseRobot
 from utils.mj import get_joint_dim, get_site_id
 
 
 class DiffIk(BaseController):
-    def __init__(self, args, robot) -> None:
+    def __init__(self, args, robot: BaseRobot) -> None:
         self._args = args
         self._data = robot._data
         self._model = robot._model
@@ -57,6 +58,7 @@ class DiffIk(BaseController):
         ----------
             np.ndarray: Joint positions to be applied to the robot.
         """
+
         # get the .tcp pose in base frame
         T_base_tcp: sm.SE3 = self.robot.get_ee_pose()
 
@@ -89,9 +91,12 @@ class DiffIk(BaseController):
 
         qpos = np.zeros(shape=len(self._data.qpos))
 
-        indexes = self.robot._joint_indxs
+        indexes = self.robot.info._joint_indxs
 
-        qpos_dims = [get_joint_dim(self._data, jid) for jid in self.robot._joint_ids]
+        qpos_dims = [
+            get_joint_dim(self._data, self._model, jid)
+            for jid in self.robot.info._joint_ids
+        ]
 
         for i, indx in enumerate(indexes):
             s = slice(indx, indx + qpos_dims[i])
@@ -99,14 +104,14 @@ class DiffIk(BaseController):
 
         qvel = self._data.qvel
 
-        qvel[self.robot._dof_indxs] = dq
+        qvel[self.robot.info._dof_indxs] = dq
 
         mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
 
         q = qpos[indexes]
 
         # clip control q values to joint limits
-        q = np.clip(q, *self.robot.actuator_limits)
+        q = np.clip(q, *self.robot.info.actuator_limits)
 
         # Set the control signal.
         return q

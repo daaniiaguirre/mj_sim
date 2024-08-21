@@ -25,44 +25,37 @@ def train(
     file_name: str = "",
 ) -> None:
     """
-    Train a reinforcement learning agent.
+    Trains a reinforcement learning agent.
 
-    Parameters:
+    This function handles the training loop for a reinforcement learning agent,
+    interacting with a robot or environment, and optionally saving models and
+    performance metrics.
+
+    Parameters
+    ----------
     args : Any
         Command line arguments or configuration object containing various parameters.
-    robot : Any
+    robot : BaseRobot
         The robot or environment the agent interacts with.
     learning_algo : BaseLearning
         The learning algorithm to be used for training.
     lock : Lock
         A threading lock for managing concurrent access.
-    reward_function : Callable
-        Function to calculate the reward.
-    step_function : Callable
-        Function to perform a step in the environment.
-    done_function : Callable
-        Function to check if the episode is done.
-    reset_function : Callable
-        Function to reset the environment.
-    observation_function : Callable
-        Function to get the observation from the environment.
-    max_timesteps : int, optional
-        Maximum number of timesteps for training (default is 1e6).
-    start_timesteps : int, optional
-        Number of timesteps to collect random actions (default is 25e3).
-    expl_noise : float, optional
-        Exploration noise for the policy (default is 0.1).
-    batch_size : int, optional
-        Batch size for training (default is 100).
-    eval_freq : int, optional
-        Frequency of evaluations during training (default is 2e4).
     save_model : bool, optional
-        Whether to save the model during training (default is True).
+        Whether to save the model during training. Defaults to True.
     file_name : str, optional
-        Base name for saving model and evaluation results (default is "").
+        Base name for saving model and evaluation results. Defaults to "".
 
-    Returns:
+    Returns
+    -------
     None
+
+    Raises
+    ------
+    FileNotFoundError
+        If the directory for saving data does not exist and cannot be created.
+    Exception
+        For any unexpected errors during training.
     """
     today = datetime.now()
 
@@ -78,10 +71,8 @@ def train(
             + today.strftime("%Y%m%d%H%M%S")
             + f"{today.microsecond // 1000:03d}"
         )
-        # file_name = file_name + "_" + today.strftime("%Y%m%d%H%M")
     else:
         file_name = today.strftime("%Y%m%d%H%M%S") + f"{today.microsecond // 1000:03d}"
-        # file_name = today.strftime("%Y%m%d%H%M")
     if not os.path.exists(f"./data/{learning_algo.name}/" + file_name):
         os.makedirs(f"./data/{learning_algo.name}/" + file_name)
 
@@ -106,7 +97,6 @@ def train(
     ]
 
     o, _ = args.reset_function(args, robot, restart_state=restart_state, lock=lock)
-    # o, _ = reset_function(args, robot, restart_state=restart_state, lock=lock)
     d = False
     episode_reward = 0
     episode_timesteps = 0
@@ -149,7 +139,6 @@ def train(
             episode_num += 1
 
         # Evaluate episode
-        # if (episode_num + 1) % args.eval_freq == 0:
         if (t + 1) % args.eval_freq == 0:
             evaluations.append(
                 [
@@ -166,14 +155,22 @@ def train(
                 ]
             )
             if save_model:
-                if not os.path.exists(f"./data/td3/{file_name}/model"):
-                    os.makedirs(f"./data/td3/{file_name}/model/")
-                if not os.path.exists(f"./data/td3/{file_name}/replay_buffer"):
-                    os.makedirs(f"./data/td3/{file_name}/replay_buffer")
+                if not os.path.exists(f"./data/{learning_algo.name}/{file_name}/model"):
+                    os.makedirs(f"./data/{learning_algo.name}/{file_name}/model/")
+                if not os.path.exists(
+                    f"./data/{learning_algo.name}/{file_name}/replay_buffer"
+                ):
+                    os.makedirs(
+                        f"./data/{learning_algo.name}/{file_name}/replay_buffer"
+                    )
                 # print(evaluations)
 
-                np.save(f"./data/td3/{file_name}/performance", evaluations)
-                with open(f"./data/td3/{file_name}/performance.json", "w") as f:
+                np.save(
+                    f"./data/{learning_algo.name}/{file_name}/performance", evaluations
+                )
+                with open(
+                    f"./data/{learning_algo.name}/{file_name}/performance.json", "w"
+                ) as f:
                     json.dump(
                         {
                             "avg_reward": np.array(evaluations)[:, 0].tolist(),
@@ -188,11 +185,11 @@ def train(
                 # Clear the current figure
                 plt.clf()
                 plt.plot(np.array(evaluations)[:, 1], np.array(evaluations)[:, 0])
-                plt.savefig(f"./data/td3/{file_name}/performance.png")
+                plt.savefig(f"./data/{learning_algo.name}/{file_name}/performance.png")
 
-                learning_algo.save(f"./data/td3/{file_name}/model/")
+                learning_algo.save(f"./data/{learning_algo.name}/{file_name}/model/")
                 learning_algo.replay_buffer.save(
-                    f"./data/td3/{file_name}/replay_buffer/"
+                    f"./data/{learning_algo.name}/{file_name}/replay_buffer/"
                 )
 
     print("---------------------------------------------------------------------------")
@@ -211,29 +208,34 @@ def eval(
     tensorboard_writer: SummaryWriter,
 ):
     """
-    Evaluate a reinforcement learning agent.
+    Evaluates a reinforcement learning agent.
 
-    Parameters:
-    robot : Any
+    This function evaluates the performance of a trained reinforcement learning
+    agent by running it for a specified number of episodes and calculating the
+    average reward.
+
+    Parameters
+    ----------
+    args : Any
+        Command line arguments or configuration object.
+    robot : BaseRobot
         The robot or environment the agent interacts with.
     learning_algo : BaseLearning
         The learning algorithm used for evaluation.
-    restart_state : str
-        The state to reset the environment to before evaluation.
     lock : Lock
         A threading lock for managing concurrent access.
-    train_seed : int
-        Seed for random number generators to ensure reproducibility.
     tensorboard_writer : SummaryWriter
         TensorBoard writer for logging evaluation metrics.
-    eval_episodes : int, optional
-        Number of episodes to run for evaluation (default is 10).
-    eval_seed : int, optional
-        Seed for random number generators during evaluation (default is 100).
 
-    Returns:
+    Returns
+    -------
     float
         The average reward over the evaluation episodes.
+
+    Raises
+    ------
+    Exception
+        For any unexpected errors during evaluation.
     """
     print("[RL]: started eval...")
 
@@ -290,7 +292,34 @@ def eval_render(
     tensorboard_writer: SummaryWriter,
 ):
     """
-    Evaluate a reinforcement learning agent.
+    Evaluates a reinforcement learning agent with rendering.
+
+    This function evaluates a trained reinforcement learning agent while
+    rendering the environment using MuJoCo's viewer. It calculates the average
+    reward over a specified number of episodes and logs the metrics.
+
+    Parameters
+    ----------
+    args : Any
+        Command line arguments or configuration object.
+    robot : BaseRobot
+        The robot or environment the agent interacts with.
+    learning_algo : BaseLearning
+        The learning algorithm used for evaluation.
+    lock : Lock
+        A threading lock for managing concurrent access.
+    tensorboard_writer : SummaryWriter
+        TensorBoard writer for logging evaluation metrics.
+
+    Returns
+    -------
+    float
+        The average reward over the evaluation episodes.
+
+    Raises
+    ------
+    Exception
+        For any unexpected errors during evaluation with rendering.
     """
 
     render_done = False
@@ -354,15 +383,45 @@ def eval_render(
             break
 
 
-def save_args(args, path: str):
-    # Convert Namespace to dictionary and make a copy
-    args_dict = copy.deepcopy(vars(args))
+def save_args(args, path: str) -> None:
+    """
+    Saves command line arguments or configuration to a JSON file.
 
-    # Loop through the dictionary and convert callable values to their names
-    for key, value in args_dict.items():
-        if callable(value):
-            args_dict[key] = value.__name__
+    This function serializes the arguments or configuration object to a JSON
+    file, ensuring that callable objects are represented by their names.
 
-    # Save the arguments to a JSON file
-    with open(path, "w") as json_file:
-        json.dump(args_dict, json_file, indent=4)
+    Parameters
+    ----------
+    args : Any
+        Command line arguments or configuration object.
+    path : str
+        Path to save the JSON file.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    IOError
+        If the file cannot be written.
+    Exception
+        For any unexpected errors during saving.
+    """
+    try:
+        args_dict = copy.deepcopy(vars(args))
+
+        for key, value in args_dict.items():
+            if callable(value):
+                args_dict[key] = value.__name__
+
+        with open(path, "w") as json_file:
+            json.dump(args_dict, json_file, indent=4)
+
+    except IOError as io_error:
+        print(f"Error writing to file {path}: {io_error}")
+        raise
+
+    except Exception as e:
+        print(f"An error occurred while saving arguments: {e}")
+        raise

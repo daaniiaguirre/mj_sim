@@ -37,7 +37,7 @@ class BaseRobot(ABC):
 
     @property
     def T_world_base(self) -> sm.SE3:
-        return get_body_pose(self._data, self._model, self._base_body_name)
+        return get_body_pose(self._data, self._model, self.info._base_body_name)
 
     @property
     def ctrl(self) -> List[float]:
@@ -45,7 +45,7 @@ class BaseRobot(ABC):
         The control signal sent to the robot's actuator(s).
         """
         return np.array(
-            [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
+            [get_actuator_ctrl(self._data, an) for an in self.info._actuator_names]
         )
 
     @property
@@ -66,7 +66,7 @@ class BaseRobot(ABC):
             sys_J[3:],
             get_site_id(self._data, "tcp"),
         )
-        self._Jp = self.T_world_base.R @ sys_J[:3, self._dof_indxs]
+        self._Jp = self.T_world_base.R @ sys_J[:3, self.info._dof_indxs]
         return self._Jp
 
     @property
@@ -89,7 +89,7 @@ class BaseRobot(ABC):
             get_site_id(self._data, "tcp"),
         )
         self._Jo = self.T_world_base.R @ sys_J[3:]
-        return self._Jo[:, self._dof_indxs]
+        return self._Jo[:, self.info._dof_indxs]
 
     @property
     def J(self) -> np.ndarray:
@@ -107,7 +107,7 @@ class BaseRobot(ABC):
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        return self._data.qfrc_bias[self._dof_indxs]
+        return self._data.qfrc_bias[self.info._dof_indxs]
 
     @property
     def Mq(self) -> np.ndarray:
@@ -125,7 +125,7 @@ class BaseRobot(ABC):
         mj.mj_solveM(
             self._model, self._data, sys_Mq_inv, np.eye(get_number_of_dof(self._model))
         )
-        Mq_inv = sys_Mq_inv[np.ix_(self._dof_indxs, self._dof_indxs)]
+        Mq_inv = sys_Mq_inv[np.ix_(self.info._dof_indxs, self.info._dof_indxs)]
 
         if abs(np.linalg.det(Mq_inv)) >= 1e-2:
             self._Mq = np.linalg.inv(Mq_inv)
@@ -199,7 +199,7 @@ class BaseRobot(ABC):
         """
         # return [get_joint_dq(self._data, self._model, jn) for jn in self._joint_ids]
         dq = np.array(
-            [get_joint_dq(self._data, self._model, jn) for jn in self._joint_ids]
+            [get_joint_dq(self._data, self._model, jn) for jn in self.info._joint_ids]
         ).flatten()
         return dq
 
@@ -214,6 +214,6 @@ class BaseRobot(ABC):
         """
         # return [get_joint_ddq(self._data, self._model, jn) for jn in self._joint_ids]
         ddq = np.array(
-            [get_joint_ddq(self._data, self._model, jn) for jn in self._joint_ids]
+            [get_joint_ddq(self._data, self._model, jn) for jn in self.info._joint_ids]
         ).flatten()
         return ddq

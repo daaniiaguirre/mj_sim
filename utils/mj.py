@@ -190,6 +190,50 @@ class RobotInfo:
 
         self._joint_names = get_model_joint_names(model, name)
 
+    def print(self) -> None:
+        """
+        Print the robot's information in a formatted and indented list.
+
+        This method outputs the robot's detailed information, including base body name,
+        number of bodies, actuators, joints, geometries, joint limits, and actuator limits.
+        Each component's name and ID are listed with proper indentation to provide a clear,
+        organized view of the robot's structure and components.
+        """
+        print(f"Robot Name: {self.name}")
+        print(f"Base Body Name: {self.base_body_name}")
+        print(f"Number of Bodies: {len(self.body_names)}")
+        print(f"Number of Actuators: {self.n_actuators}")
+        print(f"Number of Joints: {self.n_joints}")
+        print(f"Number of Geometries: {len(self.geom_names)}\n")
+
+        print("Bodies:")
+        for i, body_name in enumerate(self.body_names):
+            print(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
+
+        print("\nActuators:")
+        for i, actuator_name in enumerate(self.actuator_names):
+            print(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
+
+        print("\nJoints:")
+        for i, joint_name in enumerate(self.joint_names):
+            print(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
+
+        print("\nJoint Limits (min, max):")
+        for i, (joint_name, limits) in enumerate(
+            zip(self.joint_names, self.joint_limits.T)
+        ):
+            print(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+
+        print("\nActuator Limits (min, max):")
+        for i, (actuator_name, limits) in enumerate(
+            zip(self.actuator_names, self.actuator_limits.T)
+        ):
+            print(f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+
+        print("\nGeometries:")
+        for i, geom_name in enumerate(self.geom_names):
+            print(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
+
     @property
     def body_ids(self):
         """
@@ -321,6 +365,52 @@ class RobotInfo:
             A list of names of the joints in the robot model.
         """
         return self._joint_names
+
+    @property
+    def n_actuators(self) -> int:
+        """
+        Get the number of actuators.
+
+        Returns
+        ----------
+                Number of actuators.
+        """
+        return len(self.actuator_names)
+
+    @property
+    def n_joints(self) -> int:
+        """
+        Get the number of joints.
+
+        Returns
+        ----------
+                Number of joints.
+        """
+        return len(self.joint_names)
+
+    @property
+    def joint_limits(self) -> np.ndarray:
+        """
+        Get the joint limits.
+
+        Returns
+        ----------
+                Joint limits as a numpy array.
+        """
+        return np.array([get_joint_range(self._model, jn) for jn in self.joint_names]).T
+
+    @property
+    def actuator_limits(self) -> np.ndarray:
+        """
+        Get the actuator limits.
+
+        Returns
+        ----------
+                Actuator limits as a numpy array.
+        """
+        return np.array(
+            [get_actuator_range(self._model, an) for an in self.actuator_names]
+        ).T
 
 
 class JointType(Enum):
@@ -576,7 +666,7 @@ def get_actuator_names(model: mj.MjModel) -> List[str]:
     return [model.actuator(i).name for i in range(get_number_of_actuators(model))]
 
 
-def get_actuator_ctrl(data: mj.MjData, actuator_name: str) -> float:
+def get_actuator_ctrl(data: mj.MjData, model: mj.MjModel, actuator_name: str) -> float:
     """
     Retrieves the control value for a specific actuator in the MuJoCo simulation.
 
@@ -595,11 +685,19 @@ def get_actuator_ctrl(data: mj.MjData, actuator_name: str) -> float:
     float
         The control value of the specified actuator.
     """
+    actuator_name = (
+        actuator_name
+        if isinstance(actuator_name, int)
+        else actuator_name2id(model, actuator_name)
+    )
     return data.actuator(actuator_name).ctrl[0]
 
 
 def set_actuator_ctrl(
-    data: mj.MjData, actuator_name: str, ctrl: Union[np.ndarray, float]
+    data: mj.MjData,
+    model: mj.MjModel,
+    actuator_name: str,
+    ctrl: Union[np.ndarray, float],
 ) -> None:
     """
     Sets the control value for a specific actuator in the MuJoCo simulation.
@@ -621,6 +719,11 @@ def set_actuator_ctrl(
     ----------
     None
     """
+    actuator_name = (
+        actuator_name
+        if isinstance(actuator_name, int)
+        else actuator_name2id(model, actuator_name)
+    )
     data.actuator(actuator_name).ctrl = ctrl
 
 

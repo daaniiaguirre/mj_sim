@@ -30,13 +30,27 @@ class MLP(nn.Module):
         """
         Multi-Layer Perceptron (MLP) neural network.
 
-        Args:
-            input_dim (int): Dimension of the input layer.
-            output_dim (int): Dimension of the output layer.
-            out_scale (float, optional): Scaling factor for the output. Defaults to 1.
-            hidden_size (int, optional): Number of neurons in the hidden layers. Defaults to 256.
-            hidden_activation_func (Callable[[torch.Tensor], torch.Tensor], optional): Activation function for hidden layers. Defaults to torch.relu.
-            output_activation_func (Callable[[torch.Tensor], torch.Tensor], optional): Activation function for output layer. Defaults to torch.tanh.
+        This class implements a multi-layer perceptron (MLP) with two hidden layers and
+        customizable activation functions. It scales the output by a specified factor.
+
+        Parameters
+        ----------
+        input_dim : int
+            Dimension of the input layer.
+        output_dim : int
+            Dimension of the output layer.
+        out_scale : float, optional
+            Scaling factor for the output. Defaults to 1.0.
+        hidden_size : int, optional
+            Number of neurons in each hidden layer. Defaults to 256.
+        hidden_activation_func : Callable[[torch.Tensor], torch.Tensor], optional
+            Activation function for the hidden layers. Defaults to `torch.relu`.
+        output_activation_func : Callable[[torch.Tensor], torch.Tensor], optional
+            Activation function for the output layer. Defaults to `torch.tanh`.
+
+        Returns
+        ----------
+        None
         """
         super(MLP, self).__init__()
         self.input_dim = input_dim
@@ -56,11 +70,17 @@ class MLP(nn.Module):
         """
         Forward pass of the MLP.
 
-        Args:
-            state (torch.FloatTensor): Input state tensor.
+        Computes the output of the MLP for a given input state.
 
-        Returns:
-            torch.FloatTensor: Output tensor after passing through the network.
+        Parameters
+        ----------
+        state : torch.FloatTensor
+            Input state tensor.
+
+        Returns
+        ----------
+        torch.FloatTensor
+            Output tensor after passing through the network.
         """
         if isinstance(state, list):
             state = torch.FloatTensor(state)
@@ -76,8 +96,10 @@ class MLP(nn.Module):
         """
         Get the input dimension of the MLP.
 
-        Returns:
-            int: Input dimension.
+        Returns
+        ----------
+        int
+            Input dimension.
         """
         return self.input_dim
 
@@ -85,8 +107,10 @@ class MLP(nn.Module):
         """
         Get the output dimension of the MLP.
 
-        Returns:
-            int: Output dimension.
+        Returns
+        ----------
+        int
+            Output dimension.
         """
         return self.output_dim
 
@@ -96,9 +120,19 @@ class ReplayMemory:
         """
         Replay memory buffer for storing transitions.
 
-        Args:
-            capacity (int): Maximum number of transitions to store in the buffer.
-            normalization (bool, optional): Whether to normalize the transitions. Defaults to False.
+        This class maintains a buffer of past transitions to be used for training.
+        Transitions are stored in a deque with a fixed maximum capacity.
+
+        Parameters
+        ----------
+        capacity : int
+            Maximum number of transitions to store in the buffer.
+        normalization : bool, optional
+            Whether to normalize the transitions. Defaults to False.
+
+        Returns
+        ----------
+        None
         """
         self.states = None
         self.actions = None
@@ -116,11 +150,17 @@ class ReplayMemory:
         """
         Check if two ReplayMemory objects are equal.
 
-        Args:
-            other (object): Another ReplayMemory object.
+        Compares the contents of two ReplayMemory objects to determine equality.
 
-        Returns:
-            bool: True if the objects are equal, False otherwise.
+        Parameters
+        ----------
+        other : object
+            Another ReplayMemory object to compare with.
+
+        Returns
+        ----------
+        bool
+            True if the objects are equal, False otherwise.
         """
         if not isinstance(other, ReplayMemory):
             return False
@@ -167,8 +207,16 @@ class ReplayMemory:
         """
         Save a transition in the memory.
 
-        Args:
-            *args (Tuple): Transition tuple (state, action, next_state, reward, done, episode).
+        Adds a new transition to the replay memory.
+
+        Parameters
+        ----------
+        *args : Tuple
+            Transition tuple (state, action, next_state, reward, done, episode).
+
+        Returns
+        ----------
+        None
         """
         self.memory.append(Transition(*args))
 
@@ -176,11 +224,17 @@ class ReplayMemory:
         """
         Sample a batch of transitions from the memory.
 
-        Args:
-            batch_size (int): Number of transitions to sample.
+        Randomly samples a specified number of transitions from the memory and returns them as a batch.
 
-        Returns:
-            Transition: Batch of sampled transitions.
+        Parameters
+        ----------
+        batch_size : int
+            Number of transitions to sample.
+
+        Returns
+        ----------
+        Transition
+            Batch of sampled transitions.
         """
         warnings.simplefilter("ignore", category=FutureWarning)
         transitions = random.sample(self.memory, batch_size)
@@ -197,10 +251,12 @@ class ReplayMemory:
 
     def __len__(self) -> int:
         """
-        Get the number of transitions stored in the memory.9
+        Get the number of transitions stored in the memory.
 
-        Returns:
-            int: Number of transitions.
+        Returns
+        ----------
+        int
+            Number of transitions.
         """
         return len(self.memory)
 
@@ -208,8 +264,16 @@ class ReplayMemory:
         """
         Save the replay memory to files.
 
-        Args:
-            filename (str, optional): Base filename for saving the memory. Defaults to "replay_buffer".
+        Exports the replay memory to numpy binary files with specified base filename.
+
+        Parameters
+        ----------
+        filename : str, optional
+            Base filename for saving the memory. Defaults to "replay_buffer".
+
+        Returns
+        ----------
+        None
         """
         replay_buffer = Transition(*zip(*self.memory))
         np.save(filename + "_states", np.array(replay_buffer.state))
@@ -223,9 +287,18 @@ class ReplayMemory:
         """
         Save the replay memory to text files.
 
-        Args:
-            filename (str, optional): Base filename for saving the memory. Defaults to "replay_buffer".
-            delimiter (str, optional): Delimiter for the text files. Defaults to " ".
+        Exports the replay memory to text files with specified base filename and delimiter.
+
+        Parameters
+        ----------
+        filename : str, optional
+            Base filename for saving the memory. Defaults to "replay_buffer".
+        delimiter : str, optional
+            Delimiter for the text files. Defaults to " ".
+
+        Returns
+        ----------
+        None
         """
         replay_buffer = Transition(*zip(*self.memory))
         np.savetxt(
@@ -253,8 +326,16 @@ class ReplayMemory:
         """
         Load the replay memory from files.
 
-        Args:
-            filename (str, optional): Base filename for loading the memory. Defaults to "replay_buffer".
+        Imports replay memory from numpy binary files with specified base filename.
+
+        Parameters
+        ----------
+        filename : str, optional
+            Base filename for loading the memory. Defaults to "replay_buffer".
+
+        Returns
+        ----------
+        None
         """
         states = np.load(filename + "_states.npy")
         actions = np.load(filename + "_actions.npy")
@@ -273,12 +354,18 @@ class ReplayMemory:
         """
         Create a ReplayMemory object from data stored in a CSV file.
 
-        Args:
-            file_path (str): The path to the CSV file containing the replay memory data.
+        Reads replay memory data from a CSV file and creates a ReplayMemory object with it.
 
-        Returns:
-            ReplayMemory or None: A ReplayMemory object containing the data from the CSV file,
-                                  or None if the file format is not supported.
+        Parameters
+        ----------
+        file_path : str
+            The path to the CSV file containing the replay memory data.
+
+        Returns
+        ----------
+        ReplayMemory or None
+            A ReplayMemory object containing the data from the CSV file,
+            or None if the file format is not supported.
         """
         print(f"[RB]: Reading data from file {file_path}...")
         if not file_path.lower().endswith(".csv"):
@@ -312,8 +399,10 @@ class ReplayMemory:
         """
         Create a ReplayMemory object with random transitions.
 
-        Returns:
-            ReplayMemory: A ReplayMemory object with random transitions.
+        Returns
+        ----------
+        ReplayMemory
+            A ReplayMemory object with random transitions.
         """
         pass
 
@@ -321,8 +410,16 @@ class ReplayMemory:
         """
         Add new expert transitions to the memory.
 
-        Args:
-            sarsa_tuples (List[Tuple]): List of SARSA tuples to add.
+        Inserts expert transitions into the memory and prints summary statistics.
+
+        Parameters
+        ----------
+        sarsa_tuples : List[Tuple]
+            List of SARSA tuples to add.
+
+        Returns
+        ----------
+        None
         """
         self.sort_performances()
         transitions = [Transition(*args) for args in sarsa_tuples]
@@ -335,6 +432,12 @@ class ReplayMemory:
     def sort_performances(self) -> None:
         """
         Sort episodes based on their accumulated rewards.
+
+        Accumulates and sorts episodes by total reward, then prints the sorted results.
+
+        Returns
+        ----------
+        None
         """
         current_episode = self.memory[0].episode
         current_rewards = 0
@@ -357,6 +460,25 @@ class ReplayMemory:
 def sample_action_space(
     a_dim: int, a_max: torch.Tensor, a_min: Optional[float] = None
 ) -> np.ndarray:
+    """
+    Sample an action from the action space.
+
+    Generates a random action within the bounds specified by `a_min` and `a_max`.
+
+    Parameters
+    ----------
+    a_dim : int
+        Dimension of the action space.
+    a_max : torch.Tensor
+        Maximum value for the action space, moved to CPU if necessary.
+    a_min : Optional[float], optional
+        Minimum value for the action space. Defaults to None.
+
+    Returns
+    ----------
+    np.ndarray
+        Sampled action.
+    """
     # move from cuda to cpu
     a_max = a_max.cpu() if a_max.is_cuda else a_max
 
@@ -371,10 +493,18 @@ def sample_action_space(
 
 def set_seed(new_seed: int) -> None:
     """
-    Sets the random seed for PyTorch and Numpy.
+    Set the random seed for PyTorch and Numpy.
 
-    Returns:
-        None
+    Configures the random seed for reproducibility in PyTorch and Numpy.
+
+    Parameters
+    ----------
+    new_seed : int
+        The seed value to set.
+
+    Returns
+    ----------
+    None
     """
     torch.manual_seed(new_seed)
     np.random.seed(new_seed)

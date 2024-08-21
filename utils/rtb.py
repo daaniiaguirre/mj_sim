@@ -13,14 +13,30 @@ def make_tf(
     ori: Union[np.ndarray, sm.SE3, sm.SO3] = [1, 0, 0, 0],
 ) -> sm.SE3:
     """
-    Create a SE3 transformation matrix.
+    Create an SE3 transformation matrix from the provided position and orientation.
 
-    Parameters:
-    - pos (np.ndarray): Translation vector [x, y, z].
-    - ori (Union[np.ndarray, SE3]): Orientation, can be a rotation matrix, quaternion, or SE3 object.
+    This function constructs a SE3 transformation matrix that combines a translation vector
+    and an orientation. The orientation can be specified in various formats including rotation
+    matrices, quaternions, or SE3 objects. The function handles conversion between these formats
+    and constructs the final SE3 transformation matrix.
 
-    Returns:
-    - SE3: Transformation matrix.
+    Parameters
+    ----------
+    pos : Union[np.ndarray, list], optional
+        The translation vector as a list or ndarray with shape (3,). Defaults to [0, 0, 0].
+    ori : Union[np.ndarray, sm.SE3, sm.SO3], optional
+        The orientation can be a rotation matrix (3x3), quaternion (4,), or SE3 object.
+        Defaults to [1, 0, 0, 0].
+
+    Returns
+    ----------
+    sm.SE3
+        The resulting SE3 transformation matrix combining the provided position and orientation.
+
+    Notes
+    -----
+    - The function handles various input formats for orientation and performs necessary conversions.
+    - The position and orientation must be compatible with SE3 transformation.
     """
 
     if isinstance(ori, list):
@@ -57,17 +73,32 @@ def make_tf(
 
 def is_R_valid(R: np.ndarray, tol: float = 1e-8) -> bool:
     """
-    Checks if the input matrix R is a valid 3x3 rotation matrix.
+    Check if the given matrix is a valid 3x3 rotation matrix.
 
-    Parameters:
-            R (np.ndarray): The input matrix to be checked.
-            tol (float, optional): Tolerance for numerical comparison. Defaults to 1e-8.
+    This function verifies that the provided matrix is a valid rotation matrix by checking
+    its orthogonality and ensuring that its determinant is close to 1. The function uses a
+    tolerance level to account for numerical inaccuracies.
 
-    Returns:
-            bool: True if R is a valid rotation matrix, False otherwise.
+    Parameters
+    ----------
+    R : np.ndarray
+        The matrix to be checked.
+    tol : float, optional
+        Tolerance for numerical comparison. Defaults to 1e-8.
 
-    Raises:
-            ValueError: If R is not a 3x3 matrix.
+    Returns
+    ----------
+    bool
+        True if the matrix is a valid rotation matrix, False otherwise.
+
+    Raises
+    ------
+    ValueError
+        If the input matrix is not 3x3.
+
+    Notes
+    -----
+    - The function performs orthogonality check and determinant check.
     """
     # Check if R is a 3x3 matrix
     if not isinstance(R, np.ndarray) or R.shape != (3, 3):
@@ -84,18 +115,26 @@ def is_R_valid(R: np.ndarray, tol: float = 1e-8) -> bool:
 
 def is_ori_valid(ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0]) -> bool:
     """
-    Checks if the input orientation representation (ori) is valid.
+    Check if the input orientation representation is valid.
 
-    Parameters:
-            ori (Union[np.ndarray, sm.SE3], optional): The orientation representation to be checked.
-                    It could be a rotation matrix (3x3), quaternion (4,), or Euler angles (3,).
-                    Defaults to [1,0,0,0].
+    This function verifies if the provided orientation is valid, which can be in the form of
+    a rotation matrix, quaternion, or Euler angles. It checks the validity of the rotation
+    matrix derived from these representations.
 
-    Returns:
-            bool: True if the orientation representation is valid, False otherwise.
+    Parameters
+    ----------
+    ori : Union[np.ndarray, sm.SE3], optional
+        The orientation representation to be checked. Could be a rotation matrix (3x3),
+        quaternion (4,), or Euler angles (3,). Defaults to [1, 0, 0, 0].
 
-    Raises:
-            ValueError: If the input is not a valid rotation matrix, quaternion, or Euler angles.
+    Returns
+    ----------
+    bool
+        True if the orientation representation is valid, False otherwise.
+
+    Notes
+    -----
+    - The function performs conversion to rotation matrix if necessary and validates it.
     """
     if isinstance(ori, np.ndarray):
         if ori.shape == (3, 3):  # Assuming ori is a rotation matrix
@@ -118,17 +157,31 @@ def is_ori_valid(ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0]) -> bool:
 
 def make_R_valid(R: np.ndarray, tol: float = 1e-6) -> np.ndarray:
     """
-    Makes the input matrix R a valid 3x3 rotation matrix.
+    Make the input matrix a valid 3x3 rotation matrix.
 
-    Parameters:
-            R (np.ndarray): The input matrix to be made valid.
-            tol (float, optional): Tolerance for numerical comparison. Defaults to 1e-6.
+    This function corrects the input matrix to ensure it is a valid rotation matrix. It
+    uses Gram-Schmidt orthogonalization and adjusts the determinant to be positive.
 
-    Returns:
-            np.ndarray: A valid 3x3 rotation matrix derived from the input matrix R.
+    Parameters
+    ----------
+    R : np.ndarray
+        The matrix to be corrected.
+    tol : float, optional
+        Tolerance for numerical comparison. Defaults to 1e-6.
 
-    Raises:
-            ValueError: If the input is not a 3x3 matrix or if it cannot be made a valid rotation matrix.
+    Returns
+    ----------
+    np.ndarray
+        A valid 3x3 rotation matrix derived from the input matrix.
+
+    Raises
+    ------
+    ValueError
+        If the input matrix cannot be made a valid rotation matrix.
+
+    Notes
+    -----
+    - The function performs orthogonalization and adjusts the determinant if necessary.
     """
     if not isinstance(R, np.ndarray):
         R = np.array(R)
@@ -164,14 +217,32 @@ def csvread(
     ],
 ) -> sm.SE3:
     """
-    Read a CSV file with columns ["x", "y", "z", "roll", "pitch", "yaw"]
-    and build SE3 homogeneous transformation matrices.
+    Read a CSV file and build SE3 homogeneous transformation matrices.
 
-    Parameters:
-    - path (str): The path to the CSV file.
+    This function reads a CSV file containing columns for translation and rotation (in roll,
+    pitch, yaw) and constructs a sequence of SE3 transformation matrices from the data.
 
-    Returns:
-    - sm.SE3: A sequence of SE3 transformation matrices.
+    Parameters
+    ----------
+    path : str
+        The path to the CSV file containing the transformation data.
+    headers : List[str], optional
+        The headers of the CSV file columns that correspond to the translation and rotation data.
+        Defaults to a predefined set of headers.
+
+    Returns
+    ----------
+    sm.SE3
+        A sequence of SE3 transformation matrices built from the CSV data.
+
+    Raises
+    ------
+    ValueError
+        If the CSV file does not contain the required columns.
+
+    Notes
+    -----
+    - The CSV file must include columns specified in the `headers` parameter.
     """
     # Read the CSV file
     df = pd.read_csv(path)
@@ -197,13 +268,26 @@ def trapezoidal_times(steps, accel_ratio=0.1, decel_ratio=0.1):
     """
     Generate trapezoidal profile timing steps.
 
-    Parameters:
-    - steps: int, number of steps.
-    - accel_ratio: float, ratio of acceleration phase duration to total duration.
-    - decel_ratio: float, ratio of deceleration phase duration to total duration.
+    This function creates a time array that represents a trapezoidal velocity profile, including
+    acceleration, constant velocity, and deceleration phases.
 
-    Returns:
-    - np.ndarray, array of times normalized to [0, 1].
+    Parameters
+    ----------
+    steps : int
+        The total number of steps for the trapezoidal profile.
+    accel_ratio : float, optional
+        The ratio of the acceleration phase duration to the total duration. Defaults to 0.1.
+    decel_ratio : float, optional
+        The ratio of the deceleration phase duration to the total duration. Defaults to 0.1.
+
+    Returns
+    ----------
+    np.ndarray
+        An array of times normalized to [0, 1] representing the trapezoidal profile.
+
+    Notes
+    -----
+    - The time array includes segments for acceleration, constant velocity, and deceleration.
     """
     accel_steps = int(accel_ratio * steps)
     decel_steps = int(decel_ratio * steps)
@@ -227,17 +311,34 @@ def interpolate(
     decel_ratio: float = 0.1,
 ) -> List[sm.SE3]:
     """
-    Interpolate between two SE3 homogeneous transformation matrices with a trapezoidal profile.
+    Interpolate between two SE3 homogeneous transformation matrices using a trapezoidal profile.
 
-    Parameters:
-    - T_start: SE3, starting transformation matrix.
-    - T_end: SE3, ending transformation matrix.
-    - n_steps: int, number of interpolation n_steps.
-    - accel_ratio: float, ratio of acceleration phase duration to total duration.
-    - decel_ratio: float, ratio of deceleration phase duration to total duration.
+    This function generates a list of SE3 transformation matrices by interpolating between
+    a start and end transformation matrix. The interpolation uses a trapezoidal profile for smooth
+    transitions.
 
-    Returns:
-    - List[SE3], list of interpolated SE3 transformation matrices.
+    Parameters
+    ----------
+    T_start : sm.SE3
+        The starting SE3 transformation matrix.
+    T_end : sm.SE3
+        The ending SE3 transformation matrix.
+    n_steps : int, optional
+        The number of interpolation steps. Defaults to 10.
+    accel_ratio : float, optional
+        The ratio of the acceleration phase duration to the total duration. Defaults to 0.1.
+    decel_ratio : float, optional
+        The ratio of the deceleration phase duration to the total duration. Defaults to 0.1.
+
+    Returns
+    ----------
+    List[sm.SE3]
+        A list of interpolated SE3 transformation matrices.
+
+    Notes
+    -----
+    - Interpolation includes both translation and rotation components.
+    - The function uses spherical linear interpolation (SLERP) for rotation.
     """
     # Extract translation components
     t_start = T_start.t
@@ -276,14 +377,27 @@ def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
     """
     Save a list of SE3 transformation matrices to a CSV file.
 
-    Parameters:
-    - Traj: List[SE3]
-        A list of SE3 objects representing the trajectory.
-    - save_path: str
+    This function converts a list of SE3 objects into 4x4 numpy arrays and saves them to a CSV file.
+
+    Parameters
+    ----------
+    Traj : List[sm.SE3]
+        A list of SE3 objects representing the trajectory to be saved.
+    save_path : str
         The file path where the trajectory will be saved as a CSV file.
 
-    Raises:
-    - TypeError: If Traj is not a list of SE3 objects or save_path is not a string.
+    Returns
+    ----------
+    None
+
+    Raises
+    ------
+    TypeError
+        If Traj is not a list of SE3 objects or save_path is not a string.
+
+    Notes
+    -----
+    - Ensure that Traj is a list of SE3 objects and save_path is a valid string path.
     """
     if not isinstance(Traj, list) or not all(isinstance(se3, sm.SE3) for se3 in Traj):
         raise TypeError("Traj must be a list of SE3 objects")
