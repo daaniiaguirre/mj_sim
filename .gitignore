@@ -6,12 +6,8 @@ MUJOCO_LOG.TXT
 mjmodel.xml
 test.py
 *.ipynb
-<<<<<<< HEAD
 testing.py
 
-=======
-#testing.py
->>>>>>> dev
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
