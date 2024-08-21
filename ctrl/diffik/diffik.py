@@ -4,11 +4,12 @@ import spatialmath as sm
 import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
-from utils.mj import get_site_id
+from robots import BaseRobot
+from utils.mj import get_joint_dim, get_site_id
 
 
 class DiffIk(BaseController):
-    def __init__(self, args, robot) -> None:
+    def __init__(self, args, robot: BaseRobot) -> None:
         self._args = args
         self._data = robot._data
         self._model = robot._model
@@ -23,7 +24,7 @@ class DiffIk(BaseController):
 
         # Whether to enable gravity compensation.
         if self._args.gravity_comp:
-            body_ids = robot._body_ids
+            body_ids = robot.info._body_ids
             self._model.body_gravcomp[body_ids] = 1.0
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.
@@ -41,7 +42,9 @@ class DiffIk(BaseController):
         self.tcp_id = get_site_id(self._data, "tcp")
         self.robot = robot
 
-        self.T_target = robot.fk(self.robot.q)
+        self.T_target = robot.get_ee_pose()
+
+        self.i = 0
 
     def step(self) -> None:
         """
@@ -55,8 +58,9 @@ class DiffIk(BaseController):
         ----------
             np.ndarray: Joint positions to be applied to the robot.
         """
+
         # get the .tcp pose in base frame
-        T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
+        T_base_tcp: sm.SE3 = self.robot.get_ee_pose()
 
         # compute position error: p0 - p1
         self.error_pos[:] = self.T_target.t - T_base_tcp.t
@@ -86,17 +90,28 @@ class DiffIk(BaseController):
         q = self.robot.q
 
         qpos = np.zeros(shape=len(self._data.qpos))
-        qpos[self.robot._joint_ids] = q
 
-        qvel = np.zeros(shape=len(self._data.qvel))
-        qvel[self.robot._joint_ids] = dq
+        indexes = self.robot.info._joint_indxs
+
+        qpos_dims = [
+            get_joint_dim(self._data, self._model, jid)
+            for jid in self.robot.info._joint_ids
+        ]
+
+        for i, indx in enumerate(indexes):
+            s = slice(indx, indx + qpos_dims[i])
+            qpos[s] = q[i]
+
+        qvel = self._data.qvel
+
+        qvel[self.robot.info._dof_indxs] = dq
 
         mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
 
-        q = qpos[self.robot._joint_ids]
+        q = qpos[indexes]
 
         # clip control q values to joint limits
-        q = np.clip(q, *self.robot.actuator_limits)
+        q = np.clip(q, *self.robot.info.actuator_limits)
 
         # Set the control signal.
         return q

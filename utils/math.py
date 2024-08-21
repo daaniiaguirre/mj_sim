@@ -16,12 +16,19 @@ def rotate_vector_2d(vector: Tuple[float, float], angle: float) -> np.ndarray:
     """
     Rotate a 2D vector by a given angle in radians.
 
-    Parameters:
-    - vector (Tuple[float, float]): The 2D vector to rotate.
-    - angle (float): The angle in radians to rotate the vector by.
+    This function applies a rotation matrix to a 2D vector to achieve the rotation.
 
-    Returns:
-    np.ndarray: The rotated 2D vector.
+    Parameters
+    ----------
+    vector : Tuple[float, float]
+        The 2D vector to rotate.
+    angle : float
+        The angle in radians to rotate the vector by.
+
+    Returns
+    -------
+    np.ndarray
+        The rotated 2D vector.
     """
     return np.array(
         [
@@ -35,16 +42,24 @@ def dotproduct(v1: Vector, v2: Vector) -> float:
     """
     Calculate the dot product of two vectors.
 
-    Parameters:
-    - v1 (Vector): The first vector.
-    - v2 (Vector): The second vector.
+    Parameters
+    ----------
+    v1 : Vector
+        The first vector.
+    v2 : Vector
+        The second vector.
 
-    Returns:
-    float: The dot product of v1 and v2.
+    Returns
+    -------
+    float
+        The dot product of v1 and v2.
 
-    Raises:
-    TypeError: If either v1 or v2 is not a list or tuple of floats.
-    ValueError: If the lengths of v1 and v2 are not equal.
+    Raises
+    ------
+    TypeError
+        If either v1 or v2 is not a list or tuple of floats.
+    ValueError
+        If the lengths of v1 and v2 are not equal.
     """
     if not (isinstance(v1, (list, tuple)) and isinstance(v2, (list, tuple))):
         raise TypeError("Both v1 and v2 must be lists or tuples of floats.")
@@ -62,14 +77,20 @@ def length(v: Vector) -> float:
     """
     Calculate the length (magnitude) of a vector.
 
-    Parameters:
-    - v (Vector): The vector.
+    Parameters
+    ----------
+    v : Vector
+        The vector.
 
-    Returns:
-    float: The length of the vector.
+    Returns
+    -------
+    float
+        The length of the vector.
 
-    Raises:
-    TypeError: If v is not a list or tuple of floats.
+    Raises
+    ------
+    TypeError
+        If v is not a list or tuple of floats.
     """
     if not isinstance(v, (list, tuple)):
         raise TypeError("v must be a list or tuple of floats.")
@@ -82,16 +103,24 @@ def angle(v1: Vector, v2: Vector) -> float:
     """
     Calculate the angle between two vectors in radians.
 
-    Parameters:
-    - v1 (Vector): The first vector.
-    - v2 (Vector): The second vector.
+    Parameters
+    ----------
+    v1 : Vector
+        The first vector.
+    v2 : Vector
+        The second vector.
 
-    Returns:
-    float: The angle between v1 and v2 in radians.
+    Returns
+    -------
+    float
+        The angle between v1 and v2 in radians.
 
-    Raises:
-    TypeError: If either v1 or v2 is not a list or tuple of floats.
-    ValueError: If the lengths of v1 and v2 are not equal.
+    Raises
+    ------
+    TypeError
+        If either v1 or v2 is not a list or tuple of floats.
+    ValueError
+        If the lengths of v1 and v2 are not equal.
     """
     if not (isinstance(v1, (list, tuple)) and isinstance(v2, (list, tuple))):
         raise TypeError("Both v1 and v2 must be lists or tuples of floats.")
@@ -109,11 +138,15 @@ def flip(v: Union[List[float], np.ndarray]) -> np.ndarray:
     """
     Flip a vector (list or numpy array) element-wise by multiplying it with -1.
 
-    Parameters:
-    - v (Union[List[float], np.ndarray]): The vector to flip.
+    Parameters
+    ----------
+    v : Union[List[float], np.ndarray]
+        The vector to flip.
 
-    Returns:
-    np.ndarray: The flipped vector.
+    Returns
+    -------
+    np.ndarray
+        The flipped vector.
     """
     if isinstance(v, list):
         v = np.array(v)
@@ -124,12 +157,17 @@ def gcd(a: float, b: float) -> float:
     """
     Compute the greatest common divisor (GCD) of two numbers using the Euclidean algorithm.
 
-    Parameters:
-    - a (float): The first number.
-    - b (float): The second number.
+    Parameters
+    ----------
+    a : float
+        The first number.
+    b : float
+        The second number.
 
-    Returns:
-    float: The GCD of a and b.
+    Returns
+    -------
+    float
+        The GCD of a and b.
     """
     if a < b:
         return gcd(b, a)
@@ -143,12 +181,17 @@ def lcm(a: Union[float, List[float]], b: float = None) -> float:
     """
     Compute the least common multiple (LCM) of two numbers or a list of numbers.
 
-    Parameters:
-    - a (Union[float, List[float]]): The first number or a list of numbers.
-    - b (float, optional): The second number (if a is a single number).
+    Parameters
+    ----------
+    a : Union[float, List[float]]
+        The first number or a list of numbers.
+    b : float, optional
+        The second number (if a is a single number).
 
-    Returns:
-    float: The LCM of the input numbers.
+    Returns
+    -------
+    float
+        The LCM of the input numbers.
     """
     if b is not None:
         return (a * b) / gcd(a, b)
@@ -163,8 +206,10 @@ def random_unit_quaternion() -> UnitQuaternion:
     """
     Generate a random unit quaternion.
 
-    Returns:
-    UnitQuaternion: A random unit quaternion.
+    Returns
+    -------
+    UnitQuaternion
+        A random unit quaternion.
     """
     z = 100000
     while z > 1.0:
@@ -185,11 +230,15 @@ def normalize_vector(v: np.ndarray) -> np.ndarray:
     """
     Normalize a vector.
 
-    Parameters:
-    - v (np.ndarray): The vector to normalize.
+    Parameters
+    ----------
+    v : np.ndarray
+        The vector to normalize.
 
-    Returns:
-    np.ndarray: The normalized vector.
+    Returns
+    -------
+    np.ndarray
+        The normalized vector.
     """
     return v / np.linalg.norm(v)
 
@@ -200,12 +249,17 @@ def calculate_rotation_between_vectors(
     """
     Calculate the rotation matrix that rotates one vector to another.
 
-    Parameters:
-    - v_from (np.ndarray): The initial vector.
-    - v_to (np.ndarray): The target vector.
+    Parameters
+    ----------
+    v_from : np.ndarray
+        The initial vector.
+    v_to : np.ndarray
+        The target vector.
 
-    Returns:
-    np.ndarray: The rotation matrix.
+    Returns
+    -------
+    np.ndarray
+        The rotation matrix.
     """
     v_from = normalize_vector(v_from)
     v_to = normalize_vector(v_to)
@@ -232,11 +286,15 @@ def arbitrary_orthogonal_vector(vec: np.ndarray) -> np.ndarray:
     """
     Find an arbitrary vector orthogonal to the given vector.
 
-    Parameters:
-    - vec (np.ndarray): The input vector.
+    Parameters
+    ----------
+    vec : np.ndarray
+        The input vector.
 
-    Returns:
-    np.ndarray: An orthogonal vector.
+    Returns
+    -------
+    np.ndarray
+        An orthogonal vector.
     """
     Ax, Ay, Az = np.abs(vec)
     if Ax < Ay:
@@ -257,11 +315,15 @@ def quat_to_axang(q: List[UnitQuaternion]) -> np.ndarray:
     """
     Convert a list of quaternions to an axis-angle representation.
 
-    Parameters:
-    - q (List[UnitQuaternion]): A list of unit quaternions.
+    Parameters
+    ----------
+    q : List[UnitQuaternion]
+        A list of unit quaternions.
 
-    Returns:
-    np.ndarray: An array of axis-angle representations.
+    Returns
+    -------
+    np.ndarray
+        An array of axis-angle representations.
     """
     for i in range(1, len(q)):
         if np.dot(q[i].vec, q[i - 1].vec) < 0:
@@ -273,14 +335,20 @@ def conj(q: Union[np.ndarray, list, sm.UnitQuaternion]) -> np.ndarray:
     """
     Compute the conjugate of an array of quaternions.
 
-    Parameters:
-    q: Input quaternion(s) which can be a list, numpy array, or sm.UnitQuaternion.
+    Parameters
+    ----------
+    q : Union[np.ndarray, list, sm.UnitQuaternion]
+        Input quaternion(s) which can be a list, numpy array, or sm.UnitQuaternion.
 
-    Returns:
-    np.ndarray: The conjugated array of quaternions.
+    Returns
+    -------
+    np.ndarray
+        The conjugated array of quaternions.
 
-    Raises:
-    ValueError: If the input cannot be converted to a valid quaternion array.
+    Raises
+    ------
+    ValueError
+        If the input cannot be converted to a valid quaternion array.
     """
     # Convert sm.UnitQuaternion to numpy array
     if isinstance(q, sm.UnitQuaternion):
@@ -309,11 +377,15 @@ def npq2np(npq: quaternion.quaternion) -> np.ndarray:
     """
     Convert a numpy quaternion to a numpy array.
 
-    Parameters:
-    npq (np.quaternion): A quaternion from the numpy.quaternion library.
+    Parameters
+    ----------
+    npq : np.quaternion
+        A quaternion from the numpy.quaternion library.
 
-    Returns:
-    np.ndarray: A numpy array with 4 elements representing the quaternion (w, x, y, z).
+    Returns
+    -------
+    np.ndarray
+        A numpy array with 4 elements representing the quaternion (w, x, y, z).
     """
     return np.array([npq.w, npq.x, npq.y, npq.z])
 
@@ -322,12 +394,17 @@ def euclidean_distance(T1: sm.SE3, T2: sm.SE3) -> float:
     """
     Calculate the Euclidean distance between the translation components of two SE3 poses.
 
-    Parameters:
-    - T1 (sm.SE3): The first SE3 pose.
-    - T2 (sm.SE3): The second SE3 pose.
+    Parameters
+    ----------
+    T1 : sm.SE3
+        The first SE3 pose.
+    T2 : sm.SE3
+        The second SE3 pose.
 
-    Returns:
-    float: The Euclidean distance between the translation components of T1 and T2.
+    Returns
+    -------
+    float
+        The Euclidean distance between the translation components of T1 and T2.
     """
     return np.linalg.norm(T1.t - T2.t)
 
@@ -336,12 +413,17 @@ def angular_distance(T1: sm.SE3, T2: sm.SE3) -> float:
     """
     Calculate the angular distance between the rotation components of two SE3 poses.
 
-    Parameters:
-    - T1 (sm.SE3): The first SE3 pose.
-    - T2 (sm.SE3): The second SE3 pose.
+    Parameters
+    ----------
+    T1 : sm.SE3
+        The first SE3 pose.
+    T2 : sm.SE3
+        The second SE3 pose.
 
-    Returns:
-    float: The angular distance between the rotation components of T1 and T2 in radians.
+    Returns
+    -------
+    float
+        The angular distance between the rotation components of T1 and T2 in radians.
     """
     q1 = UnitQuaternion(T1.R)
     q2 = UnitQuaternion(T2.R)
@@ -355,14 +437,21 @@ def pose_distance(
     Calculate the combined distance between two SE3 poses using a weighted sum of
     translational and angular distances.
 
-    Parameters:
-    - T1 (sm.SE3): The first SE3 pose.
-    - T2 (sm.SE3): The second SE3 pose.
-    - alpha (float): Weight for the translational distance. Default is 1.0.
-    - beta (float): Weight for the angular distance. Default is 1.0.
+    Parameters
+    ----------
+    T1 : sm.SE3
+        The first SE3 pose.
+    T2 : sm.SE3
+        The second SE3 pose.
+    alpha : float, optional
+        Weight for the translational distance. Default is 1.0.
+    beta : float, optional
+        Weight for the angular distance. Default is 1.0.
 
-    Returns:
-    float: The combined pose distance.
+    Returns
+    -------
+    float
+        The combined pose distance.
     """
     trans_dist = euclidean_distance(T1, T2)
     ang_dist = angular_distance(T1, T2)
@@ -373,12 +462,17 @@ def frobenius_norm(T1: sm.SE3, T2: sm.SE3) -> float:
     """
     Calculate the Frobenius norm of the difference between two SE3 transformation matrices.
 
-    Parameters:
-    - T1 (sm.SE3): The first SE3 pose.
-    - T2 (sm.SE3): The second SE3 pose.
+    Parameters
+    ----------
+    T1 : sm.SE3
+        The first SE3 pose.
+    T2 : sm.SE3
+        The second SE3 pose.
 
-    Returns:
-    float: The Frobenius norm of the difference between the transformation matrices of T1 and T2.
+    Returns
+    -------
+    float
+        The Frobenius norm of the difference between the transformation matrices of T1 and T2.
     """
     return np.linalg.norm(T1.A - T2.A, "fro")
 
@@ -387,12 +481,17 @@ def geodesic_distance(T1: sm.SE3, T2: sm.SE3) -> float:
     """
     Calculate the geodesic distance between two SE3 poses.
 
-    Parameters:
-    - T1 (sm.SE3): The first SE3 pose.
-    - T2 (sm.SE3): The second SE3 pose.
+    Parameters
+    ----------
+    T1 : sm.SE3
+        The first SE3 pose.
+    T2 : sm.SE3
+        The second SE3 pose.
 
-    Returns:
-    float: The geodesic distance between T1 and T2.
+    Returns
+    -------
+    float
+        The geodesic distance between T1 and T2.
     """
     T_diff = T1.inv() * T2
     log_map = sm.SE3.Log(T_diff)
@@ -403,13 +502,19 @@ def hausdorff_distance(T1: sm.SE3, T2: sm.SE3, points: np.ndarray) -> float:
     """
     Calculate the Hausdorff distance between two SE3 poses given a set of points.
 
-    Parameters:
-    - T1 (sm.SE3): The first SE3 pose.
-    - T2 (sm.SE3): The second SE3 pose.
-    - points (np.ndarray): A set of points to compare the transformed poses.
+    Parameters
+    ----------
+    T1 : sm.SE3
+        The first SE3 pose.
+    T2 : sm.SE3
+        The second SE3 pose.
+    points : np.ndarray
+        A set of points to compare the transformed poses.
 
-    Returns:
-    float: The Hausdorff distance between T1 and T2.
+    Returns
+    -------
+    float
+        The Hausdorff distance between T1 and T2.
     """
     transformed_points_T1 = np.dot(T1.A[:3, :3], points.T).T + T1.t
     transformed_points_T2 = np.dot(T2.A[:3, :3], points.T).T + T2.t

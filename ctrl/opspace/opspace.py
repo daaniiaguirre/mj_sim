@@ -70,6 +70,7 @@ class OpSpace(BaseController):
         Returns:
             np.ndarray: Control signal (torques) to be applied to the robot's joints.
         """
+
         # get the .tcp pose in base frame
         T_base_tcp: sm.SE3 = self.robot.fk(self.robot.q)
 
@@ -91,16 +92,16 @@ class OpSpace(BaseController):
         )
 
         # Add joint task in nullspace for overactuated manipulators.
-        if self.robot.n_joints > self.robot.n_actuators:
+        if self.robot.info.n_joints > self.robot.info.n_actuators:
             Jbar = np.linalg.inv(self.robot.Mq) @ self.robot.J.T @ self.robot.Mx
             ddq = self.Kp_null * (self.q0 - self.robot.q) - self.Kd_null * self.robot.dq
-            tau += (np.eye(self.robot.n_joints) - self.robot.J.T @ Jbar.T) @ ddq
-            # tau += (np.eye(self._model.nv) - self.robot.J.T @ Jbar.T) @ ddq
+            tau += (np.eye(self.robot.info.n_joints) - self.robot.J.T @ Jbar.T) @ ddq
 
         # Add gravity compensation.
         if self._args.gravity_comp:
             tau += self.robot.c
 
         # Set the control signal and step the simulation.
-        tau = np.clip(tau, *self.robot.actuator_limits)
+        tau = np.clip(tau, *self.robot.info.actuator_limits)
+
         return tau

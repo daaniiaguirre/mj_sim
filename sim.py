@@ -8,12 +8,28 @@ import mujoco.viewer
 import spatialmath as sm
 
 from robots.ur_robot import URRobot
-from sensors.camera import Camera
+from sensors import Camera
 from utils.mj import attach, get_mj_data, get_mj_model
 
 
 class MjSim:
     def __init__(self, args) -> None:
+        """
+        Initialize the MjSim class with the given arguments.
+
+        This constructor sets up the MuJoCo simulation environment, including loading the model,
+        creating the robot interface, and initializing the camera. It also registers the control
+        loop callback and attaches the robot's tool to the flange.
+
+        Parameters
+        ----------
+        args : argparse.Namespace
+            The arguments used to configure the simulation, typically passed from a command-line interface.
+
+        Returns
+        ----------
+        None
+        """
         self._args = args
         self._scene_path = self._args.scene_path
         self._model = get_mj_model(scene_path=self._scene_path)
@@ -44,13 +60,20 @@ class MjSim:
 
     def keyboard_callback(self, key) -> None:
         """
-        Method for the keyboard callback. This method should not be called explicitly.
+        Handle keyboard input during the simulation.
 
-        Parameters:
-        - key: Keyboard input.
+        This method is triggered by keyboard events during the MuJoCo simulation.
+        Depending on the key pressed, it can move the robot, print force/torque measurements,
+        or capture an image from the camera.
 
-        Returns:
-        - None.
+        Parameters
+        ----------
+        key : int
+            The key code representing the keyboard input.
+
+        Returns
+        ----------
+        None
         """
         if key == glfw.KEY_SPACE:
             print("Hello, MuJoCo engineer!")
@@ -65,25 +88,37 @@ class MjSim:
 
     def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         """
-        Method for the controller callback. This method should not be called explicitly,
-        but is invoked at each time step.
+        Control callback function for MuJoCo's control loop.
 
-        Parameters:
-        - model (mj.MjModel): MuJoCo model instance.
-        - data (mj.MjData): MuJoCo data instance.
+        This method is called at every simulation timestep to execute the robot's control logic.
+        If manual control is not enabled, the robot's control step is executed.
 
-        Returns:
-        - None.
+        Parameters
+        ----------
+        model : mj.MjModel
+            The MuJoCo model object representing the simulation model.
+        data : mj.MjData
+            The MuJoCo data object containing the current state of the simulation.
+
+        Returns
+        ----------
+        None
         """
+
         if not self._args.manual_ctrl:
             self.ur5e.step()
 
     def run(self) -> None:
         """
-        Method for running the MuJoCo viewer main loop.
+        Run the main simulation loop with the MuJoCo viewer.
 
-        Returns:
-        - None.
+        This method starts the MuJoCo viewer, manages keyboard events, synchronizes the viewer
+        with the simulation, and controls the timing of each simulation step. It also renders
+        the camera view if the camera is enabled.
+
+        Returns
+        ----------
+        None
         """
         # in order to enable camera rendering in main thread, queue the key events
         key_queue = queue.Queue()
@@ -93,7 +128,8 @@ class MjSim:
             data=self._data,
             key_callback=lambda key: key_queue.put(key),
         ) as viewer:
-            self.cam._renderer.render()
+            if hasattr(self, "cam"):
+                self.cam._renderer.render()
 
             # toggle site frame visualization.
             if self._args.show_site_frames:
@@ -105,7 +141,6 @@ class MjSim:
                 while not key_queue.empty():
                     self.keyboard_callback(key_queue.get())
 
-                # step the simulation.
                 mj.mj_step(self._model, self._data)
                 viewer.sync()
 

@@ -18,19 +18,10 @@ from ctrl.opspace.opspace import OpSpace
 # from ctrl.dmp_position import DMPPosition
 from robots.base_robot import BaseRobot
 from utils.mj import (
-    actuator_id2name,
+    RobotInfo,
     get_actuator_ctrl,
-    get_actuator_range,
-    get_base_body_name,
-    get_joint_range,
-    get_model_actuator_ids,
-    get_model_body_ids,
-    get_model_body_names,
-    get_model_geom_ids,
-    get_model_geom_names,
-    get_model_joint_ids,
-    get_model_joint_names,
     get_sensor_data,
+    get_site_id,
     set_actuator_ctrl,
     set_joint_q,
 )
@@ -51,42 +42,21 @@ class URRobot(BaseRobot):
         self.dt = self._model.opt.timestep
 
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
-        self.home_ctrl = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
+        self._task_queue = deque()
 
-        self._body_ids = get_model_body_ids(self._model, self.name)
-        self._body_names = get_model_body_names(self._model, self.name)
-        self._base_body_name = get_base_body_name(self._data, self._model, self.name)[1]
+        self._info = RobotInfo(self._data, self._model, self.name)
 
-        self._actuator_ids = get_model_actuator_ids(self._model, self.name)
-        self._actuator_names = [
-            actuator_id2name(self._model, aid) for aid in self._actuator_ids
-        ]
-
-        self._geom_ids = get_model_geom_ids(self._model, self.name)
-        self._geom_names = get_model_geom_names(self._model, self.name)
-
-        self._joint_ids = get_model_joint_ids(self._model, self.name)
-        self._joint_names = get_model_joint_names(self._model, self.name)
-        self.init()
-
-        self.tcp_id = data.site("tcp").id
+        self.tcp_id = get_site_id(self._data, "tcp")
         self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
-
-        self.R0 = self.fk(self.q).R
-
-        # Task queue
-        self._task_queue = deque()
+        self.init()
 
     def init(self):
         [
-            set_joint_q(self._data, jn, self.home_qpos[i])
-            for i, jn in enumerate(self.joint_names)
+            set_joint_q(self._data, self._model, jn, self.home_qpos[i])
+            for i, jn in enumerate(self.info.joint_names)
         ]
-        [
-            set_actuator_ctrl(self._data, an, self.home_ctrl[i])
-            for i, an in enumerate(self.actuator_names)
-        ]
+        self.controller.T_target = self.get_ee_pose()
 
     def step(self):
         """
@@ -102,6 +72,24 @@ class URRobot(BaseRobot):
 
         x = self.controller.step()
         self.set_ctrl(x)
+
+    @property
+    def info(self) -> RobotInfo:
+        """
+        Get detailed information about the robot.
+
+        This property returns an instance of the `RobotInfo` class, which provides
+        comprehensive details about the robot's structure and components. This includes
+        information on the robot's bodies, joints, actuators, and geometries, among other
+        attributes. The `RobotInfo` instance can be used to access various properties such
+        as the number of joints, actuator limits, joint limits, and more.
+
+        Returns
+        -------
+        RobotInfo
+            An object containing detailed information about the robot's configuration and components.
+        """
+        return self._info
 
     @property
     def args(self):
@@ -159,28 +147,6 @@ class URRobot(BaseRobot):
         return self._robot_type
 
     @property
-    def n_actuators(self) -> int:
-        """
-        Get the number of actuators.
-
-        Returns
-        ----------
-                Number of actuators.
-        """
-        return len(self._actuator_names)
-
-    @property
-    def n_joints(self) -> int:
-        """
-        Get the number of joints.
-
-        Returns
-        ----------
-                Number of joints.
-        """
-        return len(self._joint_names)
-
-    @property
     def actuator_values(self) -> List[float]:
         """
         Get the values of the actuators.
@@ -189,64 +155,7 @@ class URRobot(BaseRobot):
         ----------
                 List of actuator values.
         """
-        return [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
-
-    @property
-    def joint_names(self) -> List[str]:
-        """
-        Get the names of the joints.
-
-        Returns
-        ----------
-                List of joint names.
-        """
-        return self._joint_names
-
-    @property
-    def actuator_names(self) -> List[str]:
-        """
-        Get the names of the actuators.
-
-        Returns
-        ----------
-                List of actuator names.
-        """
-        return self._actuator_names
-
-    @property
-    def body_names(self) -> List[str]:
-        """
-        Get the names of the bodies.
-
-        Returns
-        ----------
-                List of body names.
-        """
-        return self._body_names
-
-    @property
-    def joint_limits(self) -> np.ndarray:
-        """
-        Get the joint limits.
-
-        Returns
-        ----------
-                Joint limits as a numpy array.
-        """
-        return np.array([get_joint_range(self.model, jn) for jn in self.joint_names]).T
-
-    @property
-    def actuator_limits(self) -> np.ndarray:
-        """
-        Get the actuator limits.
-
-        Returns
-        ----------
-                Actuator limits as a numpy array.
-        """
-        return np.array(
-            [get_actuator_range(self.model, an) for an in self.actuator_names]
-        ).T
+        return [get_actuator_ctrl(self._data, an) for an in self.info.actuator_names]
 
     @property
     def w(self) -> np.ndarray:
@@ -257,7 +166,9 @@ class URRobot(BaseRobot):
         ----------
                 np.ndarray: The sensor data as a NumPy array.
         """
-        return get_sensor_data(self._data)
+        return np.append(
+            get_sensor_data(self._data, "force"), get_sensor_data(self._data, "torque")
+        )
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
         """
@@ -274,15 +185,17 @@ class URRobot(BaseRobot):
         Raises:
                 ValueError: If the length of `q` does not match the number of actuators.
         """
-        if len(q) != self.n_actuators:
+        if len(q) != self.info.n_actuators:
             raise ValueError(
-                f"Length of q should be {self.n_actuators}, q had length {len(q)}"
+                f"Length of q should be {self.info.n_actuators}, q had length {len(q)}"
             )
 
         # save the original state before performing forward kinematics
         q0 = self.q
-
-        self._data.qpos[self._joint_ids] = q
+        [
+            set_joint_q(self._data, self._model, jn, q[i])
+            for i, jn in enumerate(self.info.joint_names)
+        ]
 
         # compute forward kinematics
         mj.mj_kinematics(self._model, self._data)
@@ -294,7 +207,10 @@ class URRobot(BaseRobot):
         T_base_tcp = self.T_world_base.inv() @ T_world_tcp
 
         # return to pre- forward kinematics state
-        self._data.qpos[self._joint_ids] = q0
+        [
+            set_joint_q(self._data, self._model, jn, q0[i])
+            for i, jn in enumerate(self.info.joint_names)
+        ]
 
         return T_base_tcp
 
@@ -404,10 +320,11 @@ class URRobot(BaseRobot):
 
             # q1 = self.q
 
-            [set_joint_q(self._data, self.joint_names[i], x[i]) for i in range(len(x))]
+            [
+                set_joint_q(self._data, self.info.joint_names[i], x[i])
+                for i in range(len(x))
+            ]
             mujoco.mj_kinematics(self._model, self._data)
-
-            # print(np.linalg.norm(self.q - q1))
 
             # Position residual.
             # res_pos = T.t - self.get_ee_pose().t
@@ -445,7 +362,7 @@ class URRobot(BaseRobot):
 
         pos = T.t
         quat = smb.r2q(T.R)
-        bounds = self.joint_limits
+        bounds = self.info.joint_limits
         q0_init = self.q
         q0 = self.q
         converged = False
@@ -471,7 +388,7 @@ class URRobot(BaseRobot):
                 )
 
                 [
-                    set_joint_q(self._data, self.joint_names[i], qi)
+                    set_joint_q(self._data, self.info.joint_names[i], qi)
                     for i, qi in enumerate(q)
                 ]
 
@@ -495,7 +412,7 @@ class URRobot(BaseRobot):
 
         # reset to current q
         [
-            set_joint_q(self._data, self.joint_names[i], q0_init[i])
+            set_joint_q(self._data, self.info.joint_names[i], q0_init[i])
             for i in range(len(q0_init))
         ]
 
@@ -648,7 +565,10 @@ class URRobot(BaseRobot):
         ----------
                 x (Union[list, np.ndarray]): control signal
         """
-        self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]
+        [
+            set_actuator_ctrl(self._data, self._model, an, x[i])
+            for i, an in enumerate(self.info._actuator_names)
+        ]
 
     def move_traj(self, T: Union[sm.SE3, List]) -> None:
         """
