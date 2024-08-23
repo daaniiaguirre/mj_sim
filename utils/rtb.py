@@ -303,19 +303,20 @@ def trapezoidal_times(steps, accel_ratio=0.1, decel_ratio=0.1):
     return times
 
 
-def interpolate(
+def ctraj(
     T_start: sm.SE3,
     T_end: sm.SE3,
-    n_steps: int = 10,
+    t: Union[int, List[float]],
     accel_ratio: float = 0.1,
     decel_ratio: float = 0.1,
 ) -> List[sm.SE3]:
     """
-    Interpolate between two SE3 homogeneous transformation matrices using a trapezoidal profile.
+    Interpolate between two SE3 homogeneous transformation matrices.
 
     This function generates a list of SE3 transformation matrices by interpolating between
-    a start and end transformation matrix. The interpolation uses a trapezoidal profile for smooth
-    transitions.
+    a start and end transformation matrix over a specified set of time steps or a defined number of steps.
+    If a list of time steps is provided, the function uses those directly; otherwise, it generates
+    a trapezoidal profile based on the number of steps.
 
     Parameters
     ----------
@@ -323,12 +324,12 @@ def interpolate(
         The starting SE3 transformation matrix.
     T_end : sm.SE3
         The ending SE3 transformation matrix.
-    n_steps : int, optional
-        The number of interpolation steps. Defaults to 10.
+    t : Union[int, List[float]]
+        Either an integer specifying the number of steps, or a list of time steps for interpolation.
     accel_ratio : float, optional
-        The ratio of the acceleration phase duration to the total duration. Defaults to 0.1.
+        The ratio of the acceleration phase duration to the total duration when using trapezoidal profile. Defaults to 0.1.
     decel_ratio : float, optional
-        The ratio of the deceleration phase duration to the total duration. Defaults to 0.1.
+        The ratio of the deceleration phase duration to the total duration when using trapezoidal profile. Defaults to 0.1.
 
     Returns
     ----------
@@ -339,6 +340,7 @@ def interpolate(
     -----
     - Interpolation includes both translation and rotation components.
     - The function uses spherical linear interpolation (SLERP) for rotation.
+    - If `t` is an integer, a trapezoidal profile is used to generate the time steps.
     """
     # Extract translation components
     t_start = T_start.t
@@ -348,16 +350,24 @@ def interpolate(
     R_start = T_start.R
     R_end = T_end.R
 
+    # Determine time steps
+    if isinstance(t, int):
+        # Generate trapezoidal time steps if `t` is an integer
+        t_array = trapezoidal_times(t, accel_ratio, decel_ratio)
+    else:
+        # Use the provided list of time steps
+        t_array = np.array(t)
+
     # Initialize list of interpolated transformations
     interpolated_trajectories = []
 
-    # Generate trapezoidal times
-    times = trapezoidal_times(n_steps, accel_ratio, decel_ratio)
+    # Normalize time steps for interpolation
+    normalized_t = (t_array - t_array[0]) / (t_array[-1] - t_array[0])
 
     # Create SLERP object
     slerp = Slerp([0, 1], R.from_matrix([R_start, R_end]))
 
-    for alpha in times:
+    for alpha in normalized_t:
         # Interpolate translations
         t_interp = (1 - alpha) * t_start + alpha * t_end
 
@@ -371,7 +381,6 @@ def interpolate(
         interpolated_trajectories.append(T_interp)
 
     return interpolated_trajectories
-
 
 def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
     """
@@ -409,3 +418,80 @@ def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
 
     # Save to a CSV file
     np.savetxt(save_path, np.vstack(matrices), delimiter=",")
+
+def cubic_interpolation(t: float, t0: float, tf: float, q0: np.ndarray, qf: np.ndarray) -> np.ndarray:
+    """
+    Compute cubic interpolation between two joint configurations.
+
+    This function generates an interpolated joint configuration at a given time `t`
+    using cubic interpolation. It ensures a smooth transition between the initial and
+    final configurations over the specified time interval.
+
+    Parameters
+    ----------
+    t : float
+        The current time at which to compute the joint configuration.
+    t0 : float
+        The start time of the trajectory.
+    tf : float
+        The end time of the trajectory.
+    q0 : np.ndarray
+        The initial joint configuration as a 1D array.
+    qf : np.ndarray
+        The final joint configuration as a 1D array.
+
+    Returns
+    ----------
+    np.ndarray
+        The interpolated joint configuration at time `t`.
+
+    Notes
+    -----
+    - The function uses Hermite cubic polynomials for smooth interpolation.
+    - The input joint configurations `q0` and `qf` must have the same dimensions.
+    """
+    tau = (t - t0) / (tf - t0)
+    tau2 = tau * tau
+    tau3 = tau2 * tau
+
+    h00 = 2 * tau3 - 3 * tau2 + 1
+    h10 = tau3 - 2 * tau2 + tau
+    h01 = -2 * tau3 + 3 * tau2
+    h11 = tau3 - tau2
+
+    q = h00 * q0 + h01 * qf
+    return q
+
+def jtraj(q0: np.ndarray, qf: np.ndarray, t_array: np.ndarray) -> np.ndarray:
+    """
+    Generate a joint space trajectory using cubic interpolation.
+
+    This function creates a smooth trajectory between two joint configurations over a specified
+    time array. It generates a sequence of joint configurations by applying cubic interpolation
+    for each time step in the array.
+
+    Parameters
+    ----------
+    q0 : np.ndarray
+        The initial joint configuration as a 1D array.
+    qf : np.ndarray
+        The final joint configuration as a 1D array.
+    t_array : np.ndarray
+        An array of time steps over which the trajectory is computed.
+
+    Returns
+    ----------
+    np.ndarray
+        A 2D array where each row represents a joint configuration at a corresponding time step.
+
+    Notes
+    -----
+    - The initial and final joint configurations `q0` and `qf` must have the same dimensions.
+    - The function assumes uniform time steps within `t_array`.
+    """
+    traj = np.zeros((len(t_array), len(q0)))
+
+    for i, t in enumerate(t_array):
+        traj[i, :] = cubic_interpolation(t, t_array[0], t_array[-1], q0, qf)
+
+    return traj

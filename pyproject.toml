@@ -1,0 +1,28 @@
+[tool.poetry]
+name = "mj_sim"
+version = "1.1.0"
+description = "A repository to demonstrate, implement, test and learn control in MuJoCo."
+authors = ["Victor Melbye Staven <victorstaven@protonmail.com>"]
+license = "MIT"
+
+[tool.poetry.dependencies]
+python = ">=3.9,<4.0"
+mujoco = "^3.2.0"
+numpy = ">=1.26.0,<1.27.0"  # Restrict to compatible version
+numpy_quaternion = "==2023.0.3"
+open3d = "==0.18.0"
+opencv-python = ">=4.9.0.80,<4.10.0.84"  # Use compatible version
+spatialmath-python = "==1.1.9"
+glfw = "==2.7.0"
+
+
+[tool.poetry.group.learning]
+optional = true
+
+[tool.poetry.group.learning.dependencies]
+tensorboard = "*"
+torch = "*"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

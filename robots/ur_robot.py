@@ -7,7 +7,6 @@ from typing import List, Optional, Tuple, Union
 import mujoco as mj
 import mujoco.viewer
 import numpy as np
-import roboticstoolbox as rtb
 import spatialmath as sm
 import spatialmath.base as smb
 from mujoco import minimize
@@ -25,7 +24,7 @@ from utils.mj import (
     set_actuator_ctrl,
     set_joint_q,
 )
-from utils.rtb import make_tf
+from utils.rtb import make_tf, ctraj, jtraj
 
 
 class URRobot(BaseRobot):
@@ -368,7 +367,7 @@ class URRobot(BaseRobot):
         converged = False
         q_error = np.finfo(np.float64).max
 
-        _T = rtb.ctraj(self.get_ee_pose(), T, iter_interpolation)
+        _T = interpolate(self.get_ee_pose(), T, iter_interpolation)
 
         t0 = t.perf_counter()
 
@@ -491,7 +490,7 @@ class URRobot(BaseRobot):
         trajectory_samples = int(duration * int(1 / self.dt))
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
 
-        c_traj = rtb.ctraj(T0, T1, t_array)
+        c_traj = ctraj(T0, T1, t_array)
 
         # add task poses to the robot task queue
         for task_pose in c_traj:
@@ -548,7 +547,7 @@ class URRobot(BaseRobot):
             )
         trajectory_samples = int(duration * int(1 / self.dt))
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
-        j_traj = rtb.jtraj(current_q, target_q, t_array).q
+        j_traj = jtraj(current_q, target_q, t_array).q
 
         # add task poses to the robot task queue
         for joint_q in j_traj:
