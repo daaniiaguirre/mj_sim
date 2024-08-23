@@ -7,6 +7,7 @@ import mujoco as mj
 import numpy as np
 import torch
 
+from robots import BaseRobot
 from utils.mj import set_actuator_ctrl, set_joint_q
 
 
@@ -22,7 +23,7 @@ def Callable(callable_name: str):
     return callable
 
 
-def r(args, robot) -> float:
+def r(args, robot: BaseRobot) -> float:
     punishment = robot.q[0] if robot.q[0] < 0 else -robot.q[0]
     reward = args.t
     return punishment + reward
@@ -71,12 +72,14 @@ def step(
     )
 
 
-def reset(args, robot, restart_state: str, lock: Lock) -> Tuple[np.ndarray, dict]:
+def reset(
+    args, robot: BaseRobot, restart_state: str, lock: Lock
+) -> Tuple[np.ndarray, dict]:
     noise_max = np.deg2rad(15)
     sign = 1 if np.random.random() < 0.5 else -1
     noise = sign * (np.random.random() * noise_max)
 
-    set_joint_q(robot._data, "pivot", noise)
-    set_actuator_ctrl(robot._data, "motor", 0)
+    set_joint_q(robot._data, robot._model, "pivot", noise)
+    set_actuator_ctrl(robot._data, robot._model, "motor", 0)
 
     return o(args, robot), {}

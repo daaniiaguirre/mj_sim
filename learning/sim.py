@@ -29,8 +29,6 @@ class DRLSim:
 
         self.robot = InvPenMotor(self._args, self._data, self._model)
 
-        print(self.robot.q)
-
         self.a_dim = 1
         self.a_max = 3
         # self.a_max = 10

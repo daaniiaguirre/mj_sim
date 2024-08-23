@@ -13,6 +13,8 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
     - [Installing Dependencies](#installing-dependencies)
   - [Usage](#usage)
     - [Running Demo](#running-demo)
+- [Deep Reinforcement Learning](#deep-reinforcement-learning)
+  - [Demo](#demo)
 - [Cite this work](#cite-this-work)
 
 ## Setup
@@ -90,6 +92,16 @@ This can be seen here
 ![test](docs/opspace_demo.gif)
 
 The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
+
+# Deep Reinforcement Learning 
+
+## Demo
+
+
+```bash
+python -m learning.demo
+```
+
 
 # Cite this work
 To cite this work using `bibtex` please use the following
