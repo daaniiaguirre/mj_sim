@@ -53,9 +53,6 @@ class SensorsSim:
         # camera in scene
         self.cam = Camera(self._args, self._model, self._data, "cam")
 
-        # register control loop to trigger at each timestep
-        mj.set_mjcb_control(self.controller_callback)
-
         attach(
             self._data,
             self._model,
@@ -94,7 +91,7 @@ class SensorsSim:
             print("Shoot! I just took a picture")
             self.cam.shoot()
 
-    def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
+    def control_loop(self) -> None:
         """
         Control callback function for MuJoCo's control loop.
 
@@ -149,7 +146,12 @@ class SensorsSim:
                 while not key_queue.empty():
                     self.keyboard_callback(key_queue.get())
 
+                # step the simulation
                 mj.mj_step(self._model, self._data)
+                
+                # run one step of the control loop
+                self.control_loop()
+                
                 viewer.sync()
 
                 time_until_next_step = self.dt - (time.time() - step_start)

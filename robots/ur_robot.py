@@ -368,7 +368,7 @@ class URRobot(BaseRobot):
         converged = False
         q_error = np.finfo(np.float64).max
 
-        _T = interpolate(self.get_ee_pose(), T, iter_interpolation)
+        _T = ctraj(self.get_ee_pose(), T, iter_interpolation)
 
         t0 = t.perf_counter()
 

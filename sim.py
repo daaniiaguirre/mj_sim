@@ -47,9 +47,6 @@ class MjSim:
         # camera in scene
         self.cam = Camera(self._args, self._model, self._data, "cam")
 
-        # register control loop to trigger at each timestep
-        mj.set_mjcb_control(self.controller_callback)
-
         attach(
             self._data,
             self._model,
@@ -86,22 +83,16 @@ class MjSim:
             print("Shoot! I just took a picture")
             self.cam.shoot()
 
-    def controller_callback(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
+    def control_loop(self) -> None:
         """
-        Control callback function for MuJoCo's control loop.
+        Executes the robot's control logic at each simulation timestep.
 
-        This method is called at every simulation timestep to execute the robot's control logic.
-        If manual control is not enabled, the robot's control step is executed.
-
-        Parameters
-        ----------
-        model : mj.MjModel
-            The MuJoCo model object representing the simulation model.
-        data : mj.MjData
-            The MuJoCo data object containing the current state of the simulation.
+        This method is called during every timestep of the MuJoCo simulation to manage the robot's
+        behavior. If manual control mode is disabled, it invokes the robot's control step to
+        automatically update the robot's state and perform the necessary actions.
 
         Returns
-        ----------
+        -------
         None
         """
 
@@ -141,7 +132,13 @@ class MjSim:
                 while not key_queue.empty():
                     self.keyboard_callback(key_queue.get())
 
+
+                # step simulation one time step
                 mj.mj_step(self._model, self._data)
+                
+                # call control loop
+                self.control_loop()
+                
                 viewer.sync()
 
                 time_until_next_step = self.dt - (time.time() - step_start)

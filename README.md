@@ -101,6 +101,12 @@ The manipulator is equipped with a force-torque sensor to measure forces as show
 ```bash
 python -m learning.demo
 ```
+# Docs
+
+```bash
+export PDOC_ALLOW_EXEC=1
+
+```
 
 
 # Cite this work
