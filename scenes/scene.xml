@@ -10,7 +10,6 @@
 	<include file="../assets/universal_robots_ur5e/flange_tool.xml" />
 
 
-	
 	<statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
 	<visual>
@@ -57,14 +56,10 @@
 		<exclude body1="flange" body2="flange_tool" />
 		<exclude body1="wrist_3_link" body2="flange_tool" />
 		<exclude body1="wrist_2_link" body2="flange_tool" />
-		<!-- <exclude body1="mocap" body2="ur5e_base" /> -->
 	</contact>
 
 	<equality>
 		<weld name="attach" body1="flange" body2="flange_tool" active="false" solref="0.00001 2" />
-		<!-- <weld name="move" body1="ur5e_base" body2="mocap" active="true" solref="0.00001 2"/> -->
-		<!-- <weld name="attach" body1="flange" body2="flange_tool" active="false" solref="0.00001 2" /> -->
-
 	</equality>
 
 </mujoco>

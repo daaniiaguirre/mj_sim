@@ -23,6 +23,7 @@ from utils.mj import (
     get_site_id,
     set_actuator_ctrl,
     set_joint_q,
+    get_geoms_in_contact
 )
 from utils.rtb import make_tf, ctraj, jtraj
 
