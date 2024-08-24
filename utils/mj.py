@@ -3394,6 +3394,23 @@ def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, 
 
     return contact_states
 
+def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str,str]]:
+    
+    geom_ids_in_contact = []
+    
+    for i in range(data.ncon):
+        contact = data.contact[i]
+        geom_ids_in_contact.append((contact.geom1, contact.geom2))
+    
+    body_names = [
+        (
+            body_id2name(model, model.geom_bodyid[gid[0]]),
+            body_id2name(model, model.geom_bodyid[gid[1]]) 
+        )
+        
+        for gid in geom_ids_in_contact]
+    
+    return body_names
 
 def get_joint_pos(data: mj.MjData, model: mj.MjModel, joint_name: str) -> np.ndarray:
     """

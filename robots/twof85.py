@@ -1,5 +1,5 @@
 from collections import deque
-from typing import List, Union
+from typing import Union
 
 import mujoco as mj
 import mujoco.viewer
@@ -8,19 +8,10 @@ import spatialmath as sm
 
 from robots import BaseRobot
 from utils.mj import (
-    get_actuator_ctrl,
-    get_actuator_id,
-    get_actuator_range,
-    get_base_body_name,
-    get_body_id,
-    get_joint_range,
-    get_model_actuator_names,
-    get_model_body_names,
-    get_model_geom_ids,
-    get_model_geom_names,
-    get_model_joint_names,
     get_site_pose,
     set_actuator_ctrl,
+    RobotInfo,
+    get_geoms_in_contact
 )
 
 
@@ -31,18 +22,7 @@ class Twof85(BaseRobot):
         self._model = model
         self.dt = self._model.opt.timestep
 
-        self._actuator_names = get_model_actuator_names(self._model, self.name)
-        self._joint_names = get_model_joint_names(self._model, self.name)
-        self._geom_names = get_model_geom_names(self._model, self.name)
-        self._body_names = get_model_body_names(self._model, self.name)
-        self._base_body_name = get_base_body_name(self._data, self._model, self.name)[1]
-
-        self._actuator_ids = [
-            get_actuator_id(self._model, an) for an in self._actuator_names
-        ]
-        self._geom_ids = get_model_geom_ids(self._model, self.name)
-        self._geom_names = get_model_geom_names(self._model, self.name)
-        self._body_ids = [get_body_id(self._model, bn) for bn in self._body_names]
+        self._info = RobotInfo(self._data, self._model, self.name)
 
         self.tcp_id = model.site("tcp").id
 
@@ -58,6 +38,11 @@ class Twof85(BaseRobot):
         if self._task_queue:
             ctrl_target = self._task_queue.popleft()
             self.set_ctrl(ctrl_target)
+            
+
+    @property
+    def info(self) -> RobotInfo:
+        return self._info
 
     @property
     def args(self):
@@ -99,91 +84,9 @@ class Twof85(BaseRobot):
         """
         return "2f85"
 
-    @property
-    def n_actuators(self) -> int:
-        """
-        Get the number of actuators.
-
-        Returns:
-                Number of actuators.
-        """
-        return len(self._actuator_names)
-
-    @property
-    def n_joints(self) -> int:
-        """
-        Get the number of joints.
-
-        Returns:
-                Number of joints.
-        """
-        return len(self._joint_names)
-
-    @property
-    def actuator_values(self) -> List[float]:
-        """
-        Get the values of the actuators.
-
-        Returns:
-                List of actuator values.
-        """
-        return [get_actuator_ctrl(self._data, an) for an in self._actuator_names]
-
-    @property
-    def joint_names(self) -> List[str]:
-        """
-        Get the names of the joints.
-
-        Returns:
-                List of joint names.
-        """
-        return self._joint_names
-
-    @property
-    def actuator_names(self) -> List[str]:
-        """
-        Get the names of the actuators.
-
-        Returns:
-                List of actuator names.
-        """
-        return self._actuator_names
-
-    @property
-    def body_names(self) -> List[str]:
-        """
-        Get the names of the bodies.
-
-        Returns:
-                List of body names.
-        """
-        return self._body_names
-
-    @property
-    def joint_limits(self) -> np.ndarray:
-        """
-        Get the joint limits.
-
-        Returns:
-                Joint limits as a numpy array.
-        """
-        return np.array([get_joint_range(self.model, jn) for jn in self.joint_names]).T
-
-    @property
-    def actuator_limits(self) -> np.ndarray:
-        """
-        Get the actuator limits.
-
-        Returns:
-                Actuator limits as a numpy array.
-        """
-        return np.array(
-            [get_actuator_range(self.model, an) for an in self.actuator_names]
-        ).T
-
     def get_ee_pose(self) -> sm.SE3:
         return get_site_pose(self._data, "tcp")
 
     def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        set_actuator_ctrl(self._data, self._actuator_names[0], x[0])
+        set_actuator_ctrl(self._data, self.info.actuator_names[0], x[0])
         # self._data.ctrl[self._actuator_ids] = x[self._actuator_ids]

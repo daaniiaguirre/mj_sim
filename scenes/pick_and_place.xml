@@ -5,10 +5,10 @@
 		cone="elliptic" />
 
 	<include file="../assets/universal_robots_ur5e/ur5e.xml" />
+	<include file="../assets/robotiq_2f85/2f85.xml" />
 	<include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
 	<include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
 
-	<include file="../assets/robotiq_2f85/2f85.xml" />
 
 	<statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
@@ -17,15 +17,6 @@
 		<rgba haze="0.15 0.25 0.35 1" />
 		<global azimuth="120" elevation="-20" />
 	</visual>
-
-	<contact>
-		<exclude body1="flange" body2="2f85_base" />
-		<exclude body1="flange" body2="base" />
-		<exclude body1="wrist_3_link" body2="2f85_base" />
-		<exclude body1="wrist_3_link" body2="base" />
-		<exclude body1="wrist_2_link" body2="2f85_base" />
-		<exclude body1="wrist_2_link" body2="base" />
-	</contact>
 
 	<asset>
 		<texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512"
@@ -53,10 +44,24 @@
 			target="wrist_3_link"
 		/>
 
+		<body name="mocap" mocap="true" pos="0.22331901 0.37537452 0.08791326">
+			<geom name="mocap" type="sphere" size="0.001" />
+		</body>
+
+
 	</worldbody>
 
+
+	<contact>
+		<exclude body1="flange" body2="2f85_base" />
+		<exclude body1="wrist_3_link" body2="2f85_base" />
+		<exclude body1="wrist_2_link" body2="2f85_base" />
+		<exclude body1="wrist_2_link" body2="base" />
+		<exclude body1="wrist_3_link" body2="base" />
+	</contact>
+
 	<equality>
-		<weld name="attach" body1="flange" body2="2f85_base" active="false" />
+		<weld name="attach" body1="flange" body2="2f85_base" active="false" solref="0.00001 2" />
 	</equality>
 
 </mujoco>
