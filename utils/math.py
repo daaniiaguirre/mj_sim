@@ -311,24 +311,47 @@ def arbitrary_orthogonal_vector(vec: np.ndarray) -> np.ndarray:
         )
 
 
-def quat_to_axang(q: List[UnitQuaternion]) -> np.ndarray:
+def quat_to_axang(q: np.ndarray) -> np.ndarray:
     """
-    Convert a list of quaternions to an axis-angle representation.
+    Convert a quaternion or an array of quaternions to a 4D axis-angle representation.
 
     Parameters
     ----------
-    q : List[UnitQuaternion]
-        A list of unit quaternions.
+    q : np.ndarray
+        A numpy array of shape (4,) representing a single quaternion (w, x, y, z)
+        or of shape (N, 4) representing N quaternions.
 
     Returns
     -------
     np.ndarray
-        An array of axis-angle representations.
+        A numpy array of shape (4,) representing the axis-angle of a single quaternion
+        (x, y, z, angle) or of shape (N, 4) representing the axis-angle representations
+        of N quaternions.
     """
-    for i in range(1, len(q)):
-        if np.dot(q[i].vec, q[i - 1].vec) < 0:
-            q[i] *= -1
-    return np.array([qi.angvec() for qi in q])
+    # Ensure the input is a 2D array for consistent processing
+    if q.ndim == 1:
+        q = np.expand_dims(q, axis=0)
+
+    # Normalize the quaternions
+    q_norm = q / np.linalg.norm(q, axis=1, keepdims=True)
+
+    # Compute the angle
+    angles = 2 * np.arccos(np.clip(q_norm[:, 0], -1.0, 1.0))
+
+    # Compute the axis, avoiding division by zero
+    s = np.sqrt(1 - q_norm[:, 0] ** 2)
+    axis = np.where(
+        s[:, np.newaxis] > 1e-5, q_norm[:, 1:] / s[:, np.newaxis], q_norm[:, 1:]
+    )
+
+    # Concatenate the axis and angle to form a 4D representation
+    axis_angle = np.hstack((axis, angles[:, np.newaxis]))
+
+    # If the original input was a single quaternion, return a single axis-angle
+    if axis_angle.shape[0] == 1:
+        return axis_angle[0]
+
+    return axis_angle
 
 
 def conj(q: Union[np.ndarray, list, sm.UnitQuaternion]) -> np.ndarray:
@@ -430,34 +453,6 @@ def angular_distance(T1: sm.SE3, T2: sm.SE3) -> float:
     return 2 * np.arccos(np.abs(np.dot(q1.vec, q2.vec)))
 
 
-def pose_distance(
-    T1: sm.SE3, T2: sm.SE3, alpha: float = 1.0, beta: float = 1.0
-) -> float:
-    """
-    Calculate the combined distance between two SE3 poses using a weighted sum of
-    translational and angular distances.
-
-    Parameters
-    ----------
-    T1 : sm.SE3
-        The first SE3 pose.
-    T2 : sm.SE3
-        The second SE3 pose.
-    alpha : float, optional
-        Weight for the translational distance. Default is 1.0.
-    beta : float, optional
-        Weight for the angular distance. Default is 1.0.
-
-    Returns
-    -------
-    float
-        The combined pose distance.
-    """
-    trans_dist = euclidean_distance(T1, T2)
-    ang_dist = angular_distance(T1, T2)
-    return alpha * trans_dist + beta * ang_dist
-
-
 def frobenius_norm(T1: sm.SE3, T2: sm.SE3) -> float:
     """
     Calculate the Frobenius norm of the difference between two SE3 transformation matrices.
@@ -494,7 +489,7 @@ def geodesic_distance(T1: sm.SE3, T2: sm.SE3) -> float:
         The geodesic distance between T1 and T2.
     """
     T_diff = T1.inv() * T2
-    log_map = sm.SE3.Log(T_diff)
+    log_map = sm.SE3.log(T_diff)
     return np.linalg.norm(log_map)
 
 

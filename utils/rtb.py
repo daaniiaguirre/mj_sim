@@ -132,27 +132,30 @@ def is_ori_valid(ori: Union[np.ndarray, sm.SE3] = [1, 0, 0, 0]) -> bool:
     bool
         True if the orientation representation is valid, False otherwise.
 
+    Raises
+    ------
+    ValueError
+        If the input orientation is not of a recognized format or invalid dimensions.
+
     Notes
     -----
     - The function performs conversion to rotation matrix if necessary and validates it.
     """
     if isinstance(ori, np.ndarray):
         if ori.shape == (3, 3):  # Assuming ori is a rotation matrix
-            ori = ori
-            # ori = SE3(smb.r2t(ori))
+            R = ori
         elif ori.shape == (4,):  # Assuming ori is a quaternion
-            ori = sm.UnitQuaternion(s=ori[0], v=ori[1:]).R
-            # ori = smb.r2t(UnitQuaternion(s=ori[0],v=ori[1:]).R)
-        elif ori.shape == (3,):  # Assuming ori is rpy
-            ori = sm.SE3.Eul(ori, unit="rad").R
-            # ori = SE3.Eul(ori, unit='rad')
-
-    R = ori
-
-    if is_R_valid(R):
-        return R
+            R = sm.UnitQuaternion(s=ori[0], v=ori[1:]).R
+        elif ori.shape == (3,):  # Assuming ori is Euler angles
+            R = sm.SE3.Eul(ori, unit="rad").R
+        else:
+            raise ValueError(f"Invalid array shape for orientation: {ori.shape}")
+    elif isinstance(ori, sm.SE3):
+        R = ori.R
     else:
-        return make_R_valid(R)
+        raise ValueError("Unsupported type for orientation")
+
+    return is_R_valid(R)
 
 
 def make_R_valid(R: np.ndarray, tol: float = 1e-6) -> np.ndarray:
@@ -183,6 +186,10 @@ def make_R_valid(R: np.ndarray, tol: float = 1e-6) -> np.ndarray:
     -----
     - The function performs orthogonalization and adjusts the determinant if necessary.
     """
+
+    if is_R_valid(R):
+        return R
+
     if not isinstance(R, np.ndarray):
         R = np.array(R)
 
@@ -382,6 +389,7 @@ def ctraj(
 
     return interpolated_trajectories
 
+
 def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
     """
     Save a list of SE3 transformation matrices to a CSV file.
@@ -419,7 +427,10 @@ def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
     # Save to a CSV file
     np.savetxt(save_path, np.vstack(matrices), delimiter=",")
 
-def cubic_interpolation(t: float, t0: float, tf: float, q0: np.ndarray, qf: np.ndarray) -> np.ndarray:
+
+def cubic_interpolation(
+    t: float, t0: float, tf: float, q0: np.ndarray, qf: np.ndarray
+) -> np.ndarray:
     """
     Compute cubic interpolation between two joint configurations.
 
@@ -461,6 +472,7 @@ def cubic_interpolation(t: float, t0: float, tf: float, q0: np.ndarray, qf: np.n
 
     q = h00 * q0 + h01 * qf
     return q
+
 
 def jtraj(q0: np.ndarray, qf: np.ndarray, t_array: np.ndarray) -> np.ndarray:
     """
