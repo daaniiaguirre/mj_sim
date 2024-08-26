@@ -71,6 +71,12 @@ def main():
         help="Height of the camera view in the simulation.",
     )
     parser.add_argument(
+        "--headless",
+        type=Bool,
+        default=False,
+        help="Run the simulation in headless mode. If set to True, the simulation will run without rendering a visual display. This is useful for running simulations on servers or environments without a graphical interface.",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         dest="loglevel",
