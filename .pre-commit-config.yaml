@@ -16,6 +16,7 @@ repos:
 
       - id: generate-docs
         name: Generate Documentation with pdoc
-        entry: pdoc --force --output-dir docs/ your_module_name
+        entry: pdoc --force --output-dir docs/ mj_sim
         language: system
         pass_filenames: false
+        always_run: true
