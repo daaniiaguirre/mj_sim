@@ -6,6 +6,7 @@ import spatialmath as sm
 import spatialmath.base as smb
 from scipy.spatial.transform import Rotation as R
 from scipy.spatial.transform import Slerp
+import csv
 
 
 def make_tf(
@@ -392,9 +393,11 @@ def ctraj(
 
 def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
     """
-    Save a list of SE3 transformation matrices to a CSV file.
+    Save a list of SE3 transformation matrices to a CSV file with labeled columns.
 
-    This function converts a list of SE3 objects into 4x4 numpy arrays and saves them to a CSV file.
+    This function converts a list of SE3 objects into 4x4 numpy arrays, flattens them,
+    and saves them to a CSV file with each rotational component labeled as r11, r12, ..., r33,
+    and each translational component labeled as t1, t2, t3.
 
     Parameters
     ----------
@@ -411,21 +414,90 @@ def save_traj(Traj: List[sm.SE3], save_path: str) -> None:
     ------
     TypeError
         If Traj is not a list of SE3 objects or save_path is not a string.
-
-    Notes
-    -----
-    - Ensure that Traj is a list of SE3 objects and save_path is a valid string path.
     """
     if not isinstance(Traj, list) or not all(isinstance(se3, sm.SE3) for se3 in Traj):
         raise TypeError("Traj must be a list of SE3 objects")
     if not isinstance(save_path, str):
         raise TypeError("save_path must be a string")
 
-    # Convert the SE3 objects to 4x4 numpy arrays
-    matrices = [se3.A for se3 in Traj]
+    # Define the CSV headers for the 4x4 transformation matrix (excluding the last row of [0, 0, 0, 1])
+    headers = [f"r{i}{j}" for i in range(1, 4) for j in range(1, 4)] + [
+        "t1",
+        "t2",
+        "t3",
+    ]
+
+    # Convert the SE3 objects to 4x4 numpy arrays and extract the relevant parts
+    flattened_matrices = []
+    for se3 in Traj:
+        rotation = se3.R.flatten()  # Extract rotation part (3x3)
+        translation = se3.t.flatten()  # Extract translation part (3x1)
+        flattened_matrices.append(np.concatenate((rotation, translation)))
 
     # Save to a CSV file
-    np.savetxt(save_path, np.vstack(matrices), delimiter=",")
+    with open(save_path, mode="w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(headers)  # Write the headers
+        writer.writerows(flattened_matrices)  # Write the flattened matrices
+
+
+def load_traj(load_path: str) -> List[sm.SE3]:
+    """
+    Load a trajectory from a CSV file with labeled columns and return it as a list of SE3 objects.
+
+    This function reads a CSV file containing a sequence of flattened SE3 transformation matrices
+    (with labeled columns) and converts them into a list of SE3 objects representing the trajectory.
+
+    Parameters
+    ----------
+    load_path : str
+        The file path from which the trajectory will be loaded.
+
+    Returns
+    ----------
+    List[sm.SE3]
+        A list of SE3 objects representing the loaded trajectory.
+
+    Raises
+    ------
+    TypeError
+        If load_path is not a string.
+    ValueError
+        If the file content cannot be correctly interpreted as SE3 matrices.
+
+    Notes
+    -----
+    - Ensure that load_path points to a valid CSV file containing the expected format of flattened SE3 matrices.
+    """
+    if not isinstance(load_path, str):
+        raise TypeError("load_path must be a string")
+
+    # Load the data from the CSV file
+    try:
+        with open(load_path, mode="r") as file:
+            reader = csv.reader(file)
+            headers = next(reader)  # Skip headers
+            data = np.array([row for row in reader], dtype=float)
+    except Exception as e:
+        raise ValueError(f"Failed to load data from {load_path}: {str(e)}")
+
+    # Check if the number of columns is 12 (9 for rotation + 3 for translation)
+    if data.shape[1] != 12:
+        raise ValueError(
+            "The file does not contain valid SE3 matrices with correct rotation and translation components."
+        )
+
+    # Convert the loaded data into a list of SE3 objects
+    Traj = []
+    for row in data:
+        rotation = row[:9].reshape(3, 3)  # First 9 elements for rotation
+        translation = row[9:].reshape(3, 1)  # Last 3 elements for translation
+        matrix = np.eye(4)  # Create a 4x4 identity matrix
+        matrix[:3, :3] = rotation  # Insert rotation part
+        matrix[:3, 3] = translation.flatten()  # Insert translation part
+        Traj.append(sm.SE3(matrix))
+
+    return Traj
 
 
 def cubic_interpolation(

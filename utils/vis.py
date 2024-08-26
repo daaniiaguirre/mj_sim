@@ -68,8 +68,13 @@ def pcread(filename: str) -> np.ndarray:
     ValueError
         If the file cannot be read as a point cloud.
     """
+    if not isinstance(filename, str):
+        raise ValueError("Filename must be a string.")
+
     try:
         pcd = o3d.io.read_point_cloud(filename)
+        if pcd.is_empty():
+            raise ValueError(f"Point cloud read from '{filename}' is empty or invalid.")
         return np.asarray(pcd.points)
     except Exception as e:
         raise ValueError(f"Error reading point cloud from '{filename}': {e}")
@@ -140,25 +145,14 @@ def hom(points: np.ndarray) -> np.ndarray:
     ValueError
         If the input points are not organized as nx3 or 3xn.
     """
-    try:
-        if isinstance(points, list):
-            points = np.array(points)
-
-        # Check if input points are organized as nx3 or 3xn
-        if points.shape[1] == 3:
-            homogeneous_points = np.hstack(
-                (points, np.ones((points.shape[0], 1), dtype=points.dtype))
-            )
-        elif points.shape[0] == 3:
-            homogeneous_points = np.vstack(
-                (points, np.ones((1, points.shape[1]), dtype=points.dtype))
-            )
-        else:
-            raise ValueError("Input points must be organized as nx3 or 3xn")
-
-        return homogeneous_points
-    except Exception as e:
-        raise ValueError(f"Error homogenizing points: {e}")
+    if not isinstance(points, np.ndarray):
+        raise ValueError("Input must be a numpy array.")
+    if points.shape[1] == 3:
+        return np.hstack((points, np.ones((points.shape[0], 1), dtype=points.dtype)))
+    elif points.shape[0] == 3:
+        return np.vstack((points, np.ones((1, points.shape[1]), dtype=points.dtype)))
+    else:
+        raise ValueError("Input points must be organized as nx3 or 3xn")
 
 
 def dehom(points: np.ndarray) -> np.ndarray:
@@ -180,21 +174,16 @@ def dehom(points: np.ndarray) -> np.ndarray:
     ValueError
         If the input points are not organized as nx4 or 4xn.
     """
-    try:
-        if isinstance(points, list):
-            points = np.array(points)
 
-        # Check if input points are organized as nx4 or 4xn
-        if points.shape[1] == 4:
-            dehomogeneous_points = points[:, :3] / points[:, 3].reshape(-1, 1)
-        elif points.shape[0] == 4:
-            dehomogeneous_points = points[:3, :] / points[3, :].reshape(1, -1)
-        else:
-            raise ValueError("Input points must be organized as nx4 or 4xn")
+    if not isinstance(points, np.ndarray):
+        raise ValueError("Input must be a numpy array.")
 
-        return dehomogeneous_points
-    except Exception as e:
-        raise ValueError(f"Error dehomogenizing points: {e}")
+    if points.shape[1] == 4:
+        return points[:, :3] / points[:, 3].reshape(-1, 1)
+    elif points.shape[0] == 4:
+        return points[:3, :] / points[3, :].reshape(1, -1)
+    else:
+        raise ValueError("Input points must be organized as nx4 or 4xn")
 
 
 def normalize(

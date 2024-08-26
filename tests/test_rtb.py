@@ -13,10 +13,12 @@ from utils.rtb import (
     jtraj,
     cubic_interpolation,
     save_traj,
+    load_traj,
 )
 import pytest
 import pandas as pd
 import tempfile
+import os
 
 
 # Test make_tf
@@ -197,26 +199,84 @@ def test_ctraj():
     assert np.allclose(T_interp.R, np.eye(3)), "Initial rotation matrix mismatch."
 
 
-def test_save_traj():
-    T_start = sm.SE3.Rt(np.eye(3), [0, 0, 0])
-    T_end = sm.SE3.Rt(smb.rpy2r(0, 0, np.pi), [1, 1, 1])
-    trajectory = ctraj(T_start, T_end, 5)
+def test_save_traj(tmpdir):
+    # Create a temporary directory for saving the file
+    temp_dir = tmpdir.mkdir("test_dir")
+    save_path = os.path.join(temp_dir, "test_trajectory.csv")
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmpfile:
-        save_path = tmpfile.name
-        save_traj(trajectory, save_path)
+    # Create a test trajectory with a few SE3 transformations
+    traj = [
+        sm.SE3(np.eye(4)),
+        sm.SE3(np.array([[0, -1, 0, 1], [1, 0, 0, 2], [0, 0, 1, 3], [0, 0, 0, 1]])),
+        sm.SE3(np.array([[0, 0, 1, 4], [0, 1, 0, 5], [-1, 0, 0, 6], [0, 0, 0, 1]])),
+    ]
 
-        # Read the file back
-        loaded_data = np.loadtxt(save_path, delimiter=",")
-        assert loaded_data.shape == (
-            len(trajectory),
-            16,
-        ), "Saved trajectory shape mismatch."
+    # Call the save_traj function
+    save_traj(traj, save_path)
 
-        # Cleanup
-        import os
+    # Check if the file is created
+    assert os.path.exists(save_path)
 
-        os.remove(save_path)
+    # Load the saved file and check the contents
+    with open(save_path, mode="r") as file:
+        lines = file.readlines()
+
+    print(1)
+
+    # Expected header
+    expected_header = "r11,r12,r13,r21,r22,r23,r31,r32,r33,t1,t2,t3\n"
+    assert lines[0] == expected_header
+    print(2)
+
+    # Check the first saved SE3 (should be an identity matrix)
+    expected_first_row = "1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0\n"
+    assert lines[1] == expected_first_row
+
+    print(3)
+    # Check the second saved SE3
+    expected_second_row = "0,-1,0,1,0,0,0,0,1,1,2,3\n"
+    assert lines[2] == expected_second_row
+
+    print(4)
+    # Check the third saved SE3
+    expected_third_row = "0,0,1,0,1,0,-1,0,0,4,5,6\n"
+    assert lines[3] == expected_third_row
+
+
+def test_load_traj(tmpdir):
+    # Create a temporary directory for saving the file
+    temp_dir = tmpdir.mkdir("test_dir")
+    save_path = os.path.join(temp_dir, "test_trajectory.csv")
+
+    # Create a CSV file with known SE3 transformations
+    csv_content = """r11,r12,r13,r21,r22,r23,r31,r32,r33,t1,t2,t3
+1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0
+0.0,-1.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,1.0,2.0,3.0
+0.0,0.0,1.0,0.0,1.0,0.0,-1.0,0.0,0.0,4.0,5.0,6.0
+"""
+    with open(save_path, mode="w") as file:
+        file.write(csv_content)
+
+    # Load the trajectory
+    loaded_traj = load_traj(save_path)
+    print(loaded_traj)
+    # Check the number of SE3 objects
+    assert len(loaded_traj) == 3
+
+    # Check the first SE3 (should be an identity matrix)
+    assert np.allclose(loaded_traj[0].A, np.eye(4))
+
+    # Check the second SE3
+    expected_second_matrix = np.array(
+        [[0, -1, 0, 1], [1, 0, 0, 2], [0, 0, 1, 3], [0, 0, 0, 1]]
+    )
+    assert np.allclose(loaded_traj[1].A, expected_second_matrix)
+
+    # Check the third SE3
+    expected_third_matrix = np.array(
+        [[0, 0, 1, 4], [0, 1, 0, 5], [-1, 0, 0, 6], [0, 0, 0, 1]]
+    )
+    assert np.allclose(loaded_traj[2].A, expected_third_matrix)
 
 
 def test_cubic_interpolation():
