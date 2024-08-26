@@ -23,7 +23,7 @@ from utils.mj import (
     get_site_id,
     set_actuator_ctrl,
     set_joint_q,
-    get_geoms_in_contact
+    get_site_pose,
 )
 from utils.rtb import make_tf, ctraj, jtraj
 
@@ -201,9 +201,8 @@ class URRobot(BaseRobot):
         mj.mj_kinematics(self._model, self._data)
 
         # build tcp pose in base frame
-        T_world_tcp = make_tf(
-            pos=self._data.site("tcp").xpos, ori=self._data.site("tcp").xmat
-        )
+        T_world_tcp = get_site_pose(self._data, self._model, self.tcp_id)
+
         T_base_tcp = self.T_world_base.inv() @ T_world_tcp
 
         # return to pre- forward kinematics state
@@ -221,7 +220,6 @@ class URRobot(BaseRobot):
         iter_interpolation: int = 3,
         epsilon: float = 1e-6,
         radius: float = 0.4,
-        # self, T: sm.SE3, iter: int = 10, epsilon: float = 1e-6, radius: float = 0.04
     ) -> Tuple[np.ndarray, bool]:
         """
         Compute the inverse kinematics for the given target pose.
@@ -290,7 +288,7 @@ class URRobot(BaseRobot):
             Jo = mat @ self.Jo
 
             # Regularization Jacobian.
-            Jr = reg * np.eye(self.n_joints)
+            Jr = reg * np.eye(self.info.n_joints)
             return np.vstack((self.Jp, Jo, Jr))
 
         def ik_res(
@@ -318,7 +316,6 @@ class URRobot(BaseRobot):
             # Set qpos, compute forward kinematics.
             res = []
 
-            # q1 = self.q
 
             [
                 set_joint_q(self._data, self.info.joint_names[i], x[i])

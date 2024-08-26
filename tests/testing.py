@@ -3,7 +3,6 @@ from threading import Lock
 import mujoco as mj
 import spatialmath as sm
 
-from robots import URRobot
 
 from utils.mj import (
     actuator_id2name,
@@ -279,3 +278,5 @@ print(f"{get_joint_pos(d, m, joint_name)=}")
 print(f"{attach(d, m, equality_name,free_joint_name,sm.SE3.Tz(1))=}")
 print(f"{detach(d, m, equality_name)=}")
 print(f"{get_geom_distance(d, m, geom_name, item)=}")
+
+# ur5e = URRobot(args)
