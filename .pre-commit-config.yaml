@@ -20,7 +20,7 @@ repos:
       # Auto-generate documentation with pdoc on commit
       - id: generate-docs
         name: Generate Documentation with pdoc
-        entry: pdoc -o docs/ main.py sim.py ctrl learning robots utils/mj.py # tests sensors examples
+        entry: pdoc -o public/ main.py sim.py ctrl learning robots utils/mj.py # tests sensors examples
         language: system
         pass_filenames: false  # Do not pass file names to pdoc
         always_run: true  # Ensure documentation generation runs on every commit
