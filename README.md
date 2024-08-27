@@ -39,12 +39,12 @@ sudo apt install python3.8-venv   # For Linux (Debian/Ubuntu)
 ```
 
 ```bash
-pip install virtualenv            # For Windows, assuming pip is installed (guide: https://phoenixnap.com/kb/install-pip-windows) 
+pip install virtualenv            # For Windows, assuming pip is installed (guide: https://phoenixnap.com/kb/install-pip-windows)
 ```
 
 ```bash
 brew install virtualenv           # For MacOS
-``` 
+```
 
 Once installed, you can **create a virtual environment** by executing the following commands:
 
@@ -93,7 +93,7 @@ This can be seen here
 
 The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
 
-# Deep Reinforcement Learning 
+# Deep Reinforcement Learning
 
 ## Demo
 
@@ -104,7 +104,12 @@ python -m learning.demo
 # Docs
 
 ```bash
+# allow pdoc to generate files
 export PDOC_ALLOW_EXEC=1
+# After creating or updating your .pre-commit-config.yaml, don't forget to install the pre-commit hooks:
+pre-commit install
+
+
 
 ```
 
@@ -120,8 +125,4 @@ To cite this work using `bibtex` please use the following
   howpublished = {\url{https://gitlab.sdu.dk/sdurobotics/teaching/mj_sim}},
   note         = {A repository to demonstrate, implement, test and learn control in MuJoCo.},
 }
-``` 
-
-
-
-
+```

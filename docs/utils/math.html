@@ -82,9 +82,6 @@
                     <a class="function" href="#angular_distance">angular_distance</a>
             </li>
             <li>
-                    <a class="function" href="#pose_distance">pose_distance</a>
-            </li>
-            <li>
                     <a class="function" href="#frobenius_norm">frobenius_norm</a>
             </li>
             <li>
@@ -109,7 +106,7 @@
                     <h1 class="modulename">
 <a href="./../utils.html">utils</a><wbr>.math    </h1>
 
-                
+
                         <input id="mod-math-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 
                         <label class="view-source-button" for="mod-math-view-source"><span>View Source</span></label>
@@ -427,223 +424,218 @@
 </span><span id="L-311"><a href="#L-311"><span class="linenos">311</span></a>        <span class="p">)</span>
 </span><span id="L-312"><a href="#L-312"><span class="linenos">312</span></a>
 </span><span id="L-313"><a href="#L-313"><span class="linenos">313</span></a>
-</span><span id="L-314"><a href="#L-314"><span class="linenos">314</span></a><span class="k">def</span> <span class="nf">quat_to_axang</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">UnitQuaternion</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="L-314"><a href="#L-314"><span class="linenos">314</span></a><span class="k">def</span> <span class="nf">quat_to_axang</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 </span><span id="L-315"><a href="#L-315"><span class="linenos">315</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-316"><a href="#L-316"><span class="linenos">316</span></a><span class="sd">    Convert a list of quaternions to an axis-angle representation.</span>
+</span><span id="L-316"><a href="#L-316"><span class="linenos">316</span></a><span class="sd">    Convert a quaternion or an array of quaternions to a 4D axis-angle representation.</span>
 </span><span id="L-317"><a href="#L-317"><span class="linenos">317</span></a>
 </span><span id="L-318"><a href="#L-318"><span class="linenos">318</span></a><span class="sd">    Parameters</span>
 </span><span id="L-319"><a href="#L-319"><span class="linenos">319</span></a><span class="sd">    ----------</span>
-</span><span id="L-320"><a href="#L-320"><span class="linenos">320</span></a><span class="sd">    q : List[UnitQuaternion]</span>
-</span><span id="L-321"><a href="#L-321"><span class="linenos">321</span></a><span class="sd">        A list of unit quaternions.</span>
-</span><span id="L-322"><a href="#L-322"><span class="linenos">322</span></a>
-</span><span id="L-323"><a href="#L-323"><span class="linenos">323</span></a><span class="sd">    Returns</span>
-</span><span id="L-324"><a href="#L-324"><span class="linenos">324</span></a><span class="sd">    -------</span>
-</span><span id="L-325"><a href="#L-325"><span class="linenos">325</span></a><span class="sd">    np.ndarray</span>
-</span><span id="L-326"><a href="#L-326"><span class="linenos">326</span></a><span class="sd">        An array of axis-angle representations.</span>
-</span><span id="L-327"><a href="#L-327"><span class="linenos">327</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-328"><a href="#L-328"><span class="linenos">328</span></a>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)):</span>
-</span><span id="L-329"><a href="#L-329"><span class="linenos">329</span></a>        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">vec</span><span class="p">,</span> <span class="n">q</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">vec</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="L-330"><a href="#L-330"><span class="linenos">330</span></a>            <span class="n">q</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
-</span><span id="L-331"><a href="#L-331"><span class="linenos">331</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">qi</span><span class="o">.</span><span class="n">angvec</span><span class="p">()</span> <span class="k">for</span> <span class="n">qi</span> <span class="ow">in</span> <span class="n">q</span><span class="p">])</span>
-</span><span id="L-332"><a href="#L-332"><span class="linenos">332</span></a>
-</span><span id="L-333"><a href="#L-333"><span class="linenos">333</span></a>
-</span><span id="L-334"><a href="#L-334"><span class="linenos">334</span></a><span class="k">def</span> <span class="nf">conj</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="L-335"><a href="#L-335"><span class="linenos">335</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-336"><a href="#L-336"><span class="linenos">336</span></a><span class="sd">    Compute the conjugate of an array of quaternions.</span>
+</span><span id="L-320"><a href="#L-320"><span class="linenos">320</span></a><span class="sd">    q : np.ndarray</span>
+</span><span id="L-321"><a href="#L-321"><span class="linenos">321</span></a><span class="sd">        A numpy array of shape (4,) representing a single quaternion (w, x, y, z)</span>
+</span><span id="L-322"><a href="#L-322"><span class="linenos">322</span></a><span class="sd">        or of shape (N, 4) representing N quaternions.</span>
+</span><span id="L-323"><a href="#L-323"><span class="linenos">323</span></a>
+</span><span id="L-324"><a href="#L-324"><span class="linenos">324</span></a><span class="sd">    Returns</span>
+</span><span id="L-325"><a href="#L-325"><span class="linenos">325</span></a><span class="sd">    -------</span>
+</span><span id="L-326"><a href="#L-326"><span class="linenos">326</span></a><span class="sd">    np.ndarray</span>
+</span><span id="L-327"><a href="#L-327"><span class="linenos">327</span></a><span class="sd">        A numpy array of shape (4,) representing the axis-angle of a single quaternion</span>
+</span><span id="L-328"><a href="#L-328"><span class="linenos">328</span></a><span class="sd">        (x, y, z, angle) or of shape (N, 4) representing the axis-angle representations</span>
+</span><span id="L-329"><a href="#L-329"><span class="linenos">329</span></a><span class="sd">        of N quaternions.</span>
+</span><span id="L-330"><a href="#L-330"><span class="linenos">330</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-331"><a href="#L-331"><span class="linenos">331</span></a>    <span class="c1"># Ensure the input is a 2D array for consistent processing</span>
+</span><span id="L-332"><a href="#L-332"><span class="linenos">332</span></a>    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="L-333"><a href="#L-333"><span class="linenos">333</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">expand_dims</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="L-334"><a href="#L-334"><span class="linenos">334</span></a>
+</span><span id="L-335"><a href="#L-335"><span class="linenos">335</span></a>    <span class="c1"># Normalize the quaternions</span>
+</span><span id="L-336"><a href="#L-336"><span class="linenos">336</span></a>    <span class="n">q_norm</span> <span class="o">=</span> <span class="n">q</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="L-337"><a href="#L-337"><span class="linenos">337</span></a>
-</span><span id="L-338"><a href="#L-338"><span class="linenos">338</span></a><span class="sd">    Parameters</span>
-</span><span id="L-339"><a href="#L-339"><span class="linenos">339</span></a><span class="sd">    ----------</span>
-</span><span id="L-340"><a href="#L-340"><span class="linenos">340</span></a><span class="sd">    q : Union[np.ndarray, list, sm.UnitQuaternion]</span>
-</span><span id="L-341"><a href="#L-341"><span class="linenos">341</span></a><span class="sd">        Input quaternion(s) which can be a list, numpy array, or sm.UnitQuaternion.</span>
-</span><span id="L-342"><a href="#L-342"><span class="linenos">342</span></a>
-</span><span id="L-343"><a href="#L-343"><span class="linenos">343</span></a><span class="sd">    Returns</span>
-</span><span id="L-344"><a href="#L-344"><span class="linenos">344</span></a><span class="sd">    -------</span>
-</span><span id="L-345"><a href="#L-345"><span class="linenos">345</span></a><span class="sd">    np.ndarray</span>
-</span><span id="L-346"><a href="#L-346"><span class="linenos">346</span></a><span class="sd">        The conjugated array of quaternions.</span>
-</span><span id="L-347"><a href="#L-347"><span class="linenos">347</span></a>
-</span><span id="L-348"><a href="#L-348"><span class="linenos">348</span></a><span class="sd">    Raises</span>
-</span><span id="L-349"><a href="#L-349"><span class="linenos">349</span></a><span class="sd">    ------</span>
-</span><span id="L-350"><a href="#L-350"><span class="linenos">350</span></a><span class="sd">    ValueError</span>
-</span><span id="L-351"><a href="#L-351"><span class="linenos">351</span></a><span class="sd">        If the input cannot be converted to a valid quaternion array.</span>
-</span><span id="L-352"><a href="#L-352"><span class="linenos">352</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-353"><a href="#L-353"><span class="linenos">353</span></a>    <span class="c1"># Convert sm.UnitQuaternion to numpy array</span>
-</span><span id="L-354"><a href="#L-354"><span class="linenos">354</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">):</span>
-</span><span id="L-355"><a href="#L-355"><span class="linenos">355</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">q</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="o">*</span><span class="n">q</span><span class="o">.</span><span class="n">v</span><span class="p">])</span>
+</span><span id="L-338"><a href="#L-338"><span class="linenos">338</span></a>    <span class="c1"># Compute the angle</span>
+</span><span id="L-339"><a href="#L-339"><span class="linenos">339</span></a>    <span class="n">angles</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+</span><span id="L-340"><a href="#L-340"><span class="linenos">340</span></a>
+</span><span id="L-341"><a href="#L-341"><span class="linenos">341</span></a>    <span class="c1"># Compute the axis, avoiding division by zero</span>
+</span><span id="L-342"><a href="#L-342"><span class="linenos">342</span></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="L-343"><a href="#L-343"><span class="linenos">343</span></a>    <span class="n">axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+</span><span id="L-344"><a href="#L-344"><span class="linenos">344</span></a>        <span class="n">s</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">1e-5</span><span class="p">,</span> <span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">/</span> <span class="n">s</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">],</span> <span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span>
+</span><span id="L-345"><a href="#L-345"><span class="linenos">345</span></a>    <span class="p">)</span>
+</span><span id="L-346"><a href="#L-346"><span class="linenos">346</span></a>
+</span><span id="L-347"><a href="#L-347"><span class="linenos">347</span></a>    <span class="c1"># Concatenate the axis and angle to form a 4D representation</span>
+</span><span id="L-348"><a href="#L-348"><span class="linenos">348</span></a>    <span class="n">axis_angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">((</span><span class="n">axis</span><span class="p">,</span> <span class="n">angles</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]))</span>
+</span><span id="L-349"><a href="#L-349"><span class="linenos">349</span></a>
+</span><span id="L-350"><a href="#L-350"><span class="linenos">350</span></a>    <span class="c1"># If the original input was a single quaternion, return a single axis-angle</span>
+</span><span id="L-351"><a href="#L-351"><span class="linenos">351</span></a>    <span class="k">if</span> <span class="n">axis_angle</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="L-352"><a href="#L-352"><span class="linenos">352</span></a>        <span class="k">return</span> <span class="n">axis_angle</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="L-353"><a href="#L-353"><span class="linenos">353</span></a>
+</span><span id="L-354"><a href="#L-354"><span class="linenos">354</span></a>    <span class="k">return</span> <span class="n">axis_angle</span>
+</span><span id="L-355"><a href="#L-355"><span class="linenos">355</span></a>
 </span><span id="L-356"><a href="#L-356"><span class="linenos">356</span></a>
-</span><span id="L-357"><a href="#L-357"><span class="linenos">357</span></a>    <span class="c1"># Convert list to numpy array</span>
-</span><span id="L-358"><a href="#L-358"><span class="linenos">358</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span id="L-359"><a href="#L-359"><span class="linenos">359</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="L-357"><a href="#L-357"><span class="linenos">357</span></a><span class="k">def</span> <span class="nf">conj</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="L-358"><a href="#L-358"><span class="linenos">358</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-359"><a href="#L-359"><span class="linenos">359</span></a><span class="sd">    Compute the conjugate of an array of quaternions.</span>
 </span><span id="L-360"><a href="#L-360"><span class="linenos">360</span></a>
-</span><span id="L-361"><a href="#L-361"><span class="linenos">361</span></a>    <span class="c1"># Ensure the array is 1D or higher and has the correct shape</span>
-</span><span id="L-362"><a href="#L-362"><span class="linenos">362</span></a>    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="L-363"><a href="#L-363"><span class="linenos">363</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-</span><span id="L-364"><a href="#L-364"><span class="linenos">364</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;1D quaternion must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
-</span><span id="L-365"><a href="#L-365"><span class="linenos">365</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
-</span><span id="L-366"><a href="#L-366"><span class="linenos">366</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
-</span><span id="L-367"><a href="#L-367"><span class="linenos">367</span></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="L-368"><a href="#L-368"><span class="linenos">368</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-</span><span id="L-369"><a href="#L-369"><span class="linenos">369</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Quaternions must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
-</span><span id="L-370"><a href="#L-370"><span class="linenos">370</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
-</span><span id="L-371"><a href="#L-371"><span class="linenos">371</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
-</span><span id="L-372"><a href="#L-372"><span class="linenos">372</span></a>
-</span><span id="L-373"><a href="#L-373"><span class="linenos">373</span></a>    <span class="k">return</span> <span class="n">q_conj</span>
-</span><span id="L-374"><a href="#L-374"><span class="linenos">374</span></a>
-</span><span id="L-375"><a href="#L-375"><span class="linenos">375</span></a>
-</span><span id="L-376"><a href="#L-376"><span class="linenos">376</span></a><span class="k">def</span> <span class="nf">npq2np</span><span class="p">(</span><span class="n">npq</span><span class="p">:</span> <span class="n">quaternion</span><span class="o">.</span><span class="n">quaternion</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="L-377"><a href="#L-377"><span class="linenos">377</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-378"><a href="#L-378"><span class="linenos">378</span></a><span class="sd">    Convert a numpy quaternion to a numpy array.</span>
+</span><span id="L-361"><a href="#L-361"><span class="linenos">361</span></a><span class="sd">    Parameters</span>
+</span><span id="L-362"><a href="#L-362"><span class="linenos">362</span></a><span class="sd">    ----------</span>
+</span><span id="L-363"><a href="#L-363"><span class="linenos">363</span></a><span class="sd">    q : Union[np.ndarray, list, sm.UnitQuaternion]</span>
+</span><span id="L-364"><a href="#L-364"><span class="linenos">364</span></a><span class="sd">        Input quaternion(s) which can be a list, numpy array, or sm.UnitQuaternion.</span>
+</span><span id="L-365"><a href="#L-365"><span class="linenos">365</span></a>
+</span><span id="L-366"><a href="#L-366"><span class="linenos">366</span></a><span class="sd">    Returns</span>
+</span><span id="L-367"><a href="#L-367"><span class="linenos">367</span></a><span class="sd">    -------</span>
+</span><span id="L-368"><a href="#L-368"><span class="linenos">368</span></a><span class="sd">    np.ndarray</span>
+</span><span id="L-369"><a href="#L-369"><span class="linenos">369</span></a><span class="sd">        The conjugated array of quaternions.</span>
+</span><span id="L-370"><a href="#L-370"><span class="linenos">370</span></a>
+</span><span id="L-371"><a href="#L-371"><span class="linenos">371</span></a><span class="sd">    Raises</span>
+</span><span id="L-372"><a href="#L-372"><span class="linenos">372</span></a><span class="sd">    ------</span>
+</span><span id="L-373"><a href="#L-373"><span class="linenos">373</span></a><span class="sd">    ValueError</span>
+</span><span id="L-374"><a href="#L-374"><span class="linenos">374</span></a><span class="sd">        If the input cannot be converted to a valid quaternion array.</span>
+</span><span id="L-375"><a href="#L-375"><span class="linenos">375</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-376"><a href="#L-376"><span class="linenos">376</span></a>    <span class="c1"># Convert sm.UnitQuaternion to numpy array</span>
+</span><span id="L-377"><a href="#L-377"><span class="linenos">377</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">):</span>
+</span><span id="L-378"><a href="#L-378"><span class="linenos">378</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">q</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="o">*</span><span class="n">q</span><span class="o">.</span><span class="n">v</span><span class="p">])</span>
 </span><span id="L-379"><a href="#L-379"><span class="linenos">379</span></a>
-</span><span id="L-380"><a href="#L-380"><span class="linenos">380</span></a><span class="sd">    Parameters</span>
-</span><span id="L-381"><a href="#L-381"><span class="linenos">381</span></a><span class="sd">    ----------</span>
-</span><span id="L-382"><a href="#L-382"><span class="linenos">382</span></a><span class="sd">    npq : np.quaternion</span>
-</span><span id="L-383"><a href="#L-383"><span class="linenos">383</span></a><span class="sd">        A quaternion from the numpy.quaternion library.</span>
-</span><span id="L-384"><a href="#L-384"><span class="linenos">384</span></a>
-</span><span id="L-385"><a href="#L-385"><span class="linenos">385</span></a><span class="sd">    Returns</span>
-</span><span id="L-386"><a href="#L-386"><span class="linenos">386</span></a><span class="sd">    -------</span>
-</span><span id="L-387"><a href="#L-387"><span class="linenos">387</span></a><span class="sd">    np.ndarray</span>
-</span><span id="L-388"><a href="#L-388"><span class="linenos">388</span></a><span class="sd">        A numpy array with 4 elements representing the quaternion (w, x, y, z).</span>
-</span><span id="L-389"><a href="#L-389"><span class="linenos">389</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-390"><a href="#L-390"><span class="linenos">390</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">npq</span><span class="o">.</span><span class="n">w</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">z</span><span class="p">])</span>
-</span><span id="L-391"><a href="#L-391"><span class="linenos">391</span></a>
-</span><span id="L-392"><a href="#L-392"><span class="linenos">392</span></a>
-</span><span id="L-393"><a href="#L-393"><span class="linenos">393</span></a><span class="k">def</span> <span class="nf">euclidean_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="L-394"><a href="#L-394"><span class="linenos">394</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-395"><a href="#L-395"><span class="linenos">395</span></a><span class="sd">    Calculate the Euclidean distance between the translation components of two SE3 poses.</span>
-</span><span id="L-396"><a href="#L-396"><span class="linenos">396</span></a>
-</span><span id="L-397"><a href="#L-397"><span class="linenos">397</span></a><span class="sd">    Parameters</span>
-</span><span id="L-398"><a href="#L-398"><span class="linenos">398</span></a><span class="sd">    ----------</span>
-</span><span id="L-399"><a href="#L-399"><span class="linenos">399</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="L-400"><a href="#L-400"><span class="linenos">400</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="L-401"><a href="#L-401"><span class="linenos">401</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="L-402"><a href="#L-402"><span class="linenos">402</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="L-403"><a href="#L-403"><span class="linenos">403</span></a>
-</span><span id="L-404"><a href="#L-404"><span class="linenos">404</span></a><span class="sd">    Returns</span>
-</span><span id="L-405"><a href="#L-405"><span class="linenos">405</span></a><span class="sd">    -------</span>
-</span><span id="L-406"><a href="#L-406"><span class="linenos">406</span></a><span class="sd">    float</span>
-</span><span id="L-407"><a href="#L-407"><span class="linenos">407</span></a><span class="sd">        The Euclidean distance between the translation components of T1 and T2.</span>
-</span><span id="L-408"><a href="#L-408"><span class="linenos">408</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-409"><a href="#L-409"><span class="linenos">409</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">t</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span><span class="p">)</span>
-</span><span id="L-410"><a href="#L-410"><span class="linenos">410</span></a>
-</span><span id="L-411"><a href="#L-411"><span class="linenos">411</span></a>
-</span><span id="L-412"><a href="#L-412"><span class="linenos">412</span></a><span class="k">def</span> <span class="nf">angular_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="L-413"><a href="#L-413"><span class="linenos">413</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-414"><a href="#L-414"><span class="linenos">414</span></a><span class="sd">    Calculate the angular distance between the rotation components of two SE3 poses.</span>
+</span><span id="L-380"><a href="#L-380"><span class="linenos">380</span></a>    <span class="c1"># Convert list to numpy array</span>
+</span><span id="L-381"><a href="#L-381"><span class="linenos">381</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span id="L-382"><a href="#L-382"><span class="linenos">382</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="L-383"><a href="#L-383"><span class="linenos">383</span></a>
+</span><span id="L-384"><a href="#L-384"><span class="linenos">384</span></a>    <span class="c1"># Ensure the array is 1D or higher and has the correct shape</span>
+</span><span id="L-385"><a href="#L-385"><span class="linenos">385</span></a>    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="L-386"><a href="#L-386"><span class="linenos">386</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+</span><span id="L-387"><a href="#L-387"><span class="linenos">387</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;1D quaternion must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
+</span><span id="L-388"><a href="#L-388"><span class="linenos">388</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="L-389"><a href="#L-389"><span class="linenos">389</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
+</span><span id="L-390"><a href="#L-390"><span class="linenos">390</span></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="L-391"><a href="#L-391"><span class="linenos">391</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+</span><span id="L-392"><a href="#L-392"><span class="linenos">392</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Quaternions must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
+</span><span id="L-393"><a href="#L-393"><span class="linenos">393</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="L-394"><a href="#L-394"><span class="linenos">394</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
+</span><span id="L-395"><a href="#L-395"><span class="linenos">395</span></a>
+</span><span id="L-396"><a href="#L-396"><span class="linenos">396</span></a>    <span class="k">return</span> <span class="n">q_conj</span>
+</span><span id="L-397"><a href="#L-397"><span class="linenos">397</span></a>
+</span><span id="L-398"><a href="#L-398"><span class="linenos">398</span></a>
+</span><span id="L-399"><a href="#L-399"><span class="linenos">399</span></a><span class="k">def</span> <span class="nf">npq2np</span><span class="p">(</span><span class="n">npq</span><span class="p">:</span> <span class="n">quaternion</span><span class="o">.</span><span class="n">quaternion</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="L-400"><a href="#L-400"><span class="linenos">400</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-401"><a href="#L-401"><span class="linenos">401</span></a><span class="sd">    Convert a numpy quaternion to a numpy array.</span>
+</span><span id="L-402"><a href="#L-402"><span class="linenos">402</span></a>
+</span><span id="L-403"><a href="#L-403"><span class="linenos">403</span></a><span class="sd">    Parameters</span>
+</span><span id="L-404"><a href="#L-404"><span class="linenos">404</span></a><span class="sd">    ----------</span>
+</span><span id="L-405"><a href="#L-405"><span class="linenos">405</span></a><span class="sd">    npq : np.quaternion</span>
+</span><span id="L-406"><a href="#L-406"><span class="linenos">406</span></a><span class="sd">        A quaternion from the numpy.quaternion library.</span>
+</span><span id="L-407"><a href="#L-407"><span class="linenos">407</span></a>
+</span><span id="L-408"><a href="#L-408"><span class="linenos">408</span></a><span class="sd">    Returns</span>
+</span><span id="L-409"><a href="#L-409"><span class="linenos">409</span></a><span class="sd">    -------</span>
+</span><span id="L-410"><a href="#L-410"><span class="linenos">410</span></a><span class="sd">    np.ndarray</span>
+</span><span id="L-411"><a href="#L-411"><span class="linenos">411</span></a><span class="sd">        A numpy array with 4 elements representing the quaternion (w, x, y, z).</span>
+</span><span id="L-412"><a href="#L-412"><span class="linenos">412</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-413"><a href="#L-413"><span class="linenos">413</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">npq</span><span class="o">.</span><span class="n">w</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">z</span><span class="p">])</span>
+</span><span id="L-414"><a href="#L-414"><span class="linenos">414</span></a>
 </span><span id="L-415"><a href="#L-415"><span class="linenos">415</span></a>
-</span><span id="L-416"><a href="#L-416"><span class="linenos">416</span></a><span class="sd">    Parameters</span>
-</span><span id="L-417"><a href="#L-417"><span class="linenos">417</span></a><span class="sd">    ----------</span>
-</span><span id="L-418"><a href="#L-418"><span class="linenos">418</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="L-419"><a href="#L-419"><span class="linenos">419</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="L-420"><a href="#L-420"><span class="linenos">420</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="L-421"><a href="#L-421"><span class="linenos">421</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="L-422"><a href="#L-422"><span class="linenos">422</span></a>
-</span><span id="L-423"><a href="#L-423"><span class="linenos">423</span></a><span class="sd">    Returns</span>
-</span><span id="L-424"><a href="#L-424"><span class="linenos">424</span></a><span class="sd">    -------</span>
-</span><span id="L-425"><a href="#L-425"><span class="linenos">425</span></a><span class="sd">    float</span>
-</span><span id="L-426"><a href="#L-426"><span class="linenos">426</span></a><span class="sd">        The angular distance between the rotation components of T1 and T2 in radians.</span>
-</span><span id="L-427"><a href="#L-427"><span class="linenos">427</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-428"><a href="#L-428"><span class="linenos">428</span></a>    <span class="n">q1</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
-</span><span id="L-429"><a href="#L-429"><span class="linenos">429</span></a>    <span class="n">q2</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
-</span><span id="L-430"><a href="#L-430"><span class="linenos">430</span></a>    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q1</span><span class="o">.</span><span class="n">vec</span><span class="p">,</span> <span class="n">q2</span><span class="o">.</span><span class="n">vec</span><span class="p">)))</span>
-</span><span id="L-431"><a href="#L-431"><span class="linenos">431</span></a>
-</span><span id="L-432"><a href="#L-432"><span class="linenos">432</span></a>
-</span><span id="L-433"><a href="#L-433"><span class="linenos">433</span></a><span class="k">def</span> <span class="nf">pose_distance</span><span class="p">(</span>
-</span><span id="L-434"><a href="#L-434"><span class="linenos">434</span></a>    <span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
-</span><span id="L-435"><a href="#L-435"><span class="linenos">435</span></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="L-416"><a href="#L-416"><span class="linenos">416</span></a><span class="k">def</span> <span class="nf">euclidean_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="L-417"><a href="#L-417"><span class="linenos">417</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-418"><a href="#L-418"><span class="linenos">418</span></a><span class="sd">    Calculate the Euclidean distance between the translation components of two SE3 poses.</span>
+</span><span id="L-419"><a href="#L-419"><span class="linenos">419</span></a>
+</span><span id="L-420"><a href="#L-420"><span class="linenos">420</span></a><span class="sd">    Parameters</span>
+</span><span id="L-421"><a href="#L-421"><span class="linenos">421</span></a><span class="sd">    ----------</span>
+</span><span id="L-422"><a href="#L-422"><span class="linenos">422</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="L-423"><a href="#L-423"><span class="linenos">423</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="L-424"><a href="#L-424"><span class="linenos">424</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="L-425"><a href="#L-425"><span class="linenos">425</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="L-426"><a href="#L-426"><span class="linenos">426</span></a>
+</span><span id="L-427"><a href="#L-427"><span class="linenos">427</span></a><span class="sd">    Returns</span>
+</span><span id="L-428"><a href="#L-428"><span class="linenos">428</span></a><span class="sd">    -------</span>
+</span><span id="L-429"><a href="#L-429"><span class="linenos">429</span></a><span class="sd">    float</span>
+</span><span id="L-430"><a href="#L-430"><span class="linenos">430</span></a><span class="sd">        The Euclidean distance between the translation components of T1 and T2.</span>
+</span><span id="L-431"><a href="#L-431"><span class="linenos">431</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-432"><a href="#L-432"><span class="linenos">432</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">t</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span><span class="p">)</span>
+</span><span id="L-433"><a href="#L-433"><span class="linenos">433</span></a>
+</span><span id="L-434"><a href="#L-434"><span class="linenos">434</span></a>
+</span><span id="L-435"><a href="#L-435"><span class="linenos">435</span></a><span class="k">def</span> <span class="nf">angular_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 </span><span id="L-436"><a href="#L-436"><span class="linenos">436</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-437"><a href="#L-437"><span class="linenos">437</span></a><span class="sd">    Calculate the combined distance between two SE3 poses using a weighted sum of</span>
-</span><span id="L-438"><a href="#L-438"><span class="linenos">438</span></a><span class="sd">    translational and angular distances.</span>
-</span><span id="L-439"><a href="#L-439"><span class="linenos">439</span></a>
-</span><span id="L-440"><a href="#L-440"><span class="linenos">440</span></a><span class="sd">    Parameters</span>
-</span><span id="L-441"><a href="#L-441"><span class="linenos">441</span></a><span class="sd">    ----------</span>
-</span><span id="L-442"><a href="#L-442"><span class="linenos">442</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="L-443"><a href="#L-443"><span class="linenos">443</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="L-444"><a href="#L-444"><span class="linenos">444</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="L-445"><a href="#L-445"><span class="linenos">445</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="L-446"><a href="#L-446"><span class="linenos">446</span></a><span class="sd">    alpha : float, optional</span>
-</span><span id="L-447"><a href="#L-447"><span class="linenos">447</span></a><span class="sd">        Weight for the translational distance. Default is 1.0.</span>
-</span><span id="L-448"><a href="#L-448"><span class="linenos">448</span></a><span class="sd">    beta : float, optional</span>
-</span><span id="L-449"><a href="#L-449"><span class="linenos">449</span></a><span class="sd">        Weight for the angular distance. Default is 1.0.</span>
-</span><span id="L-450"><a href="#L-450"><span class="linenos">450</span></a>
-</span><span id="L-451"><a href="#L-451"><span class="linenos">451</span></a><span class="sd">    Returns</span>
-</span><span id="L-452"><a href="#L-452"><span class="linenos">452</span></a><span class="sd">    -------</span>
-</span><span id="L-453"><a href="#L-453"><span class="linenos">453</span></a><span class="sd">    float</span>
-</span><span id="L-454"><a href="#L-454"><span class="linenos">454</span></a><span class="sd">        The combined pose distance.</span>
-</span><span id="L-455"><a href="#L-455"><span class="linenos">455</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-456"><a href="#L-456"><span class="linenos">456</span></a>    <span class="n">trans_dist</span> <span class="o">=</span> <span class="n">euclidean_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">T2</span><span class="p">)</span>
-</span><span id="L-457"><a href="#L-457"><span class="linenos">457</span></a>    <span class="n">ang_dist</span> <span class="o">=</span> <span class="n">angular_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">T2</span><span class="p">)</span>
-</span><span id="L-458"><a href="#L-458"><span class="linenos">458</span></a>    <span class="k">return</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">trans_dist</span> <span class="o">+</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">ang_dist</span>
+</span><span id="L-437"><a href="#L-437"><span class="linenos">437</span></a><span class="sd">    Calculate the angular distance between the rotation components of two SE3 poses.</span>
+</span><span id="L-438"><a href="#L-438"><span class="linenos">438</span></a>
+</span><span id="L-439"><a href="#L-439"><span class="linenos">439</span></a><span class="sd">    Parameters</span>
+</span><span id="L-440"><a href="#L-440"><span class="linenos">440</span></a><span class="sd">    ----------</span>
+</span><span id="L-441"><a href="#L-441"><span class="linenos">441</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="L-442"><a href="#L-442"><span class="linenos">442</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="L-443"><a href="#L-443"><span class="linenos">443</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="L-444"><a href="#L-444"><span class="linenos">444</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="L-445"><a href="#L-445"><span class="linenos">445</span></a>
+</span><span id="L-446"><a href="#L-446"><span class="linenos">446</span></a><span class="sd">    Returns</span>
+</span><span id="L-447"><a href="#L-447"><span class="linenos">447</span></a><span class="sd">    -------</span>
+</span><span id="L-448"><a href="#L-448"><span class="linenos">448</span></a><span class="sd">    float</span>
+</span><span id="L-449"><a href="#L-449"><span class="linenos">449</span></a><span class="sd">        The angular distance between the rotation components of T1 and T2 in radians.</span>
+</span><span id="L-450"><a href="#L-450"><span class="linenos">450</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-451"><a href="#L-451"><span class="linenos">451</span></a>    <span class="n">q1</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
+</span><span id="L-452"><a href="#L-452"><span class="linenos">452</span></a>    <span class="n">q2</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
+</span><span id="L-453"><a href="#L-453"><span class="linenos">453</span></a>    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q1</span><span class="o">.</span><span class="n">vec</span><span class="p">,</span> <span class="n">q2</span><span class="o">.</span><span class="n">vec</span><span class="p">)))</span>
+</span><span id="L-454"><a href="#L-454"><span class="linenos">454</span></a>
+</span><span id="L-455"><a href="#L-455"><span class="linenos">455</span></a>
+</span><span id="L-456"><a href="#L-456"><span class="linenos">456</span></a><span class="k">def</span> <span class="nf">frobenius_norm</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="L-457"><a href="#L-457"><span class="linenos">457</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-458"><a href="#L-458"><span class="linenos">458</span></a><span class="sd">    Calculate the Frobenius norm of the difference between two SE3 transformation matrices.</span>
 </span><span id="L-459"><a href="#L-459"><span class="linenos">459</span></a>
-</span><span id="L-460"><a href="#L-460"><span class="linenos">460</span></a>
-</span><span id="L-461"><a href="#L-461"><span class="linenos">461</span></a><span class="k">def</span> <span class="nf">frobenius_norm</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="L-462"><a href="#L-462"><span class="linenos">462</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-463"><a href="#L-463"><span class="linenos">463</span></a><span class="sd">    Calculate the Frobenius norm of the difference between two SE3 transformation matrices.</span>
-</span><span id="L-464"><a href="#L-464"><span class="linenos">464</span></a>
-</span><span id="L-465"><a href="#L-465"><span class="linenos">465</span></a><span class="sd">    Parameters</span>
-</span><span id="L-466"><a href="#L-466"><span class="linenos">466</span></a><span class="sd">    ----------</span>
-</span><span id="L-467"><a href="#L-467"><span class="linenos">467</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="L-468"><a href="#L-468"><span class="linenos">468</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="L-469"><a href="#L-469"><span class="linenos">469</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="L-470"><a href="#L-470"><span class="linenos">470</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="L-471"><a href="#L-471"><span class="linenos">471</span></a>
-</span><span id="L-472"><a href="#L-472"><span class="linenos">472</span></a><span class="sd">    Returns</span>
-</span><span id="L-473"><a href="#L-473"><span class="linenos">473</span></a><span class="sd">    -------</span>
-</span><span id="L-474"><a href="#L-474"><span class="linenos">474</span></a><span class="sd">    float</span>
-</span><span id="L-475"><a href="#L-475"><span class="linenos">475</span></a><span class="sd">        The Frobenius norm of the difference between the transformation matrices of T1 and T2.</span>
-</span><span id="L-476"><a href="#L-476"><span class="linenos">476</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-477"><a href="#L-477"><span class="linenos">477</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="s2">&quot;fro&quot;</span><span class="p">)</span>
+</span><span id="L-460"><a href="#L-460"><span class="linenos">460</span></a><span class="sd">    Parameters</span>
+</span><span id="L-461"><a href="#L-461"><span class="linenos">461</span></a><span class="sd">    ----------</span>
+</span><span id="L-462"><a href="#L-462"><span class="linenos">462</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="L-463"><a href="#L-463"><span class="linenos">463</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="L-464"><a href="#L-464"><span class="linenos">464</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="L-465"><a href="#L-465"><span class="linenos">465</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="L-466"><a href="#L-466"><span class="linenos">466</span></a>
+</span><span id="L-467"><a href="#L-467"><span class="linenos">467</span></a><span class="sd">    Returns</span>
+</span><span id="L-468"><a href="#L-468"><span class="linenos">468</span></a><span class="sd">    -------</span>
+</span><span id="L-469"><a href="#L-469"><span class="linenos">469</span></a><span class="sd">    float</span>
+</span><span id="L-470"><a href="#L-470"><span class="linenos">470</span></a><span class="sd">        The Frobenius norm of the difference between the transformation matrices of T1 and T2.</span>
+</span><span id="L-471"><a href="#L-471"><span class="linenos">471</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-472"><a href="#L-472"><span class="linenos">472</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="s2">&quot;fro&quot;</span><span class="p">)</span>
+</span><span id="L-473"><a href="#L-473"><span class="linenos">473</span></a>
+</span><span id="L-474"><a href="#L-474"><span class="linenos">474</span></a>
+</span><span id="L-475"><a href="#L-475"><span class="linenos">475</span></a><span class="k">def</span> <span class="nf">geodesic_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="L-476"><a href="#L-476"><span class="linenos">476</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-477"><a href="#L-477"><span class="linenos">477</span></a><span class="sd">    Calculate the geodesic distance between two SE3 poses.</span>
 </span><span id="L-478"><a href="#L-478"><span class="linenos">478</span></a>
-</span><span id="L-479"><a href="#L-479"><span class="linenos">479</span></a>
-</span><span id="L-480"><a href="#L-480"><span class="linenos">480</span></a><span class="k">def</span> <span class="nf">geodesic_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="L-481"><a href="#L-481"><span class="linenos">481</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-482"><a href="#L-482"><span class="linenos">482</span></a><span class="sd">    Calculate the geodesic distance between two SE3 poses.</span>
-</span><span id="L-483"><a href="#L-483"><span class="linenos">483</span></a>
-</span><span id="L-484"><a href="#L-484"><span class="linenos">484</span></a><span class="sd">    Parameters</span>
-</span><span id="L-485"><a href="#L-485"><span class="linenos">485</span></a><span class="sd">    ----------</span>
-</span><span id="L-486"><a href="#L-486"><span class="linenos">486</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="L-487"><a href="#L-487"><span class="linenos">487</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="L-488"><a href="#L-488"><span class="linenos">488</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="L-489"><a href="#L-489"><span class="linenos">489</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="L-490"><a href="#L-490"><span class="linenos">490</span></a>
-</span><span id="L-491"><a href="#L-491"><span class="linenos">491</span></a><span class="sd">    Returns</span>
-</span><span id="L-492"><a href="#L-492"><span class="linenos">492</span></a><span class="sd">    -------</span>
-</span><span id="L-493"><a href="#L-493"><span class="linenos">493</span></a><span class="sd">    float</span>
-</span><span id="L-494"><a href="#L-494"><span class="linenos">494</span></a><span class="sd">        The geodesic distance between T1 and T2.</span>
-</span><span id="L-495"><a href="#L-495"><span class="linenos">495</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-496"><a href="#L-496"><span class="linenos">496</span></a>    <span class="n">T_diff</span> <span class="o">=</span> <span class="n">T1</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="n">T2</span>
-</span><span id="L-497"><a href="#L-497"><span class="linenos">497</span></a>    <span class="n">log_map</span> <span class="o">=</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="o">.</span><span class="n">Log</span><span class="p">(</span><span class="n">T_diff</span><span class="p">)</span>
-</span><span id="L-498"><a href="#L-498"><span class="linenos">498</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">log_map</span><span class="p">)</span>
+</span><span id="L-479"><a href="#L-479"><span class="linenos">479</span></a><span class="sd">    Parameters</span>
+</span><span id="L-480"><a href="#L-480"><span class="linenos">480</span></a><span class="sd">    ----------</span>
+</span><span id="L-481"><a href="#L-481"><span class="linenos">481</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="L-482"><a href="#L-482"><span class="linenos">482</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="L-483"><a href="#L-483"><span class="linenos">483</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="L-484"><a href="#L-484"><span class="linenos">484</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="L-485"><a href="#L-485"><span class="linenos">485</span></a>
+</span><span id="L-486"><a href="#L-486"><span class="linenos">486</span></a><span class="sd">    Returns</span>
+</span><span id="L-487"><a href="#L-487"><span class="linenos">487</span></a><span class="sd">    -------</span>
+</span><span id="L-488"><a href="#L-488"><span class="linenos">488</span></a><span class="sd">    float</span>
+</span><span id="L-489"><a href="#L-489"><span class="linenos">489</span></a><span class="sd">        The geodesic distance between T1 and T2.</span>
+</span><span id="L-490"><a href="#L-490"><span class="linenos">490</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-491"><a href="#L-491"><span class="linenos">491</span></a>    <span class="n">T_diff</span> <span class="o">=</span> <span class="n">T1</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="n">T2</span>
+</span><span id="L-492"><a href="#L-492"><span class="linenos">492</span></a>    <span class="n">log_map</span> <span class="o">=</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">T_diff</span><span class="p">)</span>
+</span><span id="L-493"><a href="#L-493"><span class="linenos">493</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">log_map</span><span class="p">)</span>
+</span><span id="L-494"><a href="#L-494"><span class="linenos">494</span></a>
+</span><span id="L-495"><a href="#L-495"><span class="linenos">495</span></a>
+</span><span id="L-496"><a href="#L-496"><span class="linenos">496</span></a><span class="k">def</span> <span class="nf">hausdorff_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="L-497"><a href="#L-497"><span class="linenos">497</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-498"><a href="#L-498"><span class="linenos">498</span></a><span class="sd">    Calculate the Hausdorff distance between two SE3 poses given a set of points.</span>
 </span><span id="L-499"><a href="#L-499"><span class="linenos">499</span></a>
-</span><span id="L-500"><a href="#L-500"><span class="linenos">500</span></a>
-</span><span id="L-501"><a href="#L-501"><span class="linenos">501</span></a><span class="k">def</span> <span class="nf">hausdorff_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="L-502"><a href="#L-502"><span class="linenos">502</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-503"><a href="#L-503"><span class="linenos">503</span></a><span class="sd">    Calculate the Hausdorff distance between two SE3 poses given a set of points.</span>
-</span><span id="L-504"><a href="#L-504"><span class="linenos">504</span></a>
-</span><span id="L-505"><a href="#L-505"><span class="linenos">505</span></a><span class="sd">    Parameters</span>
-</span><span id="L-506"><a href="#L-506"><span class="linenos">506</span></a><span class="sd">    ----------</span>
-</span><span id="L-507"><a href="#L-507"><span class="linenos">507</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="L-508"><a href="#L-508"><span class="linenos">508</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="L-509"><a href="#L-509"><span class="linenos">509</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="L-510"><a href="#L-510"><span class="linenos">510</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="L-511"><a href="#L-511"><span class="linenos">511</span></a><span class="sd">    points : np.ndarray</span>
-</span><span id="L-512"><a href="#L-512"><span class="linenos">512</span></a><span class="sd">        A set of points to compare the transformed poses.</span>
-</span><span id="L-513"><a href="#L-513"><span class="linenos">513</span></a>
-</span><span id="L-514"><a href="#L-514"><span class="linenos">514</span></a><span class="sd">    Returns</span>
-</span><span id="L-515"><a href="#L-515"><span class="linenos">515</span></a><span class="sd">    -------</span>
-</span><span id="L-516"><a href="#L-516"><span class="linenos">516</span></a><span class="sd">    float</span>
-</span><span id="L-517"><a href="#L-517"><span class="linenos">517</span></a><span class="sd">        The Hausdorff distance between T1 and T2.</span>
-</span><span id="L-518"><a href="#L-518"><span class="linenos">518</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-519"><a href="#L-519"><span class="linenos">519</span></a>    <span class="n">transformed_points_T1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T1</span><span class="o">.</span><span class="n">t</span>
-</span><span id="L-520"><a href="#L-520"><span class="linenos">520</span></a>    <span class="n">transformed_points_T2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span>
-</span><span id="L-521"><a href="#L-521"><span class="linenos">521</span></a>
-</span><span id="L-522"><a href="#L-522"><span class="linenos">522</span></a>    <span class="n">dist_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span>
-</span><span id="L-523"><a href="#L-523"><span class="linenos">523</span></a>        <span class="n">transformed_points_T1</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>
-</span><span id="L-524"><a href="#L-524"><span class="linenos">524</span></a>        <span class="o">-</span> <span class="n">transformed_points_T2</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span>
-</span><span id="L-525"><a href="#L-525"><span class="linenos">525</span></a>        <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-</span><span id="L-526"><a href="#L-526"><span class="linenos">526</span></a>    <span class="p">)</span>
-</span><span id="L-527"><a href="#L-527"><span class="linenos">527</span></a>    <span class="n">hausdorff_dist</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
-</span><span id="L-528"><a href="#L-528"><span class="linenos">528</span></a>        <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
-</span><span id="L-529"><a href="#L-529"><span class="linenos">529</span></a>    <span class="p">)</span>
-</span><span id="L-530"><a href="#L-530"><span class="linenos">530</span></a>    <span class="k">return</span> <span class="n">hausdorff_dist</span>
+</span><span id="L-500"><a href="#L-500"><span class="linenos">500</span></a><span class="sd">    Parameters</span>
+</span><span id="L-501"><a href="#L-501"><span class="linenos">501</span></a><span class="sd">    ----------</span>
+</span><span id="L-502"><a href="#L-502"><span class="linenos">502</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="L-503"><a href="#L-503"><span class="linenos">503</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="L-504"><a href="#L-504"><span class="linenos">504</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="L-505"><a href="#L-505"><span class="linenos">505</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="L-506"><a href="#L-506"><span class="linenos">506</span></a><span class="sd">    points : np.ndarray</span>
+</span><span id="L-507"><a href="#L-507"><span class="linenos">507</span></a><span class="sd">        A set of points to compare the transformed poses.</span>
+</span><span id="L-508"><a href="#L-508"><span class="linenos">508</span></a>
+</span><span id="L-509"><a href="#L-509"><span class="linenos">509</span></a><span class="sd">    Returns</span>
+</span><span id="L-510"><a href="#L-510"><span class="linenos">510</span></a><span class="sd">    -------</span>
+</span><span id="L-511"><a href="#L-511"><span class="linenos">511</span></a><span class="sd">    float</span>
+</span><span id="L-512"><a href="#L-512"><span class="linenos">512</span></a><span class="sd">        The Hausdorff distance between T1 and T2.</span>
+</span><span id="L-513"><a href="#L-513"><span class="linenos">513</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-514"><a href="#L-514"><span class="linenos">514</span></a>    <span class="n">transformed_points_T1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T1</span><span class="o">.</span><span class="n">t</span>
+</span><span id="L-515"><a href="#L-515"><span class="linenos">515</span></a>    <span class="n">transformed_points_T2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span>
+</span><span id="L-516"><a href="#L-516"><span class="linenos">516</span></a>
+</span><span id="L-517"><a href="#L-517"><span class="linenos">517</span></a>    <span class="n">dist_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span>
+</span><span id="L-518"><a href="#L-518"><span class="linenos">518</span></a>        <span class="n">transformed_points_T1</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>
+</span><span id="L-519"><a href="#L-519"><span class="linenos">519</span></a>        <span class="o">-</span> <span class="n">transformed_points_T2</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span>
+</span><span id="L-520"><a href="#L-520"><span class="linenos">520</span></a>        <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="L-521"><a href="#L-521"><span class="linenos">521</span></a>    <span class="p">)</span>
+</span><span id="L-522"><a href="#L-522"><span class="linenos">522</span></a>    <span class="n">hausdorff_dist</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+</span><span id="L-523"><a href="#L-523"><span class="linenos">523</span></a>        <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+</span><span id="L-524"><a href="#L-524"><span class="linenos">524</span></a>    <span class="p">)</span>
+</span><span id="L-525"><a href="#L-525"><span class="linenos">525</span></a>    <span class="k">return</span> <span class="n">hausdorff_dist</span>
 </span></pre></div>
 
 
@@ -653,17 +645,17 @@
             <span class="name">Vector</span>        =
 <span class="default_value">typing.Union[typing.List[float], typing.Tuple[float, ...]]</span>
 
-        
+
     </div>
     <a class="headerlink" href="#Vector"></a>
-    
-    
+
+
 
                 </section>
                 <section id="rotate_vector_2d">
                             <input id="rotate_vector_2d-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">rotate_vector_2d</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">vector</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>, </span><span class="param"><span class="n">angle</span><span class="p">:</span> <span class="nb">float</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -720,7 +712,7 @@ angle : float
                 <section id="dotproduct">
                             <input id="dotproduct-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">dotproduct</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">v1</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span>,</span><span class="param">	<span class="n">v2</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -791,7 +783,7 @@ ValueError
                 <section id="length">
                             <input id="length-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">length</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">v</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -849,7 +841,7 @@ ValueError
                 <section id="angle">
                             <input id="angle-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">angle</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">v1</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span>,</span><span class="param">	<span class="n">v2</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -920,7 +912,7 @@ ValueError
                 <section id="flip">
                             <input id="flip-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">flip</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">v</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -966,7 +958,7 @@ ValueError
                 <section id="gcd">
                             <input id="gcd-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">gcd</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">a</span><span class="p">:</span> <span class="nb">float</span>, </span><span class="param"><span class="n">b</span><span class="p">:</span> <span class="nb">float</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1019,7 +1011,7 @@ b : float
                 <section id="lcm">
                             <input id="lcm-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">lcm</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">a</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span>, </span><span class="param"><span class="n">b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1073,7 +1065,7 @@ b : float, optional
                 <section id="random_unit_quaternion">
                             <input id="random_unit_quaternion-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">random_unit_quaternion</span><span class="signature pdoc-code condensed">(<span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">quaternion</span><span class="o">.</span><span class="n">UnitQuaternion</span>:</span></span>
 
@@ -1119,7 +1111,7 @@ b : float, optional
                 <section id="normalize_vector">
                             <input id="normalize_vector-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">normalize_vector</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">v</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -1163,7 +1155,7 @@ b : float, optional
                 <section id="calculate_rotation_between_vectors">
                             <input id="calculate_rotation_between_vectors-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">calculate_rotation_between_vectors</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">v_from</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>, </span><span class="param"><span class="n">v_to</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -1231,7 +1223,7 @@ v_to : np.ndarray
                 <section id="arbitrary_orthogonal_vector">
                             <input id="arbitrary_orthogonal_vector-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">arbitrary_orthogonal_vector</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">vec</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -1287,46 +1279,72 @@ v_to : np.ndarray
                 <section id="quat_to_axang">
                             <input id="quat_to_axang-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
-        <span class="name">quat_to_axang</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">q</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">spatialmath</span><span class="o">.</span><span class="n">quaternion</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
+        <span class="name">quat_to_axang</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">q</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
                 <label class="view-source-button" for="quat_to_axang-view-source"><span>View Source</span></label>
 
     </div>
     <a class="headerlink" href="#quat_to_axang"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="quat_to_axang-315"><a href="#quat_to_axang-315"><span class="linenos">315</span></a><span class="k">def</span> <span class="nf">quat_to_axang</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">UnitQuaternion</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="quat_to_axang-315"><a href="#quat_to_axang-315"><span class="linenos">315</span></a><span class="k">def</span> <span class="nf">quat_to_axang</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 </span><span id="quat_to_axang-316"><a href="#quat_to_axang-316"><span class="linenos">316</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="quat_to_axang-317"><a href="#quat_to_axang-317"><span class="linenos">317</span></a><span class="sd">    Convert a list of quaternions to an axis-angle representation.</span>
+</span><span id="quat_to_axang-317"><a href="#quat_to_axang-317"><span class="linenos">317</span></a><span class="sd">    Convert a quaternion or an array of quaternions to a 4D axis-angle representation.</span>
 </span><span id="quat_to_axang-318"><a href="#quat_to_axang-318"><span class="linenos">318</span></a>
 </span><span id="quat_to_axang-319"><a href="#quat_to_axang-319"><span class="linenos">319</span></a><span class="sd">    Parameters</span>
 </span><span id="quat_to_axang-320"><a href="#quat_to_axang-320"><span class="linenos">320</span></a><span class="sd">    ----------</span>
-</span><span id="quat_to_axang-321"><a href="#quat_to_axang-321"><span class="linenos">321</span></a><span class="sd">    q : List[UnitQuaternion]</span>
-</span><span id="quat_to_axang-322"><a href="#quat_to_axang-322"><span class="linenos">322</span></a><span class="sd">        A list of unit quaternions.</span>
-</span><span id="quat_to_axang-323"><a href="#quat_to_axang-323"><span class="linenos">323</span></a>
-</span><span id="quat_to_axang-324"><a href="#quat_to_axang-324"><span class="linenos">324</span></a><span class="sd">    Returns</span>
-</span><span id="quat_to_axang-325"><a href="#quat_to_axang-325"><span class="linenos">325</span></a><span class="sd">    -------</span>
-</span><span id="quat_to_axang-326"><a href="#quat_to_axang-326"><span class="linenos">326</span></a><span class="sd">    np.ndarray</span>
-</span><span id="quat_to_axang-327"><a href="#quat_to_axang-327"><span class="linenos">327</span></a><span class="sd">        An array of axis-angle representations.</span>
-</span><span id="quat_to_axang-328"><a href="#quat_to_axang-328"><span class="linenos">328</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="quat_to_axang-329"><a href="#quat_to_axang-329"><span class="linenos">329</span></a>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)):</span>
-</span><span id="quat_to_axang-330"><a href="#quat_to_axang-330"><span class="linenos">330</span></a>        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">vec</span><span class="p">,</span> <span class="n">q</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">vec</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="quat_to_axang-331"><a href="#quat_to_axang-331"><span class="linenos">331</span></a>            <span class="n">q</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
-</span><span id="quat_to_axang-332"><a href="#quat_to_axang-332"><span class="linenos">332</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">qi</span><span class="o">.</span><span class="n">angvec</span><span class="p">()</span> <span class="k">for</span> <span class="n">qi</span> <span class="ow">in</span> <span class="n">q</span><span class="p">])</span>
+</span><span id="quat_to_axang-321"><a href="#quat_to_axang-321"><span class="linenos">321</span></a><span class="sd">    q : np.ndarray</span>
+</span><span id="quat_to_axang-322"><a href="#quat_to_axang-322"><span class="linenos">322</span></a><span class="sd">        A numpy array of shape (4,) representing a single quaternion (w, x, y, z)</span>
+</span><span id="quat_to_axang-323"><a href="#quat_to_axang-323"><span class="linenos">323</span></a><span class="sd">        or of shape (N, 4) representing N quaternions.</span>
+</span><span id="quat_to_axang-324"><a href="#quat_to_axang-324"><span class="linenos">324</span></a>
+</span><span id="quat_to_axang-325"><a href="#quat_to_axang-325"><span class="linenos">325</span></a><span class="sd">    Returns</span>
+</span><span id="quat_to_axang-326"><a href="#quat_to_axang-326"><span class="linenos">326</span></a><span class="sd">    -------</span>
+</span><span id="quat_to_axang-327"><a href="#quat_to_axang-327"><span class="linenos">327</span></a><span class="sd">    np.ndarray</span>
+</span><span id="quat_to_axang-328"><a href="#quat_to_axang-328"><span class="linenos">328</span></a><span class="sd">        A numpy array of shape (4,) representing the axis-angle of a single quaternion</span>
+</span><span id="quat_to_axang-329"><a href="#quat_to_axang-329"><span class="linenos">329</span></a><span class="sd">        (x, y, z, angle) or of shape (N, 4) representing the axis-angle representations</span>
+</span><span id="quat_to_axang-330"><a href="#quat_to_axang-330"><span class="linenos">330</span></a><span class="sd">        of N quaternions.</span>
+</span><span id="quat_to_axang-331"><a href="#quat_to_axang-331"><span class="linenos">331</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="quat_to_axang-332"><a href="#quat_to_axang-332"><span class="linenos">332</span></a>    <span class="c1"># Ensure the input is a 2D array for consistent processing</span>
+</span><span id="quat_to_axang-333"><a href="#quat_to_axang-333"><span class="linenos">333</span></a>    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="quat_to_axang-334"><a href="#quat_to_axang-334"><span class="linenos">334</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">expand_dims</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="quat_to_axang-335"><a href="#quat_to_axang-335"><span class="linenos">335</span></a>
+</span><span id="quat_to_axang-336"><a href="#quat_to_axang-336"><span class="linenos">336</span></a>    <span class="c1"># Normalize the quaternions</span>
+</span><span id="quat_to_axang-337"><a href="#quat_to_axang-337"><span class="linenos">337</span></a>    <span class="n">q_norm</span> <span class="o">=</span> <span class="n">q</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="quat_to_axang-338"><a href="#quat_to_axang-338"><span class="linenos">338</span></a>
+</span><span id="quat_to_axang-339"><a href="#quat_to_axang-339"><span class="linenos">339</span></a>    <span class="c1"># Compute the angle</span>
+</span><span id="quat_to_axang-340"><a href="#quat_to_axang-340"><span class="linenos">340</span></a>    <span class="n">angles</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+</span><span id="quat_to_axang-341"><a href="#quat_to_axang-341"><span class="linenos">341</span></a>
+</span><span id="quat_to_axang-342"><a href="#quat_to_axang-342"><span class="linenos">342</span></a>    <span class="c1"># Compute the axis, avoiding division by zero</span>
+</span><span id="quat_to_axang-343"><a href="#quat_to_axang-343"><span class="linenos">343</span></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="quat_to_axang-344"><a href="#quat_to_axang-344"><span class="linenos">344</span></a>    <span class="n">axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+</span><span id="quat_to_axang-345"><a href="#quat_to_axang-345"><span class="linenos">345</span></a>        <span class="n">s</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">1e-5</span><span class="p">,</span> <span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">/</span> <span class="n">s</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">],</span> <span class="n">q_norm</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span>
+</span><span id="quat_to_axang-346"><a href="#quat_to_axang-346"><span class="linenos">346</span></a>    <span class="p">)</span>
+</span><span id="quat_to_axang-347"><a href="#quat_to_axang-347"><span class="linenos">347</span></a>
+</span><span id="quat_to_axang-348"><a href="#quat_to_axang-348"><span class="linenos">348</span></a>    <span class="c1"># Concatenate the axis and angle to form a 4D representation</span>
+</span><span id="quat_to_axang-349"><a href="#quat_to_axang-349"><span class="linenos">349</span></a>    <span class="n">axis_angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">((</span><span class="n">axis</span><span class="p">,</span> <span class="n">angles</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]))</span>
+</span><span id="quat_to_axang-350"><a href="#quat_to_axang-350"><span class="linenos">350</span></a>
+</span><span id="quat_to_axang-351"><a href="#quat_to_axang-351"><span class="linenos">351</span></a>    <span class="c1"># If the original input was a single quaternion, return a single axis-angle</span>
+</span><span id="quat_to_axang-352"><a href="#quat_to_axang-352"><span class="linenos">352</span></a>    <span class="k">if</span> <span class="n">axis_angle</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="quat_to_axang-353"><a href="#quat_to_axang-353"><span class="linenos">353</span></a>        <span class="k">return</span> <span class="n">axis_angle</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="quat_to_axang-354"><a href="#quat_to_axang-354"><span class="linenos">354</span></a>
+</span><span id="quat_to_axang-355"><a href="#quat_to_axang-355"><span class="linenos">355</span></a>    <span class="k">return</span> <span class="n">axis_angle</span>
 </span></pre></div>
 
 
-            <div class="docstring"><p>Convert a list of quaternions to an axis-angle representation.</p>
+            <div class="docstring"><p>Convert a quaternion or an array of quaternions to a 4D axis-angle representation.</p>
 
 <h2 id="parameters">Parameters</h2>
 
-<p>q : List[UnitQuaternion]
-    A list of unit quaternions.</p>
+<p>q : np.ndarray
+    A numpy array of shape (4,) representing a single quaternion (w, x, y, z)
+    or of shape (N, 4) representing N quaternions.</p>
 
 <h2 id="returns">Returns</h2>
 
 <p>np.ndarray
-    An array of axis-angle representations.</p>
+    A numpy array of shape (4,) representing the axis-angle of a single quaternion
+    (x, y, z, angle) or of shape (N, 4) representing the axis-angle representations
+    of N quaternions.</p>
 </div>
 
 
@@ -1334,7 +1352,7 @@ v_to : np.ndarray
                 <section id="conj">
                             <input id="conj-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">conj</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">q</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">quaternion</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -1342,46 +1360,46 @@ v_to : np.ndarray
 
     </div>
     <a class="headerlink" href="#conj"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="conj-335"><a href="#conj-335"><span class="linenos">335</span></a><span class="k">def</span> <span class="nf">conj</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="conj-336"><a href="#conj-336"><span class="linenos">336</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="conj-337"><a href="#conj-337"><span class="linenos">337</span></a><span class="sd">    Compute the conjugate of an array of quaternions.</span>
-</span><span id="conj-338"><a href="#conj-338"><span class="linenos">338</span></a>
-</span><span id="conj-339"><a href="#conj-339"><span class="linenos">339</span></a><span class="sd">    Parameters</span>
-</span><span id="conj-340"><a href="#conj-340"><span class="linenos">340</span></a><span class="sd">    ----------</span>
-</span><span id="conj-341"><a href="#conj-341"><span class="linenos">341</span></a><span class="sd">    q : Union[np.ndarray, list, sm.UnitQuaternion]</span>
-</span><span id="conj-342"><a href="#conj-342"><span class="linenos">342</span></a><span class="sd">        Input quaternion(s) which can be a list, numpy array, or sm.UnitQuaternion.</span>
-</span><span id="conj-343"><a href="#conj-343"><span class="linenos">343</span></a>
-</span><span id="conj-344"><a href="#conj-344"><span class="linenos">344</span></a><span class="sd">    Returns</span>
-</span><span id="conj-345"><a href="#conj-345"><span class="linenos">345</span></a><span class="sd">    -------</span>
-</span><span id="conj-346"><a href="#conj-346"><span class="linenos">346</span></a><span class="sd">    np.ndarray</span>
-</span><span id="conj-347"><a href="#conj-347"><span class="linenos">347</span></a><span class="sd">        The conjugated array of quaternions.</span>
-</span><span id="conj-348"><a href="#conj-348"><span class="linenos">348</span></a>
-</span><span id="conj-349"><a href="#conj-349"><span class="linenos">349</span></a><span class="sd">    Raises</span>
-</span><span id="conj-350"><a href="#conj-350"><span class="linenos">350</span></a><span class="sd">    ------</span>
-</span><span id="conj-351"><a href="#conj-351"><span class="linenos">351</span></a><span class="sd">    ValueError</span>
-</span><span id="conj-352"><a href="#conj-352"><span class="linenos">352</span></a><span class="sd">        If the input cannot be converted to a valid quaternion array.</span>
-</span><span id="conj-353"><a href="#conj-353"><span class="linenos">353</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="conj-354"><a href="#conj-354"><span class="linenos">354</span></a>    <span class="c1"># Convert sm.UnitQuaternion to numpy array</span>
-</span><span id="conj-355"><a href="#conj-355"><span class="linenos">355</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">):</span>
-</span><span id="conj-356"><a href="#conj-356"><span class="linenos">356</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">q</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="o">*</span><span class="n">q</span><span class="o">.</span><span class="n">v</span><span class="p">])</span>
-</span><span id="conj-357"><a href="#conj-357"><span class="linenos">357</span></a>
-</span><span id="conj-358"><a href="#conj-358"><span class="linenos">358</span></a>    <span class="c1"># Convert list to numpy array</span>
-</span><span id="conj-359"><a href="#conj-359"><span class="linenos">359</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span id="conj-360"><a href="#conj-360"><span class="linenos">360</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="conj-358"><a href="#conj-358"><span class="linenos">358</span></a><span class="k">def</span> <span class="nf">conj</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="conj-359"><a href="#conj-359"><span class="linenos">359</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="conj-360"><a href="#conj-360"><span class="linenos">360</span></a><span class="sd">    Compute the conjugate of an array of quaternions.</span>
 </span><span id="conj-361"><a href="#conj-361"><span class="linenos">361</span></a>
-</span><span id="conj-362"><a href="#conj-362"><span class="linenos">362</span></a>    <span class="c1"># Ensure the array is 1D or higher and has the correct shape</span>
-</span><span id="conj-363"><a href="#conj-363"><span class="linenos">363</span></a>    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="conj-364"><a href="#conj-364"><span class="linenos">364</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-</span><span id="conj-365"><a href="#conj-365"><span class="linenos">365</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;1D quaternion must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
-</span><span id="conj-366"><a href="#conj-366"><span class="linenos">366</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
-</span><span id="conj-367"><a href="#conj-367"><span class="linenos">367</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
-</span><span id="conj-368"><a href="#conj-368"><span class="linenos">368</span></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="conj-369"><a href="#conj-369"><span class="linenos">369</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
-</span><span id="conj-370"><a href="#conj-370"><span class="linenos">370</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Quaternions must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
-</span><span id="conj-371"><a href="#conj-371"><span class="linenos">371</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
-</span><span id="conj-372"><a href="#conj-372"><span class="linenos">372</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
-</span><span id="conj-373"><a href="#conj-373"><span class="linenos">373</span></a>
-</span><span id="conj-374"><a href="#conj-374"><span class="linenos">374</span></a>    <span class="k">return</span> <span class="n">q_conj</span>
+</span><span id="conj-362"><a href="#conj-362"><span class="linenos">362</span></a><span class="sd">    Parameters</span>
+</span><span id="conj-363"><a href="#conj-363"><span class="linenos">363</span></a><span class="sd">    ----------</span>
+</span><span id="conj-364"><a href="#conj-364"><span class="linenos">364</span></a><span class="sd">    q : Union[np.ndarray, list, sm.UnitQuaternion]</span>
+</span><span id="conj-365"><a href="#conj-365"><span class="linenos">365</span></a><span class="sd">        Input quaternion(s) which can be a list, numpy array, or sm.UnitQuaternion.</span>
+</span><span id="conj-366"><a href="#conj-366"><span class="linenos">366</span></a>
+</span><span id="conj-367"><a href="#conj-367"><span class="linenos">367</span></a><span class="sd">    Returns</span>
+</span><span id="conj-368"><a href="#conj-368"><span class="linenos">368</span></a><span class="sd">    -------</span>
+</span><span id="conj-369"><a href="#conj-369"><span class="linenos">369</span></a><span class="sd">    np.ndarray</span>
+</span><span id="conj-370"><a href="#conj-370"><span class="linenos">370</span></a><span class="sd">        The conjugated array of quaternions.</span>
+</span><span id="conj-371"><a href="#conj-371"><span class="linenos">371</span></a>
+</span><span id="conj-372"><a href="#conj-372"><span class="linenos">372</span></a><span class="sd">    Raises</span>
+</span><span id="conj-373"><a href="#conj-373"><span class="linenos">373</span></a><span class="sd">    ------</span>
+</span><span id="conj-374"><a href="#conj-374"><span class="linenos">374</span></a><span class="sd">    ValueError</span>
+</span><span id="conj-375"><a href="#conj-375"><span class="linenos">375</span></a><span class="sd">        If the input cannot be converted to a valid quaternion array.</span>
+</span><span id="conj-376"><a href="#conj-376"><span class="linenos">376</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="conj-377"><a href="#conj-377"><span class="linenos">377</span></a>    <span class="c1"># Convert sm.UnitQuaternion to numpy array</span>
+</span><span id="conj-378"><a href="#conj-378"><span class="linenos">378</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">sm</span><span class="o">.</span><span class="n">UnitQuaternion</span><span class="p">):</span>
+</span><span id="conj-379"><a href="#conj-379"><span class="linenos">379</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">q</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="o">*</span><span class="n">q</span><span class="o">.</span><span class="n">v</span><span class="p">])</span>
+</span><span id="conj-380"><a href="#conj-380"><span class="linenos">380</span></a>
+</span><span id="conj-381"><a href="#conj-381"><span class="linenos">381</span></a>    <span class="c1"># Convert list to numpy array</span>
+</span><span id="conj-382"><a href="#conj-382"><span class="linenos">382</span></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span id="conj-383"><a href="#conj-383"><span class="linenos">383</span></a>        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="conj-384"><a href="#conj-384"><span class="linenos">384</span></a>
+</span><span id="conj-385"><a href="#conj-385"><span class="linenos">385</span></a>    <span class="c1"># Ensure the array is 1D or higher and has the correct shape</span>
+</span><span id="conj-386"><a href="#conj-386"><span class="linenos">386</span></a>    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="conj-387"><a href="#conj-387"><span class="linenos">387</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+</span><span id="conj-388"><a href="#conj-388"><span class="linenos">388</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;1D quaternion must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
+</span><span id="conj-389"><a href="#conj-389"><span class="linenos">389</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="conj-390"><a href="#conj-390"><span class="linenos">390</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
+</span><span id="conj-391"><a href="#conj-391"><span class="linenos">391</span></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="conj-392"><a href="#conj-392"><span class="linenos">392</span></a>        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+</span><span id="conj-393"><a href="#conj-393"><span class="linenos">393</span></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Quaternions must have 4 components (w, x, y, z).&quot;</span><span class="p">)</span>
+</span><span id="conj-394"><a href="#conj-394"><span class="linenos">394</span></a>        <span class="n">q_conj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+</span><span id="conj-395"><a href="#conj-395"><span class="linenos">395</span></a>        <span class="n">q_conj</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>
+</span><span id="conj-396"><a href="#conj-396"><span class="linenos">396</span></a>
+</span><span id="conj-397"><a href="#conj-397"><span class="linenos">397</span></a>    <span class="k">return</span> <span class="n">q_conj</span>
 </span></pre></div>
 
 
@@ -1408,7 +1426,7 @@ v_to : np.ndarray
                 <section id="npq2np">
                             <input id="npq2np-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">npq2np</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">npq</span><span class="p">:</span> <span class="n">quaternion</span><span class="o">.</span><span class="n">quaternion</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -1416,21 +1434,21 @@ v_to : np.ndarray
 
     </div>
     <a class="headerlink" href="#npq2np"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="npq2np-377"><a href="#npq2np-377"><span class="linenos">377</span></a><span class="k">def</span> <span class="nf">npq2np</span><span class="p">(</span><span class="n">npq</span><span class="p">:</span> <span class="n">quaternion</span><span class="o">.</span><span class="n">quaternion</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="npq2np-378"><a href="#npq2np-378"><span class="linenos">378</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="npq2np-379"><a href="#npq2np-379"><span class="linenos">379</span></a><span class="sd">    Convert a numpy quaternion to a numpy array.</span>
-</span><span id="npq2np-380"><a href="#npq2np-380"><span class="linenos">380</span></a>
-</span><span id="npq2np-381"><a href="#npq2np-381"><span class="linenos">381</span></a><span class="sd">    Parameters</span>
-</span><span id="npq2np-382"><a href="#npq2np-382"><span class="linenos">382</span></a><span class="sd">    ----------</span>
-</span><span id="npq2np-383"><a href="#npq2np-383"><span class="linenos">383</span></a><span class="sd">    npq : np.quaternion</span>
-</span><span id="npq2np-384"><a href="#npq2np-384"><span class="linenos">384</span></a><span class="sd">        A quaternion from the numpy.quaternion library.</span>
-</span><span id="npq2np-385"><a href="#npq2np-385"><span class="linenos">385</span></a>
-</span><span id="npq2np-386"><a href="#npq2np-386"><span class="linenos">386</span></a><span class="sd">    Returns</span>
-</span><span id="npq2np-387"><a href="#npq2np-387"><span class="linenos">387</span></a><span class="sd">    -------</span>
-</span><span id="npq2np-388"><a href="#npq2np-388"><span class="linenos">388</span></a><span class="sd">    np.ndarray</span>
-</span><span id="npq2np-389"><a href="#npq2np-389"><span class="linenos">389</span></a><span class="sd">        A numpy array with 4 elements representing the quaternion (w, x, y, z).</span>
-</span><span id="npq2np-390"><a href="#npq2np-390"><span class="linenos">390</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="npq2np-391"><a href="#npq2np-391"><span class="linenos">391</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">npq</span><span class="o">.</span><span class="n">w</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">z</span><span class="p">])</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="npq2np-400"><a href="#npq2np-400"><span class="linenos">400</span></a><span class="k">def</span> <span class="nf">npq2np</span><span class="p">(</span><span class="n">npq</span><span class="p">:</span> <span class="n">quaternion</span><span class="o">.</span><span class="n">quaternion</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="npq2np-401"><a href="#npq2np-401"><span class="linenos">401</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="npq2np-402"><a href="#npq2np-402"><span class="linenos">402</span></a><span class="sd">    Convert a numpy quaternion to a numpy array.</span>
+</span><span id="npq2np-403"><a href="#npq2np-403"><span class="linenos">403</span></a>
+</span><span id="npq2np-404"><a href="#npq2np-404"><span class="linenos">404</span></a><span class="sd">    Parameters</span>
+</span><span id="npq2np-405"><a href="#npq2np-405"><span class="linenos">405</span></a><span class="sd">    ----------</span>
+</span><span id="npq2np-406"><a href="#npq2np-406"><span class="linenos">406</span></a><span class="sd">    npq : np.quaternion</span>
+</span><span id="npq2np-407"><a href="#npq2np-407"><span class="linenos">407</span></a><span class="sd">        A quaternion from the numpy.quaternion library.</span>
+</span><span id="npq2np-408"><a href="#npq2np-408"><span class="linenos">408</span></a>
+</span><span id="npq2np-409"><a href="#npq2np-409"><span class="linenos">409</span></a><span class="sd">    Returns</span>
+</span><span id="npq2np-410"><a href="#npq2np-410"><span class="linenos">410</span></a><span class="sd">    -------</span>
+</span><span id="npq2np-411"><a href="#npq2np-411"><span class="linenos">411</span></a><span class="sd">    np.ndarray</span>
+</span><span id="npq2np-412"><a href="#npq2np-412"><span class="linenos">412</span></a><span class="sd">        A numpy array with 4 elements representing the quaternion (w, x, y, z).</span>
+</span><span id="npq2np-413"><a href="#npq2np-413"><span class="linenos">413</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="npq2np-414"><a href="#npq2np-414"><span class="linenos">414</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">npq</span><span class="o">.</span><span class="n">w</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">npq</span><span class="o">.</span><span class="n">z</span><span class="p">])</span>
 </span></pre></div>
 
 
@@ -1452,7 +1470,7 @@ v_to : np.ndarray
                 <section id="euclidean_distance">
                             <input id="euclidean_distance-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">euclidean_distance</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">T1</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>, </span><span class="param"><span class="n">T2</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1460,23 +1478,23 @@ v_to : np.ndarray
 
     </div>
     <a class="headerlink" href="#euclidean_distance"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="euclidean_distance-394"><a href="#euclidean_distance-394"><span class="linenos">394</span></a><span class="k">def</span> <span class="nf">euclidean_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="euclidean_distance-395"><a href="#euclidean_distance-395"><span class="linenos">395</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="euclidean_distance-396"><a href="#euclidean_distance-396"><span class="linenos">396</span></a><span class="sd">    Calculate the Euclidean distance between the translation components of two SE3 poses.</span>
-</span><span id="euclidean_distance-397"><a href="#euclidean_distance-397"><span class="linenos">397</span></a>
-</span><span id="euclidean_distance-398"><a href="#euclidean_distance-398"><span class="linenos">398</span></a><span class="sd">    Parameters</span>
-</span><span id="euclidean_distance-399"><a href="#euclidean_distance-399"><span class="linenos">399</span></a><span class="sd">    ----------</span>
-</span><span id="euclidean_distance-400"><a href="#euclidean_distance-400"><span class="linenos">400</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="euclidean_distance-401"><a href="#euclidean_distance-401"><span class="linenos">401</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="euclidean_distance-402"><a href="#euclidean_distance-402"><span class="linenos">402</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="euclidean_distance-403"><a href="#euclidean_distance-403"><span class="linenos">403</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="euclidean_distance-404"><a href="#euclidean_distance-404"><span class="linenos">404</span></a>
-</span><span id="euclidean_distance-405"><a href="#euclidean_distance-405"><span class="linenos">405</span></a><span class="sd">    Returns</span>
-</span><span id="euclidean_distance-406"><a href="#euclidean_distance-406"><span class="linenos">406</span></a><span class="sd">    -------</span>
-</span><span id="euclidean_distance-407"><a href="#euclidean_distance-407"><span class="linenos">407</span></a><span class="sd">    float</span>
-</span><span id="euclidean_distance-408"><a href="#euclidean_distance-408"><span class="linenos">408</span></a><span class="sd">        The Euclidean distance between the translation components of T1 and T2.</span>
-</span><span id="euclidean_distance-409"><a href="#euclidean_distance-409"><span class="linenos">409</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="euclidean_distance-410"><a href="#euclidean_distance-410"><span class="linenos">410</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">t</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="euclidean_distance-417"><a href="#euclidean_distance-417"><span class="linenos">417</span></a><span class="k">def</span> <span class="nf">euclidean_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="euclidean_distance-418"><a href="#euclidean_distance-418"><span class="linenos">418</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="euclidean_distance-419"><a href="#euclidean_distance-419"><span class="linenos">419</span></a><span class="sd">    Calculate the Euclidean distance between the translation components of two SE3 poses.</span>
+</span><span id="euclidean_distance-420"><a href="#euclidean_distance-420"><span class="linenos">420</span></a>
+</span><span id="euclidean_distance-421"><a href="#euclidean_distance-421"><span class="linenos">421</span></a><span class="sd">    Parameters</span>
+</span><span id="euclidean_distance-422"><a href="#euclidean_distance-422"><span class="linenos">422</span></a><span class="sd">    ----------</span>
+</span><span id="euclidean_distance-423"><a href="#euclidean_distance-423"><span class="linenos">423</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="euclidean_distance-424"><a href="#euclidean_distance-424"><span class="linenos">424</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="euclidean_distance-425"><a href="#euclidean_distance-425"><span class="linenos">425</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="euclidean_distance-426"><a href="#euclidean_distance-426"><span class="linenos">426</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="euclidean_distance-427"><a href="#euclidean_distance-427"><span class="linenos">427</span></a>
+</span><span id="euclidean_distance-428"><a href="#euclidean_distance-428"><span class="linenos">428</span></a><span class="sd">    Returns</span>
+</span><span id="euclidean_distance-429"><a href="#euclidean_distance-429"><span class="linenos">429</span></a><span class="sd">    -------</span>
+</span><span id="euclidean_distance-430"><a href="#euclidean_distance-430"><span class="linenos">430</span></a><span class="sd">    float</span>
+</span><span id="euclidean_distance-431"><a href="#euclidean_distance-431"><span class="linenos">431</span></a><span class="sd">        The Euclidean distance between the translation components of T1 and T2.</span>
+</span><span id="euclidean_distance-432"><a href="#euclidean_distance-432"><span class="linenos">432</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="euclidean_distance-433"><a href="#euclidean_distance-433"><span class="linenos">433</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">t</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -1500,7 +1518,7 @@ T2 : sm.SE3
                 <section id="angular_distance">
                             <input id="angular_distance-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">angular_distance</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">T1</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>, </span><span class="param"><span class="n">T2</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1508,25 +1526,25 @@ T2 : sm.SE3
 
     </div>
     <a class="headerlink" href="#angular_distance"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="angular_distance-413"><a href="#angular_distance-413"><span class="linenos">413</span></a><span class="k">def</span> <span class="nf">angular_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="angular_distance-414"><a href="#angular_distance-414"><span class="linenos">414</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="angular_distance-415"><a href="#angular_distance-415"><span class="linenos">415</span></a><span class="sd">    Calculate the angular distance between the rotation components of two SE3 poses.</span>
-</span><span id="angular_distance-416"><a href="#angular_distance-416"><span class="linenos">416</span></a>
-</span><span id="angular_distance-417"><a href="#angular_distance-417"><span class="linenos">417</span></a><span class="sd">    Parameters</span>
-</span><span id="angular_distance-418"><a href="#angular_distance-418"><span class="linenos">418</span></a><span class="sd">    ----------</span>
-</span><span id="angular_distance-419"><a href="#angular_distance-419"><span class="linenos">419</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="angular_distance-420"><a href="#angular_distance-420"><span class="linenos">420</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="angular_distance-421"><a href="#angular_distance-421"><span class="linenos">421</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="angular_distance-422"><a href="#angular_distance-422"><span class="linenos">422</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="angular_distance-423"><a href="#angular_distance-423"><span class="linenos">423</span></a>
-</span><span id="angular_distance-424"><a href="#angular_distance-424"><span class="linenos">424</span></a><span class="sd">    Returns</span>
-</span><span id="angular_distance-425"><a href="#angular_distance-425"><span class="linenos">425</span></a><span class="sd">    -------</span>
-</span><span id="angular_distance-426"><a href="#angular_distance-426"><span class="linenos">426</span></a><span class="sd">    float</span>
-</span><span id="angular_distance-427"><a href="#angular_distance-427"><span class="linenos">427</span></a><span class="sd">        The angular distance between the rotation components of T1 and T2 in radians.</span>
-</span><span id="angular_distance-428"><a href="#angular_distance-428"><span class="linenos">428</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="angular_distance-429"><a href="#angular_distance-429"><span class="linenos">429</span></a>    <span class="n">q1</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
-</span><span id="angular_distance-430"><a href="#angular_distance-430"><span class="linenos">430</span></a>    <span class="n">q2</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
-</span><span id="angular_distance-431"><a href="#angular_distance-431"><span class="linenos">431</span></a>    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q1</span><span class="o">.</span><span class="n">vec</span><span class="p">,</span> <span class="n">q2</span><span class="o">.</span><span class="n">vec</span><span class="p">)))</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="angular_distance-436"><a href="#angular_distance-436"><span class="linenos">436</span></a><span class="k">def</span> <span class="nf">angular_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="angular_distance-437"><a href="#angular_distance-437"><span class="linenos">437</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="angular_distance-438"><a href="#angular_distance-438"><span class="linenos">438</span></a><span class="sd">    Calculate the angular distance between the rotation components of two SE3 poses.</span>
+</span><span id="angular_distance-439"><a href="#angular_distance-439"><span class="linenos">439</span></a>
+</span><span id="angular_distance-440"><a href="#angular_distance-440"><span class="linenos">440</span></a><span class="sd">    Parameters</span>
+</span><span id="angular_distance-441"><a href="#angular_distance-441"><span class="linenos">441</span></a><span class="sd">    ----------</span>
+</span><span id="angular_distance-442"><a href="#angular_distance-442"><span class="linenos">442</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="angular_distance-443"><a href="#angular_distance-443"><span class="linenos">443</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="angular_distance-444"><a href="#angular_distance-444"><span class="linenos">444</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="angular_distance-445"><a href="#angular_distance-445"><span class="linenos">445</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="angular_distance-446"><a href="#angular_distance-446"><span class="linenos">446</span></a>
+</span><span id="angular_distance-447"><a href="#angular_distance-447"><span class="linenos">447</span></a><span class="sd">    Returns</span>
+</span><span id="angular_distance-448"><a href="#angular_distance-448"><span class="linenos">448</span></a><span class="sd">    -------</span>
+</span><span id="angular_distance-449"><a href="#angular_distance-449"><span class="linenos">449</span></a><span class="sd">    float</span>
+</span><span id="angular_distance-450"><a href="#angular_distance-450"><span class="linenos">450</span></a><span class="sd">        The angular distance between the rotation components of T1 and T2 in radians.</span>
+</span><span id="angular_distance-451"><a href="#angular_distance-451"><span class="linenos">451</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="angular_distance-452"><a href="#angular_distance-452"><span class="linenos">452</span></a>    <span class="n">q1</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
+</span><span id="angular_distance-453"><a href="#angular_distance-453"><span class="linenos">453</span></a>    <span class="n">q2</span> <span class="o">=</span> <span class="n">UnitQuaternion</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">R</span><span class="p">)</span>
+</span><span id="angular_distance-454"><a href="#angular_distance-454"><span class="linenos">454</span></a>    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q1</span><span class="o">.</span><span class="n">vec</span><span class="p">,</span> <span class="n">q2</span><span class="o">.</span><span class="n">vec</span><span class="p">)))</span>
 </span></pre></div>
 
 
@@ -1547,72 +1565,10 @@ T2 : sm.SE3
 
 
                 </section>
-                <section id="pose_distance">
-                            <input id="pose_distance-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
-<div class="attr function">
-            
-        <span class="def">def</span>
-        <span class="name">pose_distance</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">T1</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>,</span><span class="param">	<span class="n">T2</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>,</span><span class="param">	<span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>,</span><span class="param">	<span class="n">beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
-
-                <label class="view-source-button" for="pose_distance-view-source"><span>View Source</span></label>
-
-    </div>
-    <a class="headerlink" href="#pose_distance"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="pose_distance-434"><a href="#pose_distance-434"><span class="linenos">434</span></a><span class="k">def</span> <span class="nf">pose_distance</span><span class="p">(</span>
-</span><span id="pose_distance-435"><a href="#pose_distance-435"><span class="linenos">435</span></a>    <span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">alpha</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
-</span><span id="pose_distance-436"><a href="#pose_distance-436"><span class="linenos">436</span></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="pose_distance-437"><a href="#pose_distance-437"><span class="linenos">437</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="pose_distance-438"><a href="#pose_distance-438"><span class="linenos">438</span></a><span class="sd">    Calculate the combined distance between two SE3 poses using a weighted sum of</span>
-</span><span id="pose_distance-439"><a href="#pose_distance-439"><span class="linenos">439</span></a><span class="sd">    translational and angular distances.</span>
-</span><span id="pose_distance-440"><a href="#pose_distance-440"><span class="linenos">440</span></a>
-</span><span id="pose_distance-441"><a href="#pose_distance-441"><span class="linenos">441</span></a><span class="sd">    Parameters</span>
-</span><span id="pose_distance-442"><a href="#pose_distance-442"><span class="linenos">442</span></a><span class="sd">    ----------</span>
-</span><span id="pose_distance-443"><a href="#pose_distance-443"><span class="linenos">443</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="pose_distance-444"><a href="#pose_distance-444"><span class="linenos">444</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="pose_distance-445"><a href="#pose_distance-445"><span class="linenos">445</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="pose_distance-446"><a href="#pose_distance-446"><span class="linenos">446</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="pose_distance-447"><a href="#pose_distance-447"><span class="linenos">447</span></a><span class="sd">    alpha : float, optional</span>
-</span><span id="pose_distance-448"><a href="#pose_distance-448"><span class="linenos">448</span></a><span class="sd">        Weight for the translational distance. Default is 1.0.</span>
-</span><span id="pose_distance-449"><a href="#pose_distance-449"><span class="linenos">449</span></a><span class="sd">    beta : float, optional</span>
-</span><span id="pose_distance-450"><a href="#pose_distance-450"><span class="linenos">450</span></a><span class="sd">        Weight for the angular distance. Default is 1.0.</span>
-</span><span id="pose_distance-451"><a href="#pose_distance-451"><span class="linenos">451</span></a>
-</span><span id="pose_distance-452"><a href="#pose_distance-452"><span class="linenos">452</span></a><span class="sd">    Returns</span>
-</span><span id="pose_distance-453"><a href="#pose_distance-453"><span class="linenos">453</span></a><span class="sd">    -------</span>
-</span><span id="pose_distance-454"><a href="#pose_distance-454"><span class="linenos">454</span></a><span class="sd">    float</span>
-</span><span id="pose_distance-455"><a href="#pose_distance-455"><span class="linenos">455</span></a><span class="sd">        The combined pose distance.</span>
-</span><span id="pose_distance-456"><a href="#pose_distance-456"><span class="linenos">456</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="pose_distance-457"><a href="#pose_distance-457"><span class="linenos">457</span></a>    <span class="n">trans_dist</span> <span class="o">=</span> <span class="n">euclidean_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">T2</span><span class="p">)</span>
-</span><span id="pose_distance-458"><a href="#pose_distance-458"><span class="linenos">458</span></a>    <span class="n">ang_dist</span> <span class="o">=</span> <span class="n">angular_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">,</span> <span class="n">T2</span><span class="p">)</span>
-</span><span id="pose_distance-459"><a href="#pose_distance-459"><span class="linenos">459</span></a>    <span class="k">return</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">trans_dist</span> <span class="o">+</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">ang_dist</span>
-</span></pre></div>
-
-
-            <div class="docstring"><p>Calculate the combined distance between two SE3 poses using a weighted sum of
-translational and angular distances.</p>
-
-<h2 id="parameters">Parameters</h2>
-
-<p>T1 : sm.SE3
-    The first SE3 pose.
-T2 : sm.SE3
-    The second SE3 pose.
-alpha : float, optional
-    Weight for the translational distance. Default is 1.0.
-beta : float, optional
-    Weight for the angular distance. Default is 1.0.</p>
-
-<h2 id="returns">Returns</h2>
-
-<p>float
-    The combined pose distance.</p>
-</div>
-
-
-                </section>
                 <section id="frobenius_norm">
                             <input id="frobenius_norm-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">frobenius_norm</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">T1</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>, </span><span class="param"><span class="n">T2</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1620,23 +1576,23 @@ beta : float, optional
 
     </div>
     <a class="headerlink" href="#frobenius_norm"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="frobenius_norm-462"><a href="#frobenius_norm-462"><span class="linenos">462</span></a><span class="k">def</span> <span class="nf">frobenius_norm</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="frobenius_norm-463"><a href="#frobenius_norm-463"><span class="linenos">463</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="frobenius_norm-464"><a href="#frobenius_norm-464"><span class="linenos">464</span></a><span class="sd">    Calculate the Frobenius norm of the difference between two SE3 transformation matrices.</span>
-</span><span id="frobenius_norm-465"><a href="#frobenius_norm-465"><span class="linenos">465</span></a>
-</span><span id="frobenius_norm-466"><a href="#frobenius_norm-466"><span class="linenos">466</span></a><span class="sd">    Parameters</span>
-</span><span id="frobenius_norm-467"><a href="#frobenius_norm-467"><span class="linenos">467</span></a><span class="sd">    ----------</span>
-</span><span id="frobenius_norm-468"><a href="#frobenius_norm-468"><span class="linenos">468</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="frobenius_norm-469"><a href="#frobenius_norm-469"><span class="linenos">469</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="frobenius_norm-470"><a href="#frobenius_norm-470"><span class="linenos">470</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="frobenius_norm-471"><a href="#frobenius_norm-471"><span class="linenos">471</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="frobenius_norm-472"><a href="#frobenius_norm-472"><span class="linenos">472</span></a>
-</span><span id="frobenius_norm-473"><a href="#frobenius_norm-473"><span class="linenos">473</span></a><span class="sd">    Returns</span>
-</span><span id="frobenius_norm-474"><a href="#frobenius_norm-474"><span class="linenos">474</span></a><span class="sd">    -------</span>
-</span><span id="frobenius_norm-475"><a href="#frobenius_norm-475"><span class="linenos">475</span></a><span class="sd">    float</span>
-</span><span id="frobenius_norm-476"><a href="#frobenius_norm-476"><span class="linenos">476</span></a><span class="sd">        The Frobenius norm of the difference between the transformation matrices of T1 and T2.</span>
-</span><span id="frobenius_norm-477"><a href="#frobenius_norm-477"><span class="linenos">477</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="frobenius_norm-478"><a href="#frobenius_norm-478"><span class="linenos">478</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="s2">&quot;fro&quot;</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="frobenius_norm-457"><a href="#frobenius_norm-457"><span class="linenos">457</span></a><span class="k">def</span> <span class="nf">frobenius_norm</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="frobenius_norm-458"><a href="#frobenius_norm-458"><span class="linenos">458</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="frobenius_norm-459"><a href="#frobenius_norm-459"><span class="linenos">459</span></a><span class="sd">    Calculate the Frobenius norm of the difference between two SE3 transformation matrices.</span>
+</span><span id="frobenius_norm-460"><a href="#frobenius_norm-460"><span class="linenos">460</span></a>
+</span><span id="frobenius_norm-461"><a href="#frobenius_norm-461"><span class="linenos">461</span></a><span class="sd">    Parameters</span>
+</span><span id="frobenius_norm-462"><a href="#frobenius_norm-462"><span class="linenos">462</span></a><span class="sd">    ----------</span>
+</span><span id="frobenius_norm-463"><a href="#frobenius_norm-463"><span class="linenos">463</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="frobenius_norm-464"><a href="#frobenius_norm-464"><span class="linenos">464</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="frobenius_norm-465"><a href="#frobenius_norm-465"><span class="linenos">465</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="frobenius_norm-466"><a href="#frobenius_norm-466"><span class="linenos">466</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="frobenius_norm-467"><a href="#frobenius_norm-467"><span class="linenos">467</span></a>
+</span><span id="frobenius_norm-468"><a href="#frobenius_norm-468"><span class="linenos">468</span></a><span class="sd">    Returns</span>
+</span><span id="frobenius_norm-469"><a href="#frobenius_norm-469"><span class="linenos">469</span></a><span class="sd">    -------</span>
+</span><span id="frobenius_norm-470"><a href="#frobenius_norm-470"><span class="linenos">470</span></a><span class="sd">    float</span>
+</span><span id="frobenius_norm-471"><a href="#frobenius_norm-471"><span class="linenos">471</span></a><span class="sd">        The Frobenius norm of the difference between the transformation matrices of T1 and T2.</span>
+</span><span id="frobenius_norm-472"><a href="#frobenius_norm-472"><span class="linenos">472</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="frobenius_norm-473"><a href="#frobenius_norm-473"><span class="linenos">473</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span> <span class="o">-</span> <span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="s2">&quot;fro&quot;</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -1660,7 +1616,7 @@ T2 : sm.SE3
                 <section id="geodesic_distance">
                             <input id="geodesic_distance-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">geodesic_distance</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">T1</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>, </span><span class="param"><span class="n">T2</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1668,25 +1624,25 @@ T2 : sm.SE3
 
     </div>
     <a class="headerlink" href="#geodesic_distance"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="geodesic_distance-481"><a href="#geodesic_distance-481"><span class="linenos">481</span></a><span class="k">def</span> <span class="nf">geodesic_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="geodesic_distance-482"><a href="#geodesic_distance-482"><span class="linenos">482</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="geodesic_distance-483"><a href="#geodesic_distance-483"><span class="linenos">483</span></a><span class="sd">    Calculate the geodesic distance between two SE3 poses.</span>
-</span><span id="geodesic_distance-484"><a href="#geodesic_distance-484"><span class="linenos">484</span></a>
-</span><span id="geodesic_distance-485"><a href="#geodesic_distance-485"><span class="linenos">485</span></a><span class="sd">    Parameters</span>
-</span><span id="geodesic_distance-486"><a href="#geodesic_distance-486"><span class="linenos">486</span></a><span class="sd">    ----------</span>
-</span><span id="geodesic_distance-487"><a href="#geodesic_distance-487"><span class="linenos">487</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="geodesic_distance-488"><a href="#geodesic_distance-488"><span class="linenos">488</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="geodesic_distance-489"><a href="#geodesic_distance-489"><span class="linenos">489</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="geodesic_distance-490"><a href="#geodesic_distance-490"><span class="linenos">490</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="geodesic_distance-491"><a href="#geodesic_distance-491"><span class="linenos">491</span></a>
-</span><span id="geodesic_distance-492"><a href="#geodesic_distance-492"><span class="linenos">492</span></a><span class="sd">    Returns</span>
-</span><span id="geodesic_distance-493"><a href="#geodesic_distance-493"><span class="linenos">493</span></a><span class="sd">    -------</span>
-</span><span id="geodesic_distance-494"><a href="#geodesic_distance-494"><span class="linenos">494</span></a><span class="sd">    float</span>
-</span><span id="geodesic_distance-495"><a href="#geodesic_distance-495"><span class="linenos">495</span></a><span class="sd">        The geodesic distance between T1 and T2.</span>
-</span><span id="geodesic_distance-496"><a href="#geodesic_distance-496"><span class="linenos">496</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="geodesic_distance-497"><a href="#geodesic_distance-497"><span class="linenos">497</span></a>    <span class="n">T_diff</span> <span class="o">=</span> <span class="n">T1</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="n">T2</span>
-</span><span id="geodesic_distance-498"><a href="#geodesic_distance-498"><span class="linenos">498</span></a>    <span class="n">log_map</span> <span class="o">=</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="o">.</span><span class="n">Log</span><span class="p">(</span><span class="n">T_diff</span><span class="p">)</span>
-</span><span id="geodesic_distance-499"><a href="#geodesic_distance-499"><span class="linenos">499</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">log_map</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="geodesic_distance-476"><a href="#geodesic_distance-476"><span class="linenos">476</span></a><span class="k">def</span> <span class="nf">geodesic_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="geodesic_distance-477"><a href="#geodesic_distance-477"><span class="linenos">477</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="geodesic_distance-478"><a href="#geodesic_distance-478"><span class="linenos">478</span></a><span class="sd">    Calculate the geodesic distance between two SE3 poses.</span>
+</span><span id="geodesic_distance-479"><a href="#geodesic_distance-479"><span class="linenos">479</span></a>
+</span><span id="geodesic_distance-480"><a href="#geodesic_distance-480"><span class="linenos">480</span></a><span class="sd">    Parameters</span>
+</span><span id="geodesic_distance-481"><a href="#geodesic_distance-481"><span class="linenos">481</span></a><span class="sd">    ----------</span>
+</span><span id="geodesic_distance-482"><a href="#geodesic_distance-482"><span class="linenos">482</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="geodesic_distance-483"><a href="#geodesic_distance-483"><span class="linenos">483</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="geodesic_distance-484"><a href="#geodesic_distance-484"><span class="linenos">484</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="geodesic_distance-485"><a href="#geodesic_distance-485"><span class="linenos">485</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="geodesic_distance-486"><a href="#geodesic_distance-486"><span class="linenos">486</span></a>
+</span><span id="geodesic_distance-487"><a href="#geodesic_distance-487"><span class="linenos">487</span></a><span class="sd">    Returns</span>
+</span><span id="geodesic_distance-488"><a href="#geodesic_distance-488"><span class="linenos">488</span></a><span class="sd">    -------</span>
+</span><span id="geodesic_distance-489"><a href="#geodesic_distance-489"><span class="linenos">489</span></a><span class="sd">    float</span>
+</span><span id="geodesic_distance-490"><a href="#geodesic_distance-490"><span class="linenos">490</span></a><span class="sd">        The geodesic distance between T1 and T2.</span>
+</span><span id="geodesic_distance-491"><a href="#geodesic_distance-491"><span class="linenos">491</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="geodesic_distance-492"><a href="#geodesic_distance-492"><span class="linenos">492</span></a>    <span class="n">T_diff</span> <span class="o">=</span> <span class="n">T1</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">*</span> <span class="n">T2</span>
+</span><span id="geodesic_distance-493"><a href="#geodesic_distance-493"><span class="linenos">493</span></a>    <span class="n">log_map</span> <span class="o">=</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">T_diff</span><span class="p">)</span>
+</span><span id="geodesic_distance-494"><a href="#geodesic_distance-494"><span class="linenos">494</span></a>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">log_map</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -1710,7 +1666,7 @@ T2 : sm.SE3
                 <section id="hausdorff_distance">
                             <input id="hausdorff_distance-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">hausdorff_distance</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">T1</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>,</span><span class="param">	<span class="n">T2</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>,</span><span class="param">	<span class="n">points</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -1718,36 +1674,36 @@ T2 : sm.SE3
 
     </div>
     <a class="headerlink" href="#hausdorff_distance"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="hausdorff_distance-502"><a href="#hausdorff_distance-502"><span class="linenos">502</span></a><span class="k">def</span> <span class="nf">hausdorff_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="hausdorff_distance-503"><a href="#hausdorff_distance-503"><span class="linenos">503</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="hausdorff_distance-504"><a href="#hausdorff_distance-504"><span class="linenos">504</span></a><span class="sd">    Calculate the Hausdorff distance between two SE3 poses given a set of points.</span>
-</span><span id="hausdorff_distance-505"><a href="#hausdorff_distance-505"><span class="linenos">505</span></a>
-</span><span id="hausdorff_distance-506"><a href="#hausdorff_distance-506"><span class="linenos">506</span></a><span class="sd">    Parameters</span>
-</span><span id="hausdorff_distance-507"><a href="#hausdorff_distance-507"><span class="linenos">507</span></a><span class="sd">    ----------</span>
-</span><span id="hausdorff_distance-508"><a href="#hausdorff_distance-508"><span class="linenos">508</span></a><span class="sd">    T1 : sm.SE3</span>
-</span><span id="hausdorff_distance-509"><a href="#hausdorff_distance-509"><span class="linenos">509</span></a><span class="sd">        The first SE3 pose.</span>
-</span><span id="hausdorff_distance-510"><a href="#hausdorff_distance-510"><span class="linenos">510</span></a><span class="sd">    T2 : sm.SE3</span>
-</span><span id="hausdorff_distance-511"><a href="#hausdorff_distance-511"><span class="linenos">511</span></a><span class="sd">        The second SE3 pose.</span>
-</span><span id="hausdorff_distance-512"><a href="#hausdorff_distance-512"><span class="linenos">512</span></a><span class="sd">    points : np.ndarray</span>
-</span><span id="hausdorff_distance-513"><a href="#hausdorff_distance-513"><span class="linenos">513</span></a><span class="sd">        A set of points to compare the transformed poses.</span>
-</span><span id="hausdorff_distance-514"><a href="#hausdorff_distance-514"><span class="linenos">514</span></a>
-</span><span id="hausdorff_distance-515"><a href="#hausdorff_distance-515"><span class="linenos">515</span></a><span class="sd">    Returns</span>
-</span><span id="hausdorff_distance-516"><a href="#hausdorff_distance-516"><span class="linenos">516</span></a><span class="sd">    -------</span>
-</span><span id="hausdorff_distance-517"><a href="#hausdorff_distance-517"><span class="linenos">517</span></a><span class="sd">    float</span>
-</span><span id="hausdorff_distance-518"><a href="#hausdorff_distance-518"><span class="linenos">518</span></a><span class="sd">        The Hausdorff distance between T1 and T2.</span>
-</span><span id="hausdorff_distance-519"><a href="#hausdorff_distance-519"><span class="linenos">519</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="hausdorff_distance-520"><a href="#hausdorff_distance-520"><span class="linenos">520</span></a>    <span class="n">transformed_points_T1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T1</span><span class="o">.</span><span class="n">t</span>
-</span><span id="hausdorff_distance-521"><a href="#hausdorff_distance-521"><span class="linenos">521</span></a>    <span class="n">transformed_points_T2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span>
-</span><span id="hausdorff_distance-522"><a href="#hausdorff_distance-522"><span class="linenos">522</span></a>
-</span><span id="hausdorff_distance-523"><a href="#hausdorff_distance-523"><span class="linenos">523</span></a>    <span class="n">dist_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span>
-</span><span id="hausdorff_distance-524"><a href="#hausdorff_distance-524"><span class="linenos">524</span></a>        <span class="n">transformed_points_T1</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>
-</span><span id="hausdorff_distance-525"><a href="#hausdorff_distance-525"><span class="linenos">525</span></a>        <span class="o">-</span> <span class="n">transformed_points_T2</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span>
-</span><span id="hausdorff_distance-526"><a href="#hausdorff_distance-526"><span class="linenos">526</span></a>        <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-</span><span id="hausdorff_distance-527"><a href="#hausdorff_distance-527"><span class="linenos">527</span></a>    <span class="p">)</span>
-</span><span id="hausdorff_distance-528"><a href="#hausdorff_distance-528"><span class="linenos">528</span></a>    <span class="n">hausdorff_dist</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
-</span><span id="hausdorff_distance-529"><a href="#hausdorff_distance-529"><span class="linenos">529</span></a>        <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
-</span><span id="hausdorff_distance-530"><a href="#hausdorff_distance-530"><span class="linenos">530</span></a>    <span class="p">)</span>
-</span><span id="hausdorff_distance-531"><a href="#hausdorff_distance-531"><span class="linenos">531</span></a>    <span class="k">return</span> <span class="n">hausdorff_dist</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="hausdorff_distance-497"><a href="#hausdorff_distance-497"><span class="linenos">497</span></a><span class="k">def</span> <span class="nf">hausdorff_distance</span><span class="p">(</span><span class="n">T1</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">T2</span><span class="p">:</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="hausdorff_distance-498"><a href="#hausdorff_distance-498"><span class="linenos">498</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="hausdorff_distance-499"><a href="#hausdorff_distance-499"><span class="linenos">499</span></a><span class="sd">    Calculate the Hausdorff distance between two SE3 poses given a set of points.</span>
+</span><span id="hausdorff_distance-500"><a href="#hausdorff_distance-500"><span class="linenos">500</span></a>
+</span><span id="hausdorff_distance-501"><a href="#hausdorff_distance-501"><span class="linenos">501</span></a><span class="sd">    Parameters</span>
+</span><span id="hausdorff_distance-502"><a href="#hausdorff_distance-502"><span class="linenos">502</span></a><span class="sd">    ----------</span>
+</span><span id="hausdorff_distance-503"><a href="#hausdorff_distance-503"><span class="linenos">503</span></a><span class="sd">    T1 : sm.SE3</span>
+</span><span id="hausdorff_distance-504"><a href="#hausdorff_distance-504"><span class="linenos">504</span></a><span class="sd">        The first SE3 pose.</span>
+</span><span id="hausdorff_distance-505"><a href="#hausdorff_distance-505"><span class="linenos">505</span></a><span class="sd">    T2 : sm.SE3</span>
+</span><span id="hausdorff_distance-506"><a href="#hausdorff_distance-506"><span class="linenos">506</span></a><span class="sd">        The second SE3 pose.</span>
+</span><span id="hausdorff_distance-507"><a href="#hausdorff_distance-507"><span class="linenos">507</span></a><span class="sd">    points : np.ndarray</span>
+</span><span id="hausdorff_distance-508"><a href="#hausdorff_distance-508"><span class="linenos">508</span></a><span class="sd">        A set of points to compare the transformed poses.</span>
+</span><span id="hausdorff_distance-509"><a href="#hausdorff_distance-509"><span class="linenos">509</span></a>
+</span><span id="hausdorff_distance-510"><a href="#hausdorff_distance-510"><span class="linenos">510</span></a><span class="sd">    Returns</span>
+</span><span id="hausdorff_distance-511"><a href="#hausdorff_distance-511"><span class="linenos">511</span></a><span class="sd">    -------</span>
+</span><span id="hausdorff_distance-512"><a href="#hausdorff_distance-512"><span class="linenos">512</span></a><span class="sd">    float</span>
+</span><span id="hausdorff_distance-513"><a href="#hausdorff_distance-513"><span class="linenos">513</span></a><span class="sd">        The Hausdorff distance between T1 and T2.</span>
+</span><span id="hausdorff_distance-514"><a href="#hausdorff_distance-514"><span class="linenos">514</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="hausdorff_distance-515"><a href="#hausdorff_distance-515"><span class="linenos">515</span></a>    <span class="n">transformed_points_T1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T1</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T1</span><span class="o">.</span><span class="n">t</span>
+</span><span id="hausdorff_distance-516"><a href="#hausdorff_distance-516"><span class="linenos">516</span></a>    <span class="n">transformed_points_T2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">T2</span><span class="o">.</span><span class="n">A</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">points</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">T2</span><span class="o">.</span><span class="n">t</span>
+</span><span id="hausdorff_distance-517"><a href="#hausdorff_distance-517"><span class="linenos">517</span></a>
+</span><span id="hausdorff_distance-518"><a href="#hausdorff_distance-518"><span class="linenos">518</span></a>    <span class="n">dist_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span>
+</span><span id="hausdorff_distance-519"><a href="#hausdorff_distance-519"><span class="linenos">519</span></a>        <span class="n">transformed_points_T1</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>
+</span><span id="hausdorff_distance-520"><a href="#hausdorff_distance-520"><span class="linenos">520</span></a>        <span class="o">-</span> <span class="n">transformed_points_T2</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span>
+</span><span id="hausdorff_distance-521"><a href="#hausdorff_distance-521"><span class="linenos">521</span></a>        <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="hausdorff_distance-522"><a href="#hausdorff_distance-522"><span class="linenos">522</span></a>    <span class="p">)</span>
+</span><span id="hausdorff_distance-523"><a href="#hausdorff_distance-523"><span class="linenos">523</span></a>    <span class="n">hausdorff_dist</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+</span><span id="hausdorff_distance-524"><a href="#hausdorff_distance-524"><span class="linenos">524</span></a>        <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">dist_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+</span><span id="hausdorff_distance-525"><a href="#hausdorff_distance-525"><span class="linenos">525</span></a>    <span class="p">)</span>
+</span><span id="hausdorff_distance-526"><a href="#hausdorff_distance-526"><span class="linenos">526</span></a>    <span class="k">return</span> <span class="n">hausdorff_dist</span>
 </span></pre></div>
 
 

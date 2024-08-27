@@ -148,10 +148,10 @@ class SensorsSim:
 
                 # step the simulation
                 mj.mj_step(self._model, self._data)
-                
+
                 # run one step of the control loop
                 self.control_loop()
-                
+
                 viewer.sync()
 
                 time_until_next_step = self.dt - (time.time() - step_start)

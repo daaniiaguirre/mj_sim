@@ -2,8 +2,8 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.4.0  # Use the latest stable version
     hooks:
-      - id: trailing-whitespace
-      - id: end-of-file-fixer
+      # - id: trailing-whitespace
+      # - id: end-of-file-fixer
       - id: check-added-large-files
 
   - repo: local
@@ -20,7 +20,7 @@ repos:
       # Auto-generate documentation with pdoc on commit
       - id: generate-docs
         name: Generate Documentation with pdoc
-        entry: pdoc --force --output-dir docs/ mj_sim
+        entry: pdoc -o docs/ main.py
         language: system
         pass_filenames: false  # Do not pass file names to pdoc
         always_run: true  # Ensure documentation generation runs on every commit

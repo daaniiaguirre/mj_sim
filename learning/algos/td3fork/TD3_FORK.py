@@ -13,11 +13,11 @@ device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 class Actor(nn.Module):
     def __init__(self, state_dim, action_dim, max_action, a_n_neurons, a_n_layers):
         super(Actor, self).__init__()
-        
+
         self.linear_layers = nn.ModuleList()
-        
+
         self.linear_layers.append(nn.Linear(state_dim, a_n_neurons))
-        
+
         for _ in range(a_n_layers):
             self.linear_layers.append(nn.Linear(a_n_neurons, a_n_neurons))
             # self.linear_layer_list.append(nn.Linear(a_n_neurons, a_n_neurons))
@@ -28,7 +28,7 @@ class Actor(nn.Module):
         # self.l1 = nn.Linear(state_dim, 256)
         # self.l2 = nn.Linear(256, 256)
         # self.l3 = nn.Linear(256, action_dim)
-        
+
         # self.l1 = nn.Linear(state_dim, 256)
         # self.l2 = nn.Linear(256, 256)
         # self.l3 = nn.Linear(256, action_dim)
@@ -51,7 +51,7 @@ class Critic(nn.Module):
 
         self.linear_layers_1 = nn.ModuleList()
         self.linear_layers_2 = nn.ModuleList()
-        
+
         self.linear_layers_1.append(nn.Linear(state_dim + action_dim, c_n_neurons))
         self.linear_layers_2.append(nn.Linear(state_dim + action_dim, c_n_neurons))
 
@@ -91,7 +91,7 @@ class Critic(nn.Module):
         # q1 = F.relu(self.l1(state_action))
         # q1 = F.relu(self.l2(q1))
         # q1 = self.l3(q1)
-        
+
         # q2 = F.relu(self.l4(state_action))
         # q2 = F.relu(self.l5(q2))
         # q2 = self.l6(q2)
@@ -99,14 +99,14 @@ class Critic(nn.Module):
 
     def Q1(self, state, action):
         state_action = torch.cat([state, action], 1)
-        
+
         q1 = state_action
 
         for i in range(len(self.linear_layers_1) - 1):
             q1 = F.relu(self.linear_layers_1[i](q1))
 
         q1 = self.linear_layers_1[-1](q1)
-        
+
         # q1 = F.relu(self.l1(state_action))
         # q1 = F.relu(self.l2(q1))
         # q1 = self.l3(q1)
@@ -115,18 +115,18 @@ class Critic(nn.Module):
 class Sys_R(nn.Module):
     def __init__(self, state_dim, action_dim, r_n_neurons, r_n_layers):
         super(Sys_R, self).__init__()
-        
+
         self.linear_layers = nn.ModuleList()
-        
+
         self.linear_layers.append(nn.Linear(2 * state_dim + action_dim, r_n_neurons))
-        
+
         # self.linear_layer_list: List[nn.Linear] = [nn.Linear(2 * state_dim + action_dim, r_n_neurons)]
 
         for _ in range(r_n_layers):
             self.linear_layers.append(nn.Linear(r_n_neurons, r_n_neurons))
 
         self.linear_layers.append(nn.Linear(r_n_neurons, 1))
-        
+
         # self.l1 = nn.Linear(2 * state_dim + action_dim, fc1_units)
         # self.l2 = nn.Linear(fc1_units,fc2_units)
         # self.l3 = nn.Linear(fc2_units, 1)
@@ -135,7 +135,7 @@ class Sys_R(nn.Module):
         state_next_state_action = torch.cat([state, next_state, action], 1)
         for i in range(len(self.linear_layers) - 1):
             state_next_state_action = F.relu(self.linear_layers[i](state_next_state_action))
-        
+
         return self.linear_layers[-1](state_next_state_action)
         # sa = torch.cat([state,next_state, action], 1)
         # q1 = F.relu(self.l1(sa))
@@ -146,15 +146,15 @@ class Sys_R(nn.Module):
 class SysModel(nn.Module):
     def __init__(self, state_size, action_size, sys_n_neurons, sys_n_layers):
         super(SysModel, self).__init__()
-        
+
         # self.linear_layer_list: List[nn.Linear] = [nn.Linear(state_size + action_size, sys_n_neurons)]
-        
+
         self.linear_layers = nn.ModuleList()
         self.linear_layers.append(nn.Linear(state_size + action_size, sys_n_neurons))
-        
+
         for _ in range(sys_n_layers):
             self.linear_layers.append(nn.Linear(sys_n_neurons, sys_n_neurons))
-        
+
         self.linear_layers.append(nn.Linear(sys_n_neurons, state_size))
         # self.l1 = nn.Linear(state_size + action_size, fc1_units)
         # self.l2 = nn.Linear(fc1_units, fc2_units)
@@ -171,7 +171,7 @@ class SysModel(nn.Module):
         # return x1
 
 class TD3_FORK:
-    def __init__(self, env, policy, state_dim, action_dim, max_action, 
+    def __init__(self, env, policy, state_dim, action_dim, max_action,
                  sys_n_neurons = 1024,
                  sys_n_layers = 8,
                  r_n_neurons = 1024,
@@ -184,13 +184,13 @@ class TD3_FORK:
                  tau=0.005,
                  policy_noise=0.2,
                  noise_clip=0.5,
-                 policy_freq=2, 
+                 policy_freq=2,
                  sys_weight=0.5,
                  sys_weight2=0.4,
                  sys_threshold=0.020,
                  lr=3e-4):
 
-        
+
         self.env = env
         self.policy = policy
         self.actor = Actor(state_dim, action_dim, max_action, a_n_neurons, a_n_layers).to(device)
@@ -212,7 +212,7 @@ class TD3_FORK:
 
         self.obs_upper_bound = float(self.env.observation_space.high[0])
         self.obs_lower_bound = float(self.env.observation_space.low[0])
-        
+
         self.reward_lower_bound = 0
         self.reward_upper_bound = 0
 
@@ -232,7 +232,7 @@ class TD3_FORK:
         self.sys_threshold = sys_threshold
 
         self.total_it = 0
-        
+
         # added
         self.update_sys = 0
 
@@ -255,7 +255,7 @@ class TD3_FORK:
                 noise = (
                         torch.randn_like(action) * self.policy_noise
                 ).clamp(-self.noise_clip, self.noise_clip)
-                
+
                 next_action = (
                         self.actor_target(next_state) + noise
                 ).clamp(-self.max_action, self.max_action)

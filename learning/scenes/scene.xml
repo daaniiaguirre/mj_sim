@@ -1,9 +1,9 @@
 <mujoco model="inverted pendulum">
-    
+
     <compiler angle="radian"/>
-    
+
     <option timestep="0.001" iterations="20" />
-	
+
     <include file="inverted_pendulum.xml" />
 
     <default>

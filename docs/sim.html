@@ -16,8 +16,17 @@
     <nav class="pdoc">
         <label id="navtoggle" for="togglestate" class="pdoc-button"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><path stroke-linecap='round' stroke="currentColor" stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/></svg></label>
         <input id="togglestate" type="checkbox" aria-hidden="true" tabindex="-1">
-        <div>
+        <div>            <a class="pdoc-button module-list-button" href="index.html">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-box-arrow-in-left" viewBox="0 0 16 16">
+  <path fill-rule="evenodd" d="M10 3.5a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 1 1 0v2A1.5 1.5 0 0 1 9.5 14h-8A1.5 1.5 0 0 1 0 12.5v-9A1.5 1.5 0 0 1 1.5 2h8A1.5 1.5 0 0 1 11 3.5v2a.5.5 0 0 1-1 0v-2z"/>
+  <path fill-rule="evenodd" d="M4.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L5.707 7.5H14.5a.5.5 0 0 1 0 1H5.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3z"/>
+</svg>                &nbsp;
+                Module Index
+            </a>
 
+
+            <input type="search" placeholder="Search..." role="searchbox" aria-label="search"
+                   pattern=".+" required>
 
 
 
@@ -69,7 +78,7 @@
                     <h1 class="modulename">
 sim    </h1>
 
-                
+
                         <input id="mod-sim-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 
                         <label class="view-source-button" for="mod-sim-view-source"><span>View Source</span></label>
@@ -187,39 +196,45 @@ sim    </h1>
 </span><span id="L-111"><a href="#L-111"><span class="linenos">111</span></a><span class="sd">        ----------</span>
 </span><span id="L-112"><a href="#L-112"><span class="linenos">112</span></a><span class="sd">        None</span>
 </span><span id="L-113"><a href="#L-113"><span class="linenos">113</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="L-114"><a href="#L-114"><span class="linenos">114</span></a>        <span class="c1"># in order to enable camera rendering in main thread, queue the key events</span>
-</span><span id="L-115"><a href="#L-115"><span class="linenos">115</span></a>        <span class="n">key_queue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
-</span><span id="L-116"><a href="#L-116"><span class="linenos">116</span></a>
-</span><span id="L-117"><a href="#L-117"><span class="linenos">117</span></a>        <span class="k">with</span> <span class="n">mj</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">launch_passive</span><span class="p">(</span>
-</span><span id="L-118"><a href="#L-118"><span class="linenos">118</span></a>            <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span>
-</span><span id="L-119"><a href="#L-119"><span class="linenos">119</span></a>            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span>
-</span><span id="L-120"><a href="#L-120"><span class="linenos">120</span></a>            <span class="n">key_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
-</span><span id="L-121"><a href="#L-121"><span class="linenos">121</span></a>        <span class="p">)</span> <span class="k">as</span> <span class="n">viewer</span><span class="p">:</span>
-</span><span id="L-122"><a href="#L-122"><span class="linenos">122</span></a>            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;cam&quot;</span><span class="p">):</span>
-</span><span id="L-123"><a href="#L-123"><span class="linenos">123</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cam</span><span class="o">.</span><span class="n">_renderer</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
-</span><span id="L-124"><a href="#L-124"><span class="linenos">124</span></a>
-</span><span id="L-125"><a href="#L-125"><span class="linenos">125</span></a>            <span class="c1"># toggle site frame visualization.</span>
-</span><span id="L-126"><a href="#L-126"><span class="linenos">126</span></a>            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">show_site_frames</span><span class="p">:</span>
-</span><span id="L-127"><a href="#L-127"><span class="linenos">127</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">mj</span><span class="o">.</span><span class="n">mjtFrame</span><span class="o">.</span><span class="n">mjFRAME_SITE</span>
-</span><span id="L-128"><a href="#L-128"><span class="linenos">128</span></a>
-</span><span id="L-129"><a href="#L-129"><span class="linenos">129</span></a>            <span class="k">while</span> <span class="n">viewer</span><span class="o">.</span><span class="n">is_running</span><span class="p">():</span>
-</span><span id="L-130"><a href="#L-130"><span class="linenos">130</span></a>                <span class="n">step_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span><span id="L-114"><a href="#L-114"><span class="linenos">114</span></a>
+</span><span id="L-115"><a href="#L-115"><span class="linenos">115</span></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">headless</span><span class="p">:</span>
+</span><span id="L-116"><a href="#L-116"><span class="linenos">116</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Running MuJoCo Headless...&quot;</span><span class="p">)</span>
+</span><span id="L-117"><a href="#L-117"><span class="linenos">117</span></a>            <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span id="L-118"><a href="#L-118"><span class="linenos">118</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+</span><span id="L-119"><a href="#L-119"><span class="linenos">119</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
+</span><span id="L-120"><a href="#L-120"><span class="linenos">120</span></a>
+</span><span id="L-121"><a href="#L-121"><span class="linenos">121</span></a>        <span class="c1"># in order to enable camera rendering in main thread, queue the key events</span>
+</span><span id="L-122"><a href="#L-122"><span class="linenos">122</span></a>        <span class="n">key_queue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
+</span><span id="L-123"><a href="#L-123"><span class="linenos">123</span></a>
+</span><span id="L-124"><a href="#L-124"><span class="linenos">124</span></a>        <span class="k">with</span> <span class="n">mj</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">launch_passive</span><span class="p">(</span>
+</span><span id="L-125"><a href="#L-125"><span class="linenos">125</span></a>            <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span>
+</span><span id="L-126"><a href="#L-126"><span class="linenos">126</span></a>            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span>
+</span><span id="L-127"><a href="#L-127"><span class="linenos">127</span></a>            <span class="n">key_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
+</span><span id="L-128"><a href="#L-128"><span class="linenos">128</span></a>        <span class="p">)</span> <span class="k">as</span> <span class="n">viewer</span><span class="p">:</span>
+</span><span id="L-129"><a href="#L-129"><span class="linenos">129</span></a>            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;cam&quot;</span><span class="p">):</span>
+</span><span id="L-130"><a href="#L-130"><span class="linenos">130</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cam</span><span class="o">.</span><span class="n">_renderer</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
 </span><span id="L-131"><a href="#L-131"><span class="linenos">131</span></a>
-</span><span id="L-132"><a href="#L-132"><span class="linenos">132</span></a>                <span class="k">while</span> <span class="ow">not</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-</span><span id="L-133"><a href="#L-133"><span class="linenos">133</span></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_callback</span><span class="p">(</span><span class="n">key_queue</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
-</span><span id="L-134"><a href="#L-134"><span class="linenos">134</span></a>
+</span><span id="L-132"><a href="#L-132"><span class="linenos">132</span></a>            <span class="c1"># toggle site frame visualization.</span>
+</span><span id="L-133"><a href="#L-133"><span class="linenos">133</span></a>            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">show_site_frames</span><span class="p">:</span>
+</span><span id="L-134"><a href="#L-134"><span class="linenos">134</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">mj</span><span class="o">.</span><span class="n">mjtFrame</span><span class="o">.</span><span class="n">mjFRAME_SITE</span>
 </span><span id="L-135"><a href="#L-135"><span class="linenos">135</span></a>
-</span><span id="L-136"><a href="#L-136"><span class="linenos">136</span></a>                <span class="c1"># step simulation one time step</span>
-</span><span id="L-137"><a href="#L-137"><span class="linenos">137</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
-</span><span id="L-138"><a href="#L-138"><span class="linenos">138</span></a>                
-</span><span id="L-139"><a href="#L-139"><span class="linenos">139</span></a>                <span class="c1"># call control loop</span>
-</span><span id="L-140"><a href="#L-140"><span class="linenos">140</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
-</span><span id="L-141"><a href="#L-141"><span class="linenos">141</span></a>                
-</span><span id="L-142"><a href="#L-142"><span class="linenos">142</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
-</span><span id="L-143"><a href="#L-143"><span class="linenos">143</span></a>
-</span><span id="L-144"><a href="#L-144"><span class="linenos">144</span></a>                <span class="n">time_until_next_step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">-</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">step_start</span><span class="p">)</span>
-</span><span id="L-145"><a href="#L-145"><span class="linenos">145</span></a>                <span class="k">if</span> <span class="n">time_until_next_step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="L-146"><a href="#L-146"><span class="linenos">146</span></a>                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">time_until_next_step</span><span class="p">)</span>
+</span><span id="L-136"><a href="#L-136"><span class="linenos">136</span></a>            <span class="k">while</span> <span class="n">viewer</span><span class="o">.</span><span class="n">is_running</span><span class="p">():</span>
+</span><span id="L-137"><a href="#L-137"><span class="linenos">137</span></a>                <span class="n">step_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span><span id="L-138"><a href="#L-138"><span class="linenos">138</span></a>
+</span><span id="L-139"><a href="#L-139"><span class="linenos">139</span></a>                <span class="k">while</span> <span class="ow">not</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+</span><span id="L-140"><a href="#L-140"><span class="linenos">140</span></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_callback</span><span class="p">(</span><span class="n">key_queue</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
+</span><span id="L-141"><a href="#L-141"><span class="linenos">141</span></a>
+</span><span id="L-142"><a href="#L-142"><span class="linenos">142</span></a>                <span class="c1"># step simulation one time step</span>
+</span><span id="L-143"><a href="#L-143"><span class="linenos">143</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+</span><span id="L-144"><a href="#L-144"><span class="linenos">144</span></a>
+</span><span id="L-145"><a href="#L-145"><span class="linenos">145</span></a>                <span class="c1"># call control loop</span>
+</span><span id="L-146"><a href="#L-146"><span class="linenos">146</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
+</span><span id="L-147"><a href="#L-147"><span class="linenos">147</span></a>
+</span><span id="L-148"><a href="#L-148"><span class="linenos">148</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
+</span><span id="L-149"><a href="#L-149"><span class="linenos">149</span></a>
+</span><span id="L-150"><a href="#L-150"><span class="linenos">150</span></a>                <span class="n">time_until_next_step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">-</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">step_start</span><span class="p">)</span>
+</span><span id="L-151"><a href="#L-151"><span class="linenos">151</span></a>                <span class="k">if</span> <span class="n">time_until_next_step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="L-152"><a href="#L-152"><span class="linenos">152</span></a>                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">time_until_next_step</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -227,7 +242,7 @@ sim    </h1>
                 <section id="MjSim">
                             <input id="MjSim-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-            
+
     <span class="def">class</span>
     <span class="name">MjSim</span>:
 
@@ -334,48 +349,54 @@ sim    </h1>
 </span><span id="MjSim-112"><a href="#MjSim-112"><span class="linenos">112</span></a><span class="sd">        ----------</span>
 </span><span id="MjSim-113"><a href="#MjSim-113"><span class="linenos">113</span></a><span class="sd">        None</span>
 </span><span id="MjSim-114"><a href="#MjSim-114"><span class="linenos">114</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="MjSim-115"><a href="#MjSim-115"><span class="linenos">115</span></a>        <span class="c1"># in order to enable camera rendering in main thread, queue the key events</span>
-</span><span id="MjSim-116"><a href="#MjSim-116"><span class="linenos">116</span></a>        <span class="n">key_queue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
-</span><span id="MjSim-117"><a href="#MjSim-117"><span class="linenos">117</span></a>
-</span><span id="MjSim-118"><a href="#MjSim-118"><span class="linenos">118</span></a>        <span class="k">with</span> <span class="n">mj</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">launch_passive</span><span class="p">(</span>
-</span><span id="MjSim-119"><a href="#MjSim-119"><span class="linenos">119</span></a>            <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span>
-</span><span id="MjSim-120"><a href="#MjSim-120"><span class="linenos">120</span></a>            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span>
-</span><span id="MjSim-121"><a href="#MjSim-121"><span class="linenos">121</span></a>            <span class="n">key_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
-</span><span id="MjSim-122"><a href="#MjSim-122"><span class="linenos">122</span></a>        <span class="p">)</span> <span class="k">as</span> <span class="n">viewer</span><span class="p">:</span>
-</span><span id="MjSim-123"><a href="#MjSim-123"><span class="linenos">123</span></a>            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;cam&quot;</span><span class="p">):</span>
-</span><span id="MjSim-124"><a href="#MjSim-124"><span class="linenos">124</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cam</span><span class="o">.</span><span class="n">_renderer</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
-</span><span id="MjSim-125"><a href="#MjSim-125"><span class="linenos">125</span></a>
-</span><span id="MjSim-126"><a href="#MjSim-126"><span class="linenos">126</span></a>            <span class="c1"># toggle site frame visualization.</span>
-</span><span id="MjSim-127"><a href="#MjSim-127"><span class="linenos">127</span></a>            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">show_site_frames</span><span class="p">:</span>
-</span><span id="MjSim-128"><a href="#MjSim-128"><span class="linenos">128</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">mj</span><span class="o">.</span><span class="n">mjtFrame</span><span class="o">.</span><span class="n">mjFRAME_SITE</span>
-</span><span id="MjSim-129"><a href="#MjSim-129"><span class="linenos">129</span></a>
-</span><span id="MjSim-130"><a href="#MjSim-130"><span class="linenos">130</span></a>            <span class="k">while</span> <span class="n">viewer</span><span class="o">.</span><span class="n">is_running</span><span class="p">():</span>
-</span><span id="MjSim-131"><a href="#MjSim-131"><span class="linenos">131</span></a>                <span class="n">step_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span><span id="MjSim-115"><a href="#MjSim-115"><span class="linenos">115</span></a>
+</span><span id="MjSim-116"><a href="#MjSim-116"><span class="linenos">116</span></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">headless</span><span class="p">:</span>
+</span><span id="MjSim-117"><a href="#MjSim-117"><span class="linenos">117</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Running MuJoCo Headless...&quot;</span><span class="p">)</span>
+</span><span id="MjSim-118"><a href="#MjSim-118"><span class="linenos">118</span></a>            <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span id="MjSim-119"><a href="#MjSim-119"><span class="linenos">119</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+</span><span id="MjSim-120"><a href="#MjSim-120"><span class="linenos">120</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
+</span><span id="MjSim-121"><a href="#MjSim-121"><span class="linenos">121</span></a>
+</span><span id="MjSim-122"><a href="#MjSim-122"><span class="linenos">122</span></a>        <span class="c1"># in order to enable camera rendering in main thread, queue the key events</span>
+</span><span id="MjSim-123"><a href="#MjSim-123"><span class="linenos">123</span></a>        <span class="n">key_queue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
+</span><span id="MjSim-124"><a href="#MjSim-124"><span class="linenos">124</span></a>
+</span><span id="MjSim-125"><a href="#MjSim-125"><span class="linenos">125</span></a>        <span class="k">with</span> <span class="n">mj</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">launch_passive</span><span class="p">(</span>
+</span><span id="MjSim-126"><a href="#MjSim-126"><span class="linenos">126</span></a>            <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span>
+</span><span id="MjSim-127"><a href="#MjSim-127"><span class="linenos">127</span></a>            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span>
+</span><span id="MjSim-128"><a href="#MjSim-128"><span class="linenos">128</span></a>            <span class="n">key_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
+</span><span id="MjSim-129"><a href="#MjSim-129"><span class="linenos">129</span></a>        <span class="p">)</span> <span class="k">as</span> <span class="n">viewer</span><span class="p">:</span>
+</span><span id="MjSim-130"><a href="#MjSim-130"><span class="linenos">130</span></a>            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;cam&quot;</span><span class="p">):</span>
+</span><span id="MjSim-131"><a href="#MjSim-131"><span class="linenos">131</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cam</span><span class="o">.</span><span class="n">_renderer</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
 </span><span id="MjSim-132"><a href="#MjSim-132"><span class="linenos">132</span></a>
-</span><span id="MjSim-133"><a href="#MjSim-133"><span class="linenos">133</span></a>                <span class="k">while</span> <span class="ow">not</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-</span><span id="MjSim-134"><a href="#MjSim-134"><span class="linenos">134</span></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_callback</span><span class="p">(</span><span class="n">key_queue</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
-</span><span id="MjSim-135"><a href="#MjSim-135"><span class="linenos">135</span></a>
+</span><span id="MjSim-133"><a href="#MjSim-133"><span class="linenos">133</span></a>            <span class="c1"># toggle site frame visualization.</span>
+</span><span id="MjSim-134"><a href="#MjSim-134"><span class="linenos">134</span></a>            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">show_site_frames</span><span class="p">:</span>
+</span><span id="MjSim-135"><a href="#MjSim-135"><span class="linenos">135</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">mj</span><span class="o">.</span><span class="n">mjtFrame</span><span class="o">.</span><span class="n">mjFRAME_SITE</span>
 </span><span id="MjSim-136"><a href="#MjSim-136"><span class="linenos">136</span></a>
-</span><span id="MjSim-137"><a href="#MjSim-137"><span class="linenos">137</span></a>                <span class="c1"># step simulation one time step</span>
-</span><span id="MjSim-138"><a href="#MjSim-138"><span class="linenos">138</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
-</span><span id="MjSim-139"><a href="#MjSim-139"><span class="linenos">139</span></a>                
-</span><span id="MjSim-140"><a href="#MjSim-140"><span class="linenos">140</span></a>                <span class="c1"># call control loop</span>
-</span><span id="MjSim-141"><a href="#MjSim-141"><span class="linenos">141</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
-</span><span id="MjSim-142"><a href="#MjSim-142"><span class="linenos">142</span></a>                
-</span><span id="MjSim-143"><a href="#MjSim-143"><span class="linenos">143</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
-</span><span id="MjSim-144"><a href="#MjSim-144"><span class="linenos">144</span></a>
-</span><span id="MjSim-145"><a href="#MjSim-145"><span class="linenos">145</span></a>                <span class="n">time_until_next_step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">-</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">step_start</span><span class="p">)</span>
-</span><span id="MjSim-146"><a href="#MjSim-146"><span class="linenos">146</span></a>                <span class="k">if</span> <span class="n">time_until_next_step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="MjSim-147"><a href="#MjSim-147"><span class="linenos">147</span></a>                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">time_until_next_step</span><span class="p">)</span>
+</span><span id="MjSim-137"><a href="#MjSim-137"><span class="linenos">137</span></a>            <span class="k">while</span> <span class="n">viewer</span><span class="o">.</span><span class="n">is_running</span><span class="p">():</span>
+</span><span id="MjSim-138"><a href="#MjSim-138"><span class="linenos">138</span></a>                <span class="n">step_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span><span id="MjSim-139"><a href="#MjSim-139"><span class="linenos">139</span></a>
+</span><span id="MjSim-140"><a href="#MjSim-140"><span class="linenos">140</span></a>                <span class="k">while</span> <span class="ow">not</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+</span><span id="MjSim-141"><a href="#MjSim-141"><span class="linenos">141</span></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_callback</span><span class="p">(</span><span class="n">key_queue</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
+</span><span id="MjSim-142"><a href="#MjSim-142"><span class="linenos">142</span></a>
+</span><span id="MjSim-143"><a href="#MjSim-143"><span class="linenos">143</span></a>                <span class="c1"># step simulation one time step</span>
+</span><span id="MjSim-144"><a href="#MjSim-144"><span class="linenos">144</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+</span><span id="MjSim-145"><a href="#MjSim-145"><span class="linenos">145</span></a>
+</span><span id="MjSim-146"><a href="#MjSim-146"><span class="linenos">146</span></a>                <span class="c1"># call control loop</span>
+</span><span id="MjSim-147"><a href="#MjSim-147"><span class="linenos">147</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
+</span><span id="MjSim-148"><a href="#MjSim-148"><span class="linenos">148</span></a>
+</span><span id="MjSim-149"><a href="#MjSim-149"><span class="linenos">149</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
+</span><span id="MjSim-150"><a href="#MjSim-150"><span class="linenos">150</span></a>
+</span><span id="MjSim-151"><a href="#MjSim-151"><span class="linenos">151</span></a>                <span class="n">time_until_next_step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">-</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">step_start</span><span class="p">)</span>
+</span><span id="MjSim-152"><a href="#MjSim-152"><span class="linenos">152</span></a>                <span class="k">if</span> <span class="n">time_until_next_step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="MjSim-153"><a href="#MjSim-153"><span class="linenos">153</span></a>                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">time_until_next_step</span><span class="p">)</span>
 </span></pre></div>
 
 
-    
+
 
                             <div id="MjSim.__init__" class="classattr">
                                         <input id="MjSim.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="name">MjSim</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">args</span></span>)</span>
 
                 <label class="view-source-button" for="MjSim.__init__-view-source"><span>View Source</span></label>
@@ -448,50 +469,50 @@ loop callback and attaches the robot's tool to the flange.</p>
                                 <div class="attr variable">
             <span class="name">frequency</span>
 
-        
+
     </div>
     <a class="headerlink" href="#MjSim.frequency"></a>
-    
-    
+
+
 
                             </div>
                             <div id="MjSim.dt" class="classattr">
                                 <div class="attr variable">
             <span class="name">dt</span>
 
-        
+
     </div>
     <a class="headerlink" href="#MjSim.dt"></a>
-    
-    
+
+
 
                             </div>
                             <div id="MjSim.ur5e" class="classattr">
                                 <div class="attr variable">
             <span class="name">ur5e</span>
 
-        
+
     </div>
     <a class="headerlink" href="#MjSim.ur5e"></a>
-    
-    
+
+
 
                             </div>
                             <div id="MjSim.cam" class="classattr">
                                 <div class="attr variable">
             <span class="name">cam</span>
 
-        
+
     </div>
     <a class="headerlink" href="#MjSim.cam"></a>
-    
-    
+
+
 
                             </div>
                             <div id="MjSim.keyboard_callback" class="classattr">
                                         <input id="MjSim.keyboard_callback-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">keyboard_callback</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">key</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -550,7 +571,7 @@ or capture an image from the camera.</p>
                             <div id="MjSim.control_loop" class="classattr">
                                         <input id="MjSim.control_loop-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">control_loop</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -592,7 +613,7 @@ automatically update the robot's state and perform the necessary actions.</p>
                             <div id="MjSim.run" class="classattr">
                                         <input id="MjSim.run-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">run</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -612,39 +633,45 @@ automatically update the robot's state and perform the necessary actions.</p>
 </span><span id="MjSim.run-112"><a href="#MjSim.run-112"><span class="linenos">112</span></a><span class="sd">        ----------</span>
 </span><span id="MjSim.run-113"><a href="#MjSim.run-113"><span class="linenos">113</span></a><span class="sd">        None</span>
 </span><span id="MjSim.run-114"><a href="#MjSim.run-114"><span class="linenos">114</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="MjSim.run-115"><a href="#MjSim.run-115"><span class="linenos">115</span></a>        <span class="c1"># in order to enable camera rendering in main thread, queue the key events</span>
-</span><span id="MjSim.run-116"><a href="#MjSim.run-116"><span class="linenos">116</span></a>        <span class="n">key_queue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
-</span><span id="MjSim.run-117"><a href="#MjSim.run-117"><span class="linenos">117</span></a>
-</span><span id="MjSim.run-118"><a href="#MjSim.run-118"><span class="linenos">118</span></a>        <span class="k">with</span> <span class="n">mj</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">launch_passive</span><span class="p">(</span>
-</span><span id="MjSim.run-119"><a href="#MjSim.run-119"><span class="linenos">119</span></a>            <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span>
-</span><span id="MjSim.run-120"><a href="#MjSim.run-120"><span class="linenos">120</span></a>            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span>
-</span><span id="MjSim.run-121"><a href="#MjSim.run-121"><span class="linenos">121</span></a>            <span class="n">key_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
-</span><span id="MjSim.run-122"><a href="#MjSim.run-122"><span class="linenos">122</span></a>        <span class="p">)</span> <span class="k">as</span> <span class="n">viewer</span><span class="p">:</span>
-</span><span id="MjSim.run-123"><a href="#MjSim.run-123"><span class="linenos">123</span></a>            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;cam&quot;</span><span class="p">):</span>
-</span><span id="MjSim.run-124"><a href="#MjSim.run-124"><span class="linenos">124</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cam</span><span class="o">.</span><span class="n">_renderer</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
-</span><span id="MjSim.run-125"><a href="#MjSim.run-125"><span class="linenos">125</span></a>
-</span><span id="MjSim.run-126"><a href="#MjSim.run-126"><span class="linenos">126</span></a>            <span class="c1"># toggle site frame visualization.</span>
-</span><span id="MjSim.run-127"><a href="#MjSim.run-127"><span class="linenos">127</span></a>            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">show_site_frames</span><span class="p">:</span>
-</span><span id="MjSim.run-128"><a href="#MjSim.run-128"><span class="linenos">128</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">mj</span><span class="o">.</span><span class="n">mjtFrame</span><span class="o">.</span><span class="n">mjFRAME_SITE</span>
-</span><span id="MjSim.run-129"><a href="#MjSim.run-129"><span class="linenos">129</span></a>
-</span><span id="MjSim.run-130"><a href="#MjSim.run-130"><span class="linenos">130</span></a>            <span class="k">while</span> <span class="n">viewer</span><span class="o">.</span><span class="n">is_running</span><span class="p">():</span>
-</span><span id="MjSim.run-131"><a href="#MjSim.run-131"><span class="linenos">131</span></a>                <span class="n">step_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span><span id="MjSim.run-115"><a href="#MjSim.run-115"><span class="linenos">115</span></a>
+</span><span id="MjSim.run-116"><a href="#MjSim.run-116"><span class="linenos">116</span></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">headless</span><span class="p">:</span>
+</span><span id="MjSim.run-117"><a href="#MjSim.run-117"><span class="linenos">117</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Running MuJoCo Headless...&quot;</span><span class="p">)</span>
+</span><span id="MjSim.run-118"><a href="#MjSim.run-118"><span class="linenos">118</span></a>            <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span id="MjSim.run-119"><a href="#MjSim.run-119"><span class="linenos">119</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+</span><span id="MjSim.run-120"><a href="#MjSim.run-120"><span class="linenos">120</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
+</span><span id="MjSim.run-121"><a href="#MjSim.run-121"><span class="linenos">121</span></a>
+</span><span id="MjSim.run-122"><a href="#MjSim.run-122"><span class="linenos">122</span></a>        <span class="c1"># in order to enable camera rendering in main thread, queue the key events</span>
+</span><span id="MjSim.run-123"><a href="#MjSim.run-123"><span class="linenos">123</span></a>        <span class="n">key_queue</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">Queue</span><span class="p">()</span>
+</span><span id="MjSim.run-124"><a href="#MjSim.run-124"><span class="linenos">124</span></a>
+</span><span id="MjSim.run-125"><a href="#MjSim.run-125"><span class="linenos">125</span></a>        <span class="k">with</span> <span class="n">mj</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">launch_passive</span><span class="p">(</span>
+</span><span id="MjSim.run-126"><a href="#MjSim.run-126"><span class="linenos">126</span></a>            <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span>
+</span><span id="MjSim.run-127"><a href="#MjSim.run-127"><span class="linenos">127</span></a>            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span>
+</span><span id="MjSim.run-128"><a href="#MjSim.run-128"><span class="linenos">128</span></a>            <span class="n">key_callback</span><span class="o">=</span><span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
+</span><span id="MjSim.run-129"><a href="#MjSim.run-129"><span class="linenos">129</span></a>        <span class="p">)</span> <span class="k">as</span> <span class="n">viewer</span><span class="p">:</span>
+</span><span id="MjSim.run-130"><a href="#MjSim.run-130"><span class="linenos">130</span></a>            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;cam&quot;</span><span class="p">):</span>
+</span><span id="MjSim.run-131"><a href="#MjSim.run-131"><span class="linenos">131</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cam</span><span class="o">.</span><span class="n">_renderer</span><span class="o">.</span><span class="n">render</span><span class="p">()</span>
 </span><span id="MjSim.run-132"><a href="#MjSim.run-132"><span class="linenos">132</span></a>
-</span><span id="MjSim.run-133"><a href="#MjSim.run-133"><span class="linenos">133</span></a>                <span class="k">while</span> <span class="ow">not</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-</span><span id="MjSim.run-134"><a href="#MjSim.run-134"><span class="linenos">134</span></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_callback</span><span class="p">(</span><span class="n">key_queue</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
-</span><span id="MjSim.run-135"><a href="#MjSim.run-135"><span class="linenos">135</span></a>
+</span><span id="MjSim.run-133"><a href="#MjSim.run-133"><span class="linenos">133</span></a>            <span class="c1"># toggle site frame visualization.</span>
+</span><span id="MjSim.run-134"><a href="#MjSim.run-134"><span class="linenos">134</span></a>            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span><span class="o">.</span><span class="n">show_site_frames</span><span class="p">:</span>
+</span><span id="MjSim.run-135"><a href="#MjSim.run-135"><span class="linenos">135</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="n">mj</span><span class="o">.</span><span class="n">mjtFrame</span><span class="o">.</span><span class="n">mjFRAME_SITE</span>
 </span><span id="MjSim.run-136"><a href="#MjSim.run-136"><span class="linenos">136</span></a>
-</span><span id="MjSim.run-137"><a href="#MjSim.run-137"><span class="linenos">137</span></a>                <span class="c1"># step simulation one time step</span>
-</span><span id="MjSim.run-138"><a href="#MjSim.run-138"><span class="linenos">138</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
-</span><span id="MjSim.run-139"><a href="#MjSim.run-139"><span class="linenos">139</span></a>                
-</span><span id="MjSim.run-140"><a href="#MjSim.run-140"><span class="linenos">140</span></a>                <span class="c1"># call control loop</span>
-</span><span id="MjSim.run-141"><a href="#MjSim.run-141"><span class="linenos">141</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
-</span><span id="MjSim.run-142"><a href="#MjSim.run-142"><span class="linenos">142</span></a>                
-</span><span id="MjSim.run-143"><a href="#MjSim.run-143"><span class="linenos">143</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
-</span><span id="MjSim.run-144"><a href="#MjSim.run-144"><span class="linenos">144</span></a>
-</span><span id="MjSim.run-145"><a href="#MjSim.run-145"><span class="linenos">145</span></a>                <span class="n">time_until_next_step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">-</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">step_start</span><span class="p">)</span>
-</span><span id="MjSim.run-146"><a href="#MjSim.run-146"><span class="linenos">146</span></a>                <span class="k">if</span> <span class="n">time_until_next_step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="MjSim.run-147"><a href="#MjSim.run-147"><span class="linenos">147</span></a>                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">time_until_next_step</span><span class="p">)</span>
+</span><span id="MjSim.run-137"><a href="#MjSim.run-137"><span class="linenos">137</span></a>            <span class="k">while</span> <span class="n">viewer</span><span class="o">.</span><span class="n">is_running</span><span class="p">():</span>
+</span><span id="MjSim.run-138"><a href="#MjSim.run-138"><span class="linenos">138</span></a>                <span class="n">step_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+</span><span id="MjSim.run-139"><a href="#MjSim.run-139"><span class="linenos">139</span></a>
+</span><span id="MjSim.run-140"><a href="#MjSim.run-140"><span class="linenos">140</span></a>                <span class="k">while</span> <span class="ow">not</span> <span class="n">key_queue</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+</span><span id="MjSim.run-141"><a href="#MjSim.run-141"><span class="linenos">141</span></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">keyboard_callback</span><span class="p">(</span><span class="n">key_queue</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
+</span><span id="MjSim.run-142"><a href="#MjSim.run-142"><span class="linenos">142</span></a>
+</span><span id="MjSim.run-143"><a href="#MjSim.run-143"><span class="linenos">143</span></a>                <span class="c1"># step simulation one time step</span>
+</span><span id="MjSim.run-144"><a href="#MjSim.run-144"><span class="linenos">144</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
+</span><span id="MjSim.run-145"><a href="#MjSim.run-145"><span class="linenos">145</span></a>
+</span><span id="MjSim.run-146"><a href="#MjSim.run-146"><span class="linenos">146</span></a>                <span class="c1"># call control loop</span>
+</span><span id="MjSim.run-147"><a href="#MjSim.run-147"><span class="linenos">147</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
+</span><span id="MjSim.run-148"><a href="#MjSim.run-148"><span class="linenos">148</span></a>
+</span><span id="MjSim.run-149"><a href="#MjSim.run-149"><span class="linenos">149</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
+</span><span id="MjSim.run-150"><a href="#MjSim.run-150"><span class="linenos">150</span></a>
+</span><span id="MjSim.run-151"><a href="#MjSim.run-151"><span class="linenos">151</span></a>                <span class="n">time_until_next_step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">-</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">step_start</span><span class="p">)</span>
+</span><span id="MjSim.run-152"><a href="#MjSim.run-152"><span class="linenos">152</span></a>                <span class="k">if</span> <span class="n">time_until_next_step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="MjSim.run-153"><a href="#MjSim.run-153"><span class="linenos">153</span></a>                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">time_until_next_step</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -663,5 +690,186 @@ the camera view if the camera is enabled.</p>
                             </div>
                 </section>
     </main>
-</body>
+<script>
+    function escapeHTML(html) {
+        return document.createElement('div').appendChild(document.createTextNode(html)).parentNode.innerHTML;
+    }
+
+    const originalContent = document.querySelector("main.pdoc");
+    let currentContent = originalContent;
+
+    function setContent(innerHTML) {
+        let elem;
+        if (innerHTML) {
+            elem = document.createElement("main");
+            elem.classList.add("pdoc");
+            elem.innerHTML = innerHTML;
+        } else {
+            elem = originalContent;
+        }
+        if (currentContent !== elem) {
+            currentContent.replaceWith(elem);
+            currentContent = elem;
+        }
+    }
+
+    function getSearchTerm() {
+        return (new URL(window.location)).searchParams.get("search");
+    }
+
+    const searchBox = document.querySelector(".pdoc input[type=search]");
+    searchBox.addEventListener("input", function () {
+        let url = new URL(window.location);
+        if (searchBox.value.trim()) {
+            url.hash = "";
+            url.searchParams.set("search", searchBox.value);
+        } else {
+            url.searchParams.delete("search");
+        }
+        history.replaceState("", "", url.toString());
+        onInput();
+    });
+    window.addEventListener("popstate", onInput);
+
+
+    let search, searchErr;
+
+    async function initialize() {
+        try {
+            search = await new Promise((resolve, reject) => {
+                const script = document.createElement("script");
+                script.type = "text/javascript";
+                script.async = true;
+                script.onload = () => resolve(window.pdocSearch);
+                script.onerror = (e) => reject(e);
+                script.src = "search.js";
+                document.getElementsByTagName("head")[0].appendChild(script);
+            });
+        } catch (e) {
+            console.error("Cannot fetch pdoc search index");
+            searchErr = "Cannot fetch search index.";
+        }
+        onInput();
+
+        document.querySelector("nav.pdoc").addEventListener("click", e => {
+            if (e.target.hash) {
+                searchBox.value = "";
+                searchBox.dispatchEvent(new Event("input"));
+            }
+        });
+    }
+
+    function onInput() {
+        setContent((() => {
+            const term = getSearchTerm();
+            if (!term) {
+                return null
+            }
+            if (searchErr) {
+                return `<h3>Error: ${searchErr}</h3>`
+            }
+            if (!search) {
+                return "<h3>Searching...</h3>"
+            }
+
+            window.scrollTo({top: 0, left: 0, behavior: 'auto'});
+
+            const results = search(term);
+
+            let html;
+            if (results.length === 0) {
+                html = `No search results for '${escapeHTML(term)}'.`
+            } else {
+                html = `<h4>${results.length} search result${results.length > 1 ? "s" : ""} for '${escapeHTML(term)}'.</h4>`;
+            }
+            for (let result of results.slice(0, 10)) {
+                let doc = result.doc;
+                let url = `${doc.modulename.replaceAll(".", "/")}.html`;
+                if (doc.qualname) {
+                    url += `#${doc.qualname}`;
+                }
+
+                let heading;
+                switch (result.doc.kind) {
+                    case "function":
+                        if (doc.fullname.endsWith(".__init__")) {
+                            heading = `<span class="name">${doc.fullname.replace(/\.__init__$/, "")}</span>${doc.signature}`;
+                        } else {
+                            heading = `<span class="def">${doc.funcdef}</span> <span class="name">${doc.fullname}</span>${doc.signature}`;
+                        }
+                        break;
+                    case "class":
+                        heading = `<span class="def">class</span> <span class="name">${doc.fullname}</span>`;
+                        if (doc.bases)
+                            heading += `<wbr>(<span class="base">${doc.bases}</span>)`;
+                        heading += `:`;
+                        break;
+                    case "variable":
+                        heading = `<span class="name">${doc.fullname}</span>`;
+                        if (doc.annotation)
+                            heading += `<span class="annotation">${doc.annotation}</span>`;
+                        if (doc.default_value)
+                            heading += `<span class="default_value"> = ${doc.default_value}</span>`;
+                        break;
+                    default:
+                        heading = `<span class="name">${doc.fullname}</span>`;
+                        break;
+                }
+                html += `
+                        <section class="search-result">
+                        <a href="${url}" class="attr ${doc.kind}">${heading}</a>
+                        <div class="docstring">${doc.doc}</div>
+                        </section>
+                    `;
+
+            }
+            return html;
+        })());
+    }
+
+    if (getSearchTerm()) {
+        initialize();
+        searchBox.value = getSearchTerm();
+        onInput();
+    } else {
+        searchBox.addEventListener("focus", initialize, {once: true});
+    }
+
+    searchBox.addEventListener("keydown", e => {
+        if (["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) {
+            let focused = currentContent.querySelector(".search-result.focused");
+            if (!focused) {
+                currentContent.querySelector(".search-result").classList.add("focused");
+            } else if (
+                e.key === "ArrowDown"
+                && focused.nextElementSibling
+                && focused.nextElementSibling.classList.contains("search-result")
+            ) {
+                focused.classList.remove("focused");
+                focused.nextElementSibling.classList.add("focused");
+                focused.nextElementSibling.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest",
+                    inline: "nearest"
+                });
+            } else if (
+                e.key === "ArrowUp"
+                && focused.previousElementSibling
+                && focused.previousElementSibling.classList.contains("search-result")
+            ) {
+                focused.classList.remove("focused");
+                focused.previousElementSibling.classList.add("focused");
+                focused.previousElementSibling.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest",
+                    inline: "nearest"
+                });
+            } else if (
+                e.key === "Enter"
+            ) {
+                focused.querySelector("a").click();
+            }
+        }
+    });
+</script></body>
 </html>

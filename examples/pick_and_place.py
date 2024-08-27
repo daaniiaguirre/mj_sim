@@ -48,7 +48,7 @@ class PickAndPlaceSim:
 
         # UR5e robot interface
         self.ur5e = URRobot(args, self._data, self._model, robot_type=URRobot.Type.UR5e)
-        
+
         # UR5e robot interface
         self.gripper = Twof85(args, self._data, self._model)
 
@@ -57,7 +57,7 @@ class PickAndPlaceSim:
 
         # register control loop to trigger at each timestep
         mj.set_mjcb_control(self.controller_callback)
-        
+
 
         attach(
             self._data,
@@ -66,7 +66,7 @@ class PickAndPlaceSim:
             "2f85",
             self.ur5e.T_world_base @ self.ur5e.get_ee_pose(),
         )
-        
+
         print("To run the demo, press the SPACE button!")
 
     def keyboard_callback(self, key) -> None:
@@ -163,7 +163,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="MuJoCo simulation of manipulators and controllers."
     )
-    
+
     parser.add_argument(
         "--scene_path",
         type=str,

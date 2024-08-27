@@ -111,13 +111,13 @@ class MjSim:
         ----------
         None
         """
-        
+
         if self._args.headless:
             print("Running MuJoCo Headless...")
             while True:
                 mj.mj_step(self._model, self._data)
                 self.control_loop()
-        
+
         # in order to enable camera rendering in main thread, queue the key events
         key_queue = queue.Queue()
 
@@ -141,10 +141,10 @@ class MjSim:
 
                 # step simulation one time step
                 mj.mj_step(self._model, self._data)
-                
+
                 # call control loop
                 self.control_loop()
-                
+
                 viewer.sync()
 
                 time_until_next_step = self.dt - (time.time() - step_start)

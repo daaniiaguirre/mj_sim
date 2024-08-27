@@ -493,7 +493,7 @@
                     <h1 class="modulename">
 <a href="./../utils.html">utils</a><wbr>.mj    </h1>
 
-                
+
                         <input id="mod-mj-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 
                         <label class="view-source-button" for="mod-mj-view-source"><span>View Source</span></label>
@@ -3895,21 +3895,21 @@
 </span><span id="L-3395"><a href="#L-3395"><span class="linenos">3395</span></a>    <span class="k">return</span> <span class="n">contact_states</span>
 </span><span id="L-3396"><a href="#L-3396"><span class="linenos">3396</span></a>
 </span><span id="L-3397"><a href="#L-3397"><span class="linenos">3397</span></a><span class="k">def</span> <span class="nf">get_bodies_in_contact</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span id="L-3398"><a href="#L-3398"><span class="linenos">3398</span></a>    
+</span><span id="L-3398"><a href="#L-3398"><span class="linenos">3398</span></a>
 </span><span id="L-3399"><a href="#L-3399"><span class="linenos">3399</span></a>    <span class="n">geom_ids_in_contact</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="L-3400"><a href="#L-3400"><span class="linenos">3400</span></a>    
+</span><span id="L-3400"><a href="#L-3400"><span class="linenos">3400</span></a>
 </span><span id="L-3401"><a href="#L-3401"><span class="linenos">3401</span></a>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">ncon</span><span class="p">):</span>
 </span><span id="L-3402"><a href="#L-3402"><span class="linenos">3402</span></a>        <span class="n">contact</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">contact</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 </span><span id="L-3403"><a href="#L-3403"><span class="linenos">3403</span></a>        <span class="n">geom_ids_in_contact</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">contact</span><span class="o">.</span><span class="n">geom1</span><span class="p">,</span> <span class="n">contact</span><span class="o">.</span><span class="n">geom2</span><span class="p">))</span>
-</span><span id="L-3404"><a href="#L-3404"><span class="linenos">3404</span></a>    
+</span><span id="L-3404"><a href="#L-3404"><span class="linenos">3404</span></a>
 </span><span id="L-3405"><a href="#L-3405"><span class="linenos">3405</span></a>    <span class="n">body_names</span> <span class="o">=</span> <span class="p">[</span>
 </span><span id="L-3406"><a href="#L-3406"><span class="linenos">3406</span></a>        <span class="p">(</span>
 </span><span id="L-3407"><a href="#L-3407"><span class="linenos">3407</span></a>            <span class="n">body_id2name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">geom_bodyid</span><span class="p">[</span><span class="n">gid</span><span class="p">[</span><span class="mi">0</span><span class="p">]]),</span>
-</span><span id="L-3408"><a href="#L-3408"><span class="linenos">3408</span></a>            <span class="n">body_id2name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">geom_bodyid</span><span class="p">[</span><span class="n">gid</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> 
+</span><span id="L-3408"><a href="#L-3408"><span class="linenos">3408</span></a>            <span class="n">body_id2name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">geom_bodyid</span><span class="p">[</span><span class="n">gid</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
 </span><span id="L-3409"><a href="#L-3409"><span class="linenos">3409</span></a>        <span class="p">)</span>
-</span><span id="L-3410"><a href="#L-3410"><span class="linenos">3410</span></a>        
+</span><span id="L-3410"><a href="#L-3410"><span class="linenos">3410</span></a>
 </span><span id="L-3411"><a href="#L-3411"><span class="linenos">3411</span></a>        <span class="k">for</span> <span class="n">gid</span> <span class="ow">in</span> <span class="n">geom_ids_in_contact</span><span class="p">]</span>
-</span><span id="L-3412"><a href="#L-3412"><span class="linenos">3412</span></a>    
+</span><span id="L-3412"><a href="#L-3412"><span class="linenos">3412</span></a>
 </span><span id="L-3413"><a href="#L-3413"><span class="linenos">3413</span></a>    <span class="k">return</span> <span class="n">body_names</span>
 </span><span id="L-3414"><a href="#L-3414"><span class="linenos">3414</span></a>
 </span><span id="L-3415"><a href="#L-3415"><span class="linenos">3415</span></a><span class="k">def</span> <span class="nf">get_joint_pos</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">,</span> <span class="n">joint_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -4124,7 +4124,7 @@
                 <section id="ContactState">
                             <input id="ContactState-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-            
+
     <span class="def">class</span>
     <span class="name">ContactState</span>:
 
@@ -4321,25 +4321,25 @@ wrench : np.ndarray
 
                             <div id="ContactState.__init__" class="classattr">
                                 <div class="attr function">
-            
+
         <span class="name">ContactState</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">H</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>,</span><span class="param">	<span class="n">dist</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>,</span><span class="param">	<span class="n">efc_address</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>,</span><span class="param">	<span class="n">elem</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">exclude</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>,</span><span class="param">	<span class="n">flex</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">frame</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">friction</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">geom</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">geom1</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>,</span><span class="param">	<span class="n">geom2</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>,</span><span class="param">	<span class="n">includemargin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>,</span><span class="param">	<span class="n">mu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>,</span><span class="param">	<span class="n">pos</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">solimp</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">solref</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">solreffriction</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">vert</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">factory</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>,</span><span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span> <span class="o">=</span> <span class="kc">None</span></span>)</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.__init__"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.H" class="classattr">
                                 <div class="attr variable">
             <span class="name">H</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.H"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.dim" class="classattr">
@@ -4347,11 +4347,11 @@ wrench : np.ndarray
             <span class="name">dim</span><span class="annotation">: int</span>        =
 <span class="default_value">0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.dim"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.dist" class="classattr">
@@ -4359,11 +4359,11 @@ wrench : np.ndarray
             <span class="name">dist</span><span class="annotation">: float</span>        =
 <span class="default_value">0.0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.dist"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.efc_address" class="classattr">
@@ -4371,22 +4371,22 @@ wrench : np.ndarray
             <span class="name">efc_address</span><span class="annotation">: int</span>        =
 <span class="default_value">0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.efc_address"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.elem" class="classattr">
                                 <div class="attr variable">
             <span class="name">elem</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.elem"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.exclude" class="classattr">
@@ -4394,55 +4394,55 @@ wrench : np.ndarray
             <span class="name">exclude</span><span class="annotation">: int</span>        =
 <span class="default_value">0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.exclude"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.flex" class="classattr">
                                 <div class="attr variable">
             <span class="name">flex</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.flex"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.frame" class="classattr">
                                 <div class="attr variable">
             <span class="name">frame</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.frame"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.friction" class="classattr">
                                 <div class="attr variable">
             <span class="name">friction</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.friction"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.geom" class="classattr">
                                 <div class="attr variable">
             <span class="name">geom</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.geom"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.geom1" class="classattr">
@@ -4450,11 +4450,11 @@ wrench : np.ndarray
             <span class="name">geom1</span><span class="annotation">: int</span>        =
 <span class="default_value">0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.geom1"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.geom2" class="classattr">
@@ -4462,11 +4462,11 @@ wrench : np.ndarray
             <span class="name">geom2</span><span class="annotation">: int</span>        =
 <span class="default_value">0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.geom2"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.includemargin" class="classattr">
@@ -4474,11 +4474,11 @@ wrench : np.ndarray
             <span class="name">includemargin</span><span class="annotation">: float</span>        =
 <span class="default_value">0.0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.includemargin"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.mu" class="classattr">
@@ -4486,66 +4486,66 @@ wrench : np.ndarray
             <span class="name">mu</span><span class="annotation">: float</span>        =
 <span class="default_value">0.0</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.mu"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.pos" class="classattr">
                                 <div class="attr variable">
             <span class="name">pos</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.pos"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.solimp" class="classattr">
                                 <div class="attr variable">
             <span class="name">solimp</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.solimp"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.solref" class="classattr">
                                 <div class="attr variable">
             <span class="name">solref</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.solref"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.solreffriction" class="classattr">
                                 <div class="attr variable">
             <span class="name">solreffriction</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.solreffriction"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.vert" class="classattr">
                                 <div class="attr variable">
             <span class="name">vert</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.vert"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.index" class="classattr">
@@ -4553,11 +4553,11 @@ wrench : np.ndarray
             <span class="name">index</span><span class="annotation">: int</span>        =
 <span class="default_value">-1</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.index"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.data" class="classattr">
@@ -4565,11 +4565,11 @@ wrench : np.ndarray
             <span class="name">data</span><span class="annotation">: mujoco._structs.MjData</span>        =
 <span class="default_value">None</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.data"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.model" class="classattr">
@@ -4577,22 +4577,22 @@ wrench : np.ndarray
             <span class="name">model</span><span class="annotation">: mujoco._structs.MjModel</span>        =
 <span class="default_value">None</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.model"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.wrench" class="classattr">
                                 <div class="attr variable">
             <span class="name">wrench</span><span class="annotation">: numpy.ndarray</span>
 
-        
+
     </div>
     <a class="headerlink" href="#ContactState.wrench"></a>
-    
-    
+
+
 
                             </div>
                             <div id="ContactState.from_mjcontact" class="classattr">
@@ -4638,14 +4638,14 @@ wrench : np.ndarray
 </span></pre></div>
 
 
-    
+
 
                             </div>
                 </section>
                 <section id="RobotInfo">
                             <input id="RobotInfo-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-            
+
     <span class="def">class</span>
     <span class="name">RobotInfo</span>:
 
@@ -4925,12 +4925,12 @@ wrench : np.ndarray
 </span></pre></div>
 
 
-    
+
 
                             <div id="RobotInfo.__init__" class="classattr">
                                         <input id="RobotInfo.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="name">RobotInfo</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">name</span><span class="p">:</span> <span class="nb">str</span></span>)</span>
 
                 <label class="view-source-button" for="RobotInfo.__init__-view-source"><span>View Source</span></label>
@@ -5009,17 +5009,17 @@ name : str
                                 <div class="attr variable">
             <span class="name">name</span>
 
-        
+
     </div>
     <a class="headerlink" href="#RobotInfo.name"></a>
-    
-    
+
+
 
                             </div>
                             <div id="RobotInfo.print" class="classattr">
                                         <input id="RobotInfo.print-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">print</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -5580,7 +5580,7 @@ organized view of the robot's structure and components.</p>
                 <section id="JointType">
                             <input id="JointType-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-            
+
     <span class="def">class</span>
     <span class="name">JointType</span><wbr>(<span class="base">enum.Enum</span>):
 
@@ -5649,11 +5649,11 @@ HINGE : int
             <span class="name">FREE</span><span class="annotation">: int</span>        =
 <span class="default_value">&lt;<a href="#JointType.FREE">JointType.FREE</a>: 0&gt;</span>
 
-        
+
     </div>
     <a class="headerlink" href="#JointType.FREE"></a>
-    
-    
+
+
 
                             </div>
                             <div id="JointType.BALL" class="classattr">
@@ -5661,11 +5661,11 @@ HINGE : int
             <span class="name">BALL</span><span class="annotation">: int</span>        =
 <span class="default_value">&lt;<a href="#JointType.BALL">JointType.BALL</a>: 1&gt;</span>
 
-        
+
     </div>
     <a class="headerlink" href="#JointType.BALL"></a>
-    
-    
+
+
 
                             </div>
                             <div id="JointType.SLIDE" class="classattr">
@@ -5673,11 +5673,11 @@ HINGE : int
             <span class="name">SLIDE</span><span class="annotation">: int</span>        =
 <span class="default_value">&lt;<a href="#JointType.SLIDE">JointType.SLIDE</a>: 2&gt;</span>
 
-        
+
     </div>
     <a class="headerlink" href="#JointType.SLIDE"></a>
-    
-    
+
+
 
                             </div>
                             <div id="JointType.HINGE" class="classattr">
@@ -5685,11 +5685,11 @@ HINGE : int
             <span class="name">HINGE</span><span class="annotation">: int</span>        =
 <span class="default_value">&lt;<a href="#JointType.HINGE">JointType.HINGE</a>: 3&gt;</span>
 
-        
+
     </div>
     <a class="headerlink" href="#JointType.HINGE"></a>
-    
-    
+
+
 
                             </div>
                             <div class="inherited">
@@ -5706,7 +5706,7 @@ HINGE : int
                 <section id="get_number_of_generalized_coordinates">
                             <input id="get_number_of_generalized_coordinates-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_generalized_coordinates</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -5758,7 +5758,7 @@ which is essential for understanding the model's degrees of freedom.</p>
                 <section id="get_number_of_dof">
                             <input id="get_number_of_dof-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_dof</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -5808,7 +5808,7 @@ in the MuJoCo model, such as translational and rotational movements.</p>
                 <section id="get_number_of_actuators">
                             <input id="get_number_of_actuators-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_actuators</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -5858,7 +5858,7 @@ that drive the motion of the model's components.</p>
                 <section id="get_number_of_activation_states">
                             <input id="get_number_of_activation_states-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_activation_states</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -5908,7 +5908,7 @@ such as muscle activation levels or control signals.</p>
                 <section id="get_number_of_bodies">
                             <input id="get_number_of_bodies-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_bodies</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -5958,7 +5958,7 @@ of the model, such as links in a robotic arm.</p>
                 <section id="get_number_of_joints">
                             <input id="get_number_of_joints-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_joints</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -6008,7 +6008,7 @@ allowing for relative motion between them.</p>
                 <section id="get_number_of_geoms">
                             <input id="get_number_of_geoms-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_geoms</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -6058,7 +6058,7 @@ their physical appearance and collision properties.</p>
                 <section id="get_number_of_sites">
                             <input id="get_number_of_sites-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_sites</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -6108,7 +6108,7 @@ used for attaching sensors, visual markers, or other features.</p>
                 <section id="get_number_of_cameras">
                             <input id="get_number_of_cameras-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_cameras</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -6158,7 +6158,7 @@ specific viewpoints, either for visualization or for generating data.</p>
                 <section id="get_number_of_equalities">
                             <input id="get_number_of_equalities-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_number_of_equalities</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -6208,7 +6208,7 @@ such as keeping two points at a fixed distance or ensuring aligned rotations.</p
                 <section id="get_actuator_names">
                             <input id="get_actuator_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_actuator_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -6260,7 +6260,7 @@ elements in the simulation.</p>
                 <section id="get_actuator_ctrl">
                             <input id="get_actuator_ctrl-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_actuator_ctrl</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">actuator_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">float</span>:</span></span>
 
@@ -6319,7 +6319,7 @@ actuator_name : str
                 <section id="set_actuator_ctrl">
                             <input id="set_actuator_ctrl-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_actuator_ctrl</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">actuator_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">ctrl</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -6387,7 +6387,7 @@ ctrl : Union[np.ndarray, float]
                 <section id="get_actuator_range">
                             <input id="get_actuator_range-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_actuator_range</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">actuator_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -6445,7 +6445,7 @@ actuator_name : Union[int, str]
                 <section id="get_joint_names">
                             <input id="get_joint_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -6497,7 +6497,7 @@ motion between them.</p>
                 <section id="get_joint_range">
                             <input id="get_joint_range-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_range</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span>, </span><span class="param"><span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -6560,7 +6560,7 @@ joint_name : Union[int, str]
                 <section id="set_freejoint_pose">
                             <input id="set_freejoint_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_freejoint_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">T</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -6651,7 +6651,7 @@ MuJoCo model. This function is specifically designed for joints with
                 <section id="get_freejoint_pose">
                             <input id="get_freejoint_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_freejoint_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>:</span></span>
 
@@ -6740,7 +6740,7 @@ MuJoCo model. This function is specifically designed for joints with
                 <section id="get_body_names">
                             <input id="get_body_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_body_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -6792,7 +6792,7 @@ as a robot link or an object.</p>
                 <section id="get_body_id">
                             <input id="get_body_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_body_id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">body_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -6851,7 +6851,7 @@ body_name : Union[int, str]
                 <section id="get_body_ids">
                             <input id="get_body_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_body_ids</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -6901,7 +6901,7 @@ MuJoCo model. These IDs uniquely identify each body within the simulation.</p>
                 <section id="get_geom_names">
                             <input id="get_geom_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_geom_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -6951,7 +6951,7 @@ MuJoCo model. Geometries include shapes and visual elements used in the simulati
                 <section id="get_geom_ids">
                             <input id="get_geom_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_geom_ids</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -7001,7 +7001,7 @@ MuJoCo model. These IDs uniquely identify each geometry within the simulation.</
                 <section id="get_body_pose">
                             <input id="get_body_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_body_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">body_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>:</span></span>
 
@@ -7074,7 +7074,7 @@ body_name : Union[int, str]
                 <section id="get_geom_pose">
                             <input id="get_geom_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_geom_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">geom_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>:</span></span>
 
@@ -7145,7 +7145,7 @@ geom_name : Union[int, str]
                 <section id="get_geom_id">
                             <input id="get_geom_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_geom_id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>, </span><span class="param"><span class="n">geom_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -7199,7 +7199,7 @@ geom_name : str
                 <section id="get_cam_pose">
                             <input id="get_cam_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_cam_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">cam_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>:</span></span>
 
@@ -7266,7 +7266,7 @@ cam_name : Union[str, int]
                 <section id="set_joint_qpos0">
                             <input id="set_joint_qpos0-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_joint_qpos0</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">qpos0</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -7334,7 +7334,7 @@ qpos0 : Union[np.ndarray, float]
                 <section id="get_joint_qpos_addr">
                             <input id="get_joint_qpos_addr-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_qpos_addr</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -7404,7 +7404,7 @@ joint_name : Union[int, str]
                 <section id="set_joint_q">
                             <input id="set_joint_q-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_joint_q</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">q</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;rad&#39;</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -7529,7 +7529,7 @@ unit : str, optional
                 <section id="set_joint_dq">
                             <input id="set_joint_dq-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_joint_dq</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">dq</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;rad&#39;</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -7651,7 +7651,7 @@ unit : str, optional
                 <section id="set_joint_ddq">
                             <input id="set_joint_ddq-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_joint_ddq</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">ddq</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>,</span><span class="param">	<span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;rad&#39;</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -7773,7 +7773,7 @@ unit : str, optional
                 <section id="get_joint_q">
                             <input id="get_joint_q-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_q</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -7853,7 +7853,7 @@ joint_name : Union[int, str]
                 <section id="get_joint_dq">
                             <input id="get_joint_dq-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_dq</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -7933,7 +7933,7 @@ joint_name : Union[int, str]
                 <section id="get_joint_ddq">
                             <input id="get_joint_ddq-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_ddq</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -8011,7 +8011,7 @@ joint_name : Union[int, str]
                 <section id="get_joint_type">
                             <input id="get_joint_type-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_type</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n"><a href="#JointType">JointType</a></span>:</span></span>
 
@@ -8082,7 +8082,7 @@ joint_name : Union[int, str]
                 <section id="get_joint_id">
                             <input id="get_joint_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_id</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -8157,7 +8157,7 @@ joint_name : Union[int, str]
                 <section id="get_joint_ids">
                             <input id="get_joint_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_ids</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -8223,7 +8223,7 @@ model : mj.MjModel
                 <section id="get_joint_qpos_indxs">
                             <input id="get_joint_qpos_indxs-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_qpos_indxs</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -8300,7 +8300,7 @@ joint_name : Union[int, str]
                 <section id="get_joint_dof_indxs">
                             <input id="get_joint_dof_indxs-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_dof_indxs</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -8372,7 +8372,7 @@ joint_name : Union[int, str]
                 <section id="get_model_joint_dof_indxs">
                             <input id="get_model_joint_dof_indxs-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_joint_dof_indxs</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -8437,7 +8437,7 @@ model_name : str
                 <section id="get_joint_dim">
                             <input id="get_joint_dim-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_dim</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -8512,7 +8512,7 @@ joint_name : Union[str, int]
                 <section id="get_mj_model">
                             <input id="get_mj_model-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_model</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">scene_path</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>:</span></span>
 
@@ -8588,7 +8588,7 @@ and returns the corresponding <code>mj.MjModel</code> object.</p>
                 <section id="get_mj_data">
                             <input id="get_mj_data-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_data</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>:</span></span>
 
@@ -8650,7 +8650,7 @@ interact with or manipulate the simulation.</p>
                 <section id="get_mj_camera">
                             <input id="get_mj_camera-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_camera</span><span class="signature pdoc-code condensed">(<span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjvCamera</span>:</span></span>
 
@@ -8700,7 +8700,7 @@ for setting up and managing the camera view within the MuJoCo simulation environ
                 <section id="get_mj_options">
                             <input id="get_mj_options-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_options</span><span class="signature pdoc-code condensed">(<span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjvOption</span>:</span></span>
 
@@ -8750,7 +8750,7 @@ provides various configuration settings for rendering the simulation scene.</p>
                 <section id="get_mj_window">
                             <input id="get_mj_window-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_window</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">keyboard_callback</span></span><span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">Handle</span>:</span></span>
 
@@ -8818,7 +8818,7 @@ keyboard_callback
                 <section id="get_mj_scene">
                             <input id="get_mj_scene-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_scene</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">maxgeom</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10000</span></span><span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjvScene</span>:</span></span>
 
@@ -8882,7 +8882,7 @@ maxgeom : int, optional
                 <section id="get_mj_perturbation">
                             <input id="get_mj_perturbation-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_perturbation</span><span class="signature pdoc-code condensed">(<span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjvPerturb</span>:</span></span>
 
@@ -8932,7 +8932,7 @@ be used for applying and managing perturbations (forces, torques, etc.) in the s
                 <section id="get_mj_context">
                             <input id="get_mj_context-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mj_context</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">font_code</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">mjtFontScale</span><span class="o">.</span><span class="n">mjFONTSCALE_150</span><span class="p">:</span> <span class="mi">150</span><span class="o">&gt;</span></span><span class="return-annotation">) -> <span class="n">mujoco</span><span class="o">.</span><span class="n">_render</span><span class="o">.</span><span class="n">MjrContext</span>:</span></span>
 
@@ -9000,7 +9000,7 @@ font_code : int, optional
                 <section id="get_sensor_data">
                             <input id="get_sensor_data-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_sensor_data</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">sensor_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -9087,7 +9087,7 @@ velocity, force) and configuration.</li>
                 <section id="sensor_name2id">
                             <input id="sensor_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">sensor_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">sensor_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">):</span></span>
 
@@ -9163,7 +9163,7 @@ sensor_name : str
                 <section id="get_actuator_id">
                             <input id="get_actuator_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_actuator_id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">actuator_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9234,7 +9234,7 @@ actuator_name : Union[int, str]
                 <section id="get_body_parent_id">
                             <input id="get_body_parent_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_body_parent_id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">body_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9303,7 +9303,7 @@ body_name : Union[int, str]
                 <section id="get_body_parent_name">
                             <input id="get_body_parent_name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_body_parent_name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">body_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -9373,7 +9373,7 @@ body_name : Union[int, str]
                 <section id="body_id2name">
                             <input id="body_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">body_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">body_id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -9437,7 +9437,7 @@ body_id : int
                 <section id="body_name2id">
                             <input id="body_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">body_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">body_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9501,7 +9501,7 @@ body_name : str
                 <section id="geom_id2name">
                             <input id="geom_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">geom_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">geom_id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -9565,7 +9565,7 @@ geom_id : int
                 <section id="geom_name2id">
                             <input id="geom_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">geom_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">geom_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9631,7 +9631,7 @@ geom_name : str
                 <section id="eq_id2name">
                             <input id="eq_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">eq_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">equality_id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -9695,7 +9695,7 @@ equality_id : int
                 <section id="eq_name2id">
                             <input id="eq_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">eq_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">equality_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9759,7 +9759,7 @@ equality_name : str
                 <section id="get_equality_id">
                             <input id="get_equality_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_equality_id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">equality_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9823,7 +9823,7 @@ equality_name : str
                 <section id="cam_id2name">
                             <input id="cam_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">cam_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">cam_id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -9881,7 +9881,7 @@ cam_id : int
                 <section id="cam_name2id">
                             <input id="cam_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">cam_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -9939,7 +9939,7 @@ name : str
                 <section id="site_id2name">
                             <input id="site_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">site_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -9997,7 +9997,7 @@ id : int
                 <section id="site_name2id">
                             <input id="site_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">site_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -10055,7 +10055,7 @@ name : str
                 <section id="joint_id2name">
                             <input id="joint_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">joint_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -10113,7 +10113,7 @@ id : int
                 <section id="joint_name2id">
                             <input id="joint_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">joint_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -10171,7 +10171,7 @@ name : str
                 <section id="actuator_id2name">
                             <input id="actuator_id2name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">actuator_id2name</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span></span><span class="return-annotation">) -> <span class="nb">str</span>:</span></span>
 
@@ -10229,7 +10229,7 @@ id : int
                 <section id="actuator_name2id">
                             <input id="actuator_name2id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">actuator_name2id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -10287,7 +10287,7 @@ name : str
                 <section id="load_mj_state">
                             <input id="load_mj_state-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">load_mj_state</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">state_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">lock</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">built</span><span class="o">-</span><span class="ow">in</span> <span class="n">function</span> <span class="n">allocate_lock</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">return_xml</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>,</span><span class="param">	<span class="n">file_path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">NoneType</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">log</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>,</span><span class="param">	<span class="n">step</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">NoneType</span><span class="p">]</span>:</span></span>
 
@@ -10416,7 +10416,7 @@ FileNotFoundError
                 <section id="save_mj_state">
                             <input id="save_mj_state-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">save_mj_state</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">state_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">save_path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">NoneType</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;states/states.xml&#39;</span>,</span><span class="param">	<span class="n">xml_string</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">NoneType</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -10567,7 +10567,7 @@ xml_string : str, optional
                 <section id="get_model_body_ids">
                             <input id="get_model_body_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_body_ids</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -10672,7 +10672,7 @@ model_name : str
                 <section id="get_model_geom_ids">
                             <input id="get_model_geom_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_geom_ids</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -10745,7 +10745,7 @@ model_name : str
                 <section id="get_model_joint_ids">
                             <input id="get_model_joint_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_joint_ids</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">filter_freejoints</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -10830,7 +10830,7 @@ filter_freejoints : bool, optional
                 <section id="get_model_joint_qpos_indxs">
                             <input id="get_model_joint_qpos_indxs-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_joint_qpos_indxs</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">filter_freejoints</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -10915,7 +10915,7 @@ filter_freejoints : bool, optional
                 <section id="get_model_actuator_ids">
                             <input id="get_model_actuator_ids-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_actuator_ids</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>:</span></span>
 
@@ -10975,7 +10975,7 @@ model_name : str
                 <section id="get_model_body_names">
                             <input id="get_model_body_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_body_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -11033,7 +11033,7 @@ model_name : str
                 <section id="get_model_geom_names">
                             <input id="get_model_geom_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_geom_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -11091,7 +11091,7 @@ model_name : str
                 <section id="get_model_joint_names">
                             <input id="get_model_joint_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_joint_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -11149,7 +11149,7 @@ model_name : str
                 <section id="get_model_actuator_names">
                             <input id="get_model_actuator_names-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_model_actuator_names</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -11209,7 +11209,7 @@ model_name : str
                 <section id="get_actuator_forcerange">
                             <input id="get_actuator_forcerange-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_actuator_forcerange</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">actuator_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -11274,7 +11274,7 @@ actuator_name : str
                 <section id="is_mocap">
                             <input id="is_mocap-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">is_mocap</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>, </span><span class="param"><span class="n">body_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="nb">bool</span>:</span></span>
 
@@ -11336,7 +11336,7 @@ body_name : Union[int, str]
                 <section id="set_mocap_pose">
                             <input id="set_mocap_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">set_mocap_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">mocap_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">T</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -11418,7 +11418,7 @@ T : sm.SE3
                 <section id="get_mocap_pose">
                             <input id="get_mocap_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_mocap_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">mocap_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>:</span></span>
 
@@ -11497,7 +11497,7 @@ mocap_name : Union[int, str]
                 <section id="get_site_pose">
                             <input id="get_site_pose-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_site_pose</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">site_name</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>:</span></span>
 
@@ -11579,7 +11579,7 @@ site_name : Union[int, str]
                 <section id="get_site_id">
                             <input id="get_site_id-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_site_id</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>, </span><span class="param"><span class="n">site_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="nb">int</span>:</span></span>
 
@@ -11640,7 +11640,7 @@ site_name : str
                 <section id="get_contact_states">
                             <input id="get_contact_states-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_contact_states</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">geom_name1</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span>,</span><span class="param">	<span class="n">geom_name2</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="n"><a href="#ContactState">ContactState</a></span><span class="p">]</span>:</span></span>
 
@@ -11761,7 +11761,7 @@ geom_name2 : str, optional
                 <section id="apply_wrench">
                             <input id="apply_wrench-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">apply_wrench</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">body_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">wrench</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">]</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -11867,7 +11867,7 @@ TypeError
                 <section id="get_base_body_name">
                             <input id="get_base_body_name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_base_body_name</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">robot_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>:</span></span>
 
@@ -11973,7 +11973,7 @@ robot_name : str
                 <section id="get_geoms_in_contact">
                             <input id="get_geoms_in_contact-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_geoms_in_contact</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>:</span></span>
 
@@ -12047,7 +12047,7 @@ The function assumes that all contact pairs are relevant and does not filter the
                 <section id="get_bodies_in_contact">
                             <input id="get_bodies_in_contact-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_bodies_in_contact</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span></span><span class="return-annotation">) -> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>:</span></span>
 
@@ -12056,32 +12056,32 @@ The function assumes that all contact pairs are relevant and does not filter the
     </div>
     <a class="headerlink" href="#get_bodies_in_contact"></a>
             <div class="pdoc-code codehilite"><pre><span></span><span id="get_bodies_in_contact-3398"><a href="#get_bodies_in_contact-3398"><span class="linenos">3398</span></a><span class="k">def</span> <span class="nf">get_bodies_in_contact</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span id="get_bodies_in_contact-3399"><a href="#get_bodies_in_contact-3399"><span class="linenos">3399</span></a>    
+</span><span id="get_bodies_in_contact-3399"><a href="#get_bodies_in_contact-3399"><span class="linenos">3399</span></a>
 </span><span id="get_bodies_in_contact-3400"><a href="#get_bodies_in_contact-3400"><span class="linenos">3400</span></a>    <span class="n">geom_ids_in_contact</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="get_bodies_in_contact-3401"><a href="#get_bodies_in_contact-3401"><span class="linenos">3401</span></a>    
+</span><span id="get_bodies_in_contact-3401"><a href="#get_bodies_in_contact-3401"><span class="linenos">3401</span></a>
 </span><span id="get_bodies_in_contact-3402"><a href="#get_bodies_in_contact-3402"><span class="linenos">3402</span></a>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">ncon</span><span class="p">):</span>
 </span><span id="get_bodies_in_contact-3403"><a href="#get_bodies_in_contact-3403"><span class="linenos">3403</span></a>        <span class="n">contact</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">contact</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 </span><span id="get_bodies_in_contact-3404"><a href="#get_bodies_in_contact-3404"><span class="linenos">3404</span></a>        <span class="n">geom_ids_in_contact</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">contact</span><span class="o">.</span><span class="n">geom1</span><span class="p">,</span> <span class="n">contact</span><span class="o">.</span><span class="n">geom2</span><span class="p">))</span>
-</span><span id="get_bodies_in_contact-3405"><a href="#get_bodies_in_contact-3405"><span class="linenos">3405</span></a>    
+</span><span id="get_bodies_in_contact-3405"><a href="#get_bodies_in_contact-3405"><span class="linenos">3405</span></a>
 </span><span id="get_bodies_in_contact-3406"><a href="#get_bodies_in_contact-3406"><span class="linenos">3406</span></a>    <span class="n">body_names</span> <span class="o">=</span> <span class="p">[</span>
 </span><span id="get_bodies_in_contact-3407"><a href="#get_bodies_in_contact-3407"><span class="linenos">3407</span></a>        <span class="p">(</span>
 </span><span id="get_bodies_in_contact-3408"><a href="#get_bodies_in_contact-3408"><span class="linenos">3408</span></a>            <span class="n">body_id2name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">geom_bodyid</span><span class="p">[</span><span class="n">gid</span><span class="p">[</span><span class="mi">0</span><span class="p">]]),</span>
-</span><span id="get_bodies_in_contact-3409"><a href="#get_bodies_in_contact-3409"><span class="linenos">3409</span></a>            <span class="n">body_id2name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">geom_bodyid</span><span class="p">[</span><span class="n">gid</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> 
+</span><span id="get_bodies_in_contact-3409"><a href="#get_bodies_in_contact-3409"><span class="linenos">3409</span></a>            <span class="n">body_id2name</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">geom_bodyid</span><span class="p">[</span><span class="n">gid</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
 </span><span id="get_bodies_in_contact-3410"><a href="#get_bodies_in_contact-3410"><span class="linenos">3410</span></a>        <span class="p">)</span>
-</span><span id="get_bodies_in_contact-3411"><a href="#get_bodies_in_contact-3411"><span class="linenos">3411</span></a>        
+</span><span id="get_bodies_in_contact-3411"><a href="#get_bodies_in_contact-3411"><span class="linenos">3411</span></a>
 </span><span id="get_bodies_in_contact-3412"><a href="#get_bodies_in_contact-3412"><span class="linenos">3412</span></a>        <span class="k">for</span> <span class="n">gid</span> <span class="ow">in</span> <span class="n">geom_ids_in_contact</span><span class="p">]</span>
-</span><span id="get_bodies_in_contact-3413"><a href="#get_bodies_in_contact-3413"><span class="linenos">3413</span></a>    
+</span><span id="get_bodies_in_contact-3413"><a href="#get_bodies_in_contact-3413"><span class="linenos">3413</span></a>
 </span><span id="get_bodies_in_contact-3414"><a href="#get_bodies_in_contact-3414"><span class="linenos">3414</span></a>    <span class="k">return</span> <span class="n">body_names</span>
 </span></pre></div>
 
 
-    
+
 
                 </section>
                 <section id="get_joint_pos">
                             <input id="get_joint_pos-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_joint_pos</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">joint_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -12151,7 +12151,7 @@ Raises a ValueError if the joint name is not found.</p>
                 <section id="attach">
                             <input id="attach-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">attach</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">equality_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">gripper_freejoint_name</span><span class="p">:</span> <span class="nb">str</span>,</span><span class="param">	<span class="n">T_w_ee</span><span class="p">:</span> <span class="n">spatialmath</span><span class="o">.</span><span class="n">pose3d</span><span class="o">.</span><span class="n">SE3</span>,</span><span class="param">	<span class="n">eq_data</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">array</span><span class="p">([</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">])</span>,</span><span class="param">	<span class="n">eq_solimp</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">array</span><span class="p">([[</span><span class="mf">0.99</span> <span class="p">,</span> <span class="mf">0.99</span> <span class="p">,</span> <span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.5</span>  <span class="p">,</span> <span class="mf">1.</span>   <span class="p">]])</span>,</span><span class="param">	<span class="n">eq_solref</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">array</span><span class="p">([</span><span class="mf">1.e-04</span><span class="p">,</span> <span class="mf">1.e+00</span><span class="p">])</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -12275,7 +12275,7 @@ eq_solref : np.ndarray, optional
                 <section id="detach">
                             <input id="detach-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">detach</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">equality_name</span><span class="p">:</span> <span class="nb">str</span></span><span class="return-annotation">) -> <span class="kc">None</span>:</span></span>
 
@@ -12354,7 +12354,7 @@ equality_name : str
                 <section id="get_geom_distance">
                             <input id="get_geom_distance-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-            
+
         <span class="def">def</span>
         <span class="name">get_geom_distance</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">geom1</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">geom2</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>,</span><span class="param">	<span class="n">distmax</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span></span><span class="return-annotation">) -> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span>:</span></span>
 
