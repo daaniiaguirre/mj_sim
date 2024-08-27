@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="generator" content="pdoc 14.6.0"/>
+    <meta name="generator" content="pdoc 14.6.1"/>
     <title>learning.algos.td3fork.TD3_FORK API documentation</title>
 
     <style>/*! * Bootstrap Reboot v5.0.0 (https://getbootstrap.com/) * Copyright 2011-2021 The Bootstrap Authors * Copyright 2011-2021 Twitter, Inc. * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE) * Forked from Normalize.css, licensed MIT (https://github.com/necolas/normalize.css/blob/master/LICENSE.md) */*,::after,::before{box-sizing:border-box}@media (prefers-reduced-motion:no-preference){:root{scroll-behavior:smooth}}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";font-size:1rem;font-weight:400;line-height:1.5;color:#212529;background-color:#fff;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}hr{margin:1rem 0;color:inherit;background-color:currentColor;border:0;opacity:.25}hr:not([size]){height:1px}h1,h2,h3,h4,h5,h6{margin-top:0;margin-bottom:.5rem;font-weight:500;line-height:1.2}h1{font-size:calc(1.375rem + 1.5vw)}@media (min-width:1200px){h1{font-size:2.5rem}}h2{font-size:calc(1.325rem + .9vw)}@media (min-width:1200px){h2{font-size:2rem}}h3{font-size:calc(1.3rem + .6vw)}@media (min-width:1200px){h3{font-size:1.75rem}}h4{font-size:calc(1.275rem + .3vw)}@media (min-width:1200px){h4{font-size:1.5rem}}h5{font-size:1.25rem}h6{font-size:1rem}p{margin-top:0;margin-bottom:1rem}abbr[data-bs-original-title],abbr[title]{-webkit-text-decoration:underline dotted;text-decoration:underline dotted;cursor:help;-webkit-text-decoration-skip-ink:none;text-decoration-skip-ink:none}address{margin-bottom:1rem;font-style:normal;line-height:inherit}ol,ul{padding-left:2rem}dl,ol,ul{margin-top:0;margin-bottom:1rem}ol ol,ol ul,ul ol,ul ul{margin-bottom:0}dt{font-weight:700}dd{margin-bottom:.5rem;margin-left:0}blockquote{margin:0 0 1rem}b,strong{font-weight:bolder}small{font-size:.875em}mark{padding:.2em;background-color:#fcf8e3}sub,sup{position:relative;font-size:.75em;line-height:0;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}a{color:#0d6efd;text-decoration:underline}a:hover{color:#0a58ca}a:not([href]):not([class]),a:not([href]):not([class]):hover{color:inherit;text-decoration:none}code,kbd,pre,samp{font-family:SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;font-size:1em;direction:ltr;unicode-bidi:bidi-override}pre{display:block;margin-top:0;margin-bottom:1rem;overflow:auto;font-size:.875em}pre code{font-size:inherit;color:inherit;word-break:normal}code{font-size:.875em;color:#d63384;word-wrap:break-word}a>code{color:inherit}kbd{padding:.2rem .4rem;font-size:.875em;color:#fff;background-color:#212529;border-radius:.2rem}kbd kbd{padding:0;font-size:1em;font-weight:700}figure{margin:0 0 1rem}img,svg{vertical-align:middle}table{caption-side:bottom;border-collapse:collapse}caption{padding-top:.5rem;padding-bottom:.5rem;color:#6c757d;text-align:left}th{text-align:inherit;text-align:-webkit-match-parent}tbody,td,tfoot,th,thead,tr{border-color:inherit;border-style:solid;border-width:0}label{display:inline-block}button{border-radius:0}button:focus:not(:focus-visible){outline:0}button,input,optgroup,select,textarea{margin:0;font-family:inherit;font-size:inherit;line-height:inherit}button,select{text-transform:none}[role=button]{cursor:pointer}select{word-wrap:normal}select:disabled{opacity:1}[list]::-webkit-calendar-picker-indicator{display:none}[type=button],[type=reset],[type=submit],button{-webkit-appearance:button}[type=button]:not(:disabled),[type=reset]:not(:disabled),[type=submit]:not(:disabled),button:not(:disabled){cursor:pointer}::-moz-focus-inner{padding:0;border-style:none}textarea{resize:vertical}fieldset{min-width:0;padding:0;margin:0;border:0}legend{float:left;width:100%;padding:0;margin-bottom:.5rem;font-size:calc(1.275rem + .3vw);line-height:inherit}@media (min-width:1200px){legend{font-size:1.5rem}}legend+*{clear:left}::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-fields-wrapper,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-text,::-webkit-datetime-edit-year-field{padding:0}::-webkit-inner-spin-button{height:auto}[type=search]{outline-offset:-2px;-webkit-appearance:textfield}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-color-swatch-wrapper{padding:0}::file-selector-button{font:inherit}::-webkit-file-upload-button{font:inherit;-webkit-appearance:button}output{display:inline-block}iframe{border:0}summary{display:list-item;cursor:pointer}progress{vertical-align:baseline}[hidden]{display:none!important}</style>
@@ -229,7 +229,7 @@
                     <h1 class="modulename">
 <a href="./../../../learning.html">learning</a><wbr>.<a href="./../../algos.html">algos</a><wbr>.<a href="./../td3fork.html">td3fork</a><wbr>.TD3_FORK    </h1>
 
-
+                
                         <input id="mod-TD3_FORK-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 
                         <label class="view-source-button" for="mod-TD3_FORK-view-source"><span>View Source</span></label>
@@ -618,17 +618,17 @@
             <span class="name">device</span>        =
 <span class="default_value">device(type=&#39;cpu&#39;)</span>
 
-
+        
     </div>
     <a class="headerlink" href="#device"></a>
-
-
+    
+    
 
                 </section>
                 <section id="Actor">
                             <input id="Actor-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-
+            
     <span class="def">class</span>
     <span class="name">Actor</span><wbr>(<span class="base">torch.nn.modules.module.Module</span>):
 
@@ -712,7 +712,7 @@ must be made before assignment on the child.</p>
                             <div id="Actor.__init__" class="classattr">
                                         <input id="Actor.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="name">Actor</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">state_dim</span>, </span><span class="param"><span class="n">action_dim</span>, </span><span class="param"><span class="n">max_action</span>, </span><span class="param"><span class="n">a_n_neurons</span>, </span><span class="param"><span class="n">a_n_layers</span></span>)</span>
 
                 <label class="view-source-button" for="Actor.__init__-view-source"><span>View Source</span></label>
@@ -754,28 +754,28 @@ must be made before assignment on the child.</p>
                                 <div class="attr variable">
             <span class="name">linear_layers</span>
 
-
+        
     </div>
     <a class="headerlink" href="#Actor.linear_layers"></a>
-
-
+    
+    
 
                             </div>
                             <div id="Actor.max_action" class="classattr">
                                 <div class="attr variable">
             <span class="name">max_action</span>
 
-
+        
     </div>
     <a class="headerlink" href="#Actor.max_action"></a>
-
-
+    
+    
 
                             </div>
                             <div id="Actor.forward" class="classattr">
                                         <input id="Actor.forward-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">forward</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">state</span></span><span class="return-annotation">):</span></span>
 
@@ -870,7 +870,7 @@ registered hooks while the latter silently ignores them.</p>
                 <section id="Critic">
                             <input id="Critic-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-
+            
     <span class="def">class</span>
     <span class="name">Critic</span><wbr>(<span class="base">torch.nn.modules.module.Module</span>):
 
@@ -987,7 +987,7 @@ must be made before assignment on the child.</p>
                             <div id="Critic.__init__" class="classattr">
                                         <input id="Critic.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="name">Critic</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">state_dim</span>, </span><span class="param"><span class="n">action_dim</span>, </span><span class="param"><span class="n">c_n_neurons</span>, </span><span class="param"><span class="n">c_n_layers</span></span>)</span>
 
                 <label class="view-source-button" for="Critic.__init__-view-source"><span>View Source</span></label>
@@ -1029,28 +1029,28 @@ must be made before assignment on the child.</p>
                                 <div class="attr variable">
             <span class="name">linear_layers_1</span>
 
-
+        
     </div>
     <a class="headerlink" href="#Critic.linear_layers_1"></a>
-
-
+    
+    
 
                             </div>
                             <div id="Critic.linear_layers_2" class="classattr">
                                 <div class="attr variable">
             <span class="name">linear_layers_2</span>
 
-
+        
     </div>
     <a class="headerlink" href="#Critic.linear_layers_2"></a>
-
-
+    
+    
 
                             </div>
                             <div id="Critic.forward" class="classattr">
                                         <input id="Critic.forward-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">forward</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">state</span>, </span><span class="param"><span class="n">action</span></span><span class="return-annotation">):</span></span>
 
@@ -1106,7 +1106,7 @@ registered hooks while the latter silently ignores them.</p>
                             <div id="Critic.Q1" class="classattr">
                                         <input id="Critic.Q1-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">Q1</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">state</span>, </span><span class="param"><span class="n">action</span></span><span class="return-annotation">):</span></span>
 
@@ -1131,7 +1131,7 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                             <div class="inherited">
@@ -1194,7 +1194,7 @@ registered hooks while the latter silently ignores them.</p>
                 <section id="Sys_R">
                             <input id="Sys_R-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-
+            
     <span class="def">class</span>
     <span class="name">Sys_R</span><wbr>(<span class="base">torch.nn.modules.module.Module</span>):
 
@@ -1275,7 +1275,7 @@ must be made before assignment on the child.</p>
                             <div id="Sys_R.__init__" class="classattr">
                                         <input id="Sys_R.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="name">Sys_R</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">state_dim</span>, </span><span class="param"><span class="n">action_dim</span>, </span><span class="param"><span class="n">r_n_neurons</span>, </span><span class="param"><span class="n">r_n_layers</span></span>)</span>
 
                 <label class="view-source-button" for="Sys_R.__init__-view-source"><span>View Source</span></label>
@@ -1311,17 +1311,17 @@ must be made before assignment on the child.</p>
                                 <div class="attr variable">
             <span class="name">linear_layers</span>
 
-
+        
     </div>
     <a class="headerlink" href="#Sys_R.linear_layers"></a>
-
-
+    
+    
 
                             </div>
                             <div id="Sys_R.forward" class="classattr">
                                         <input id="Sys_R.forward-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">forward</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">state</span>, </span><span class="param"><span class="n">next_state</span>, </span><span class="param"><span class="n">action</span></span><span class="return-annotation">):</span></span>
 
@@ -1419,7 +1419,7 @@ registered hooks while the latter silently ignores them.</p>
                 <section id="SysModel">
                             <input id="SysModel-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-
+            
     <span class="def">class</span>
     <span class="name">SysModel</span><wbr>(<span class="base">torch.nn.modules.module.Module</span>):
 
@@ -1496,7 +1496,7 @@ must be made before assignment on the child.</p>
                             <div id="SysModel.__init__" class="classattr">
                                         <input id="SysModel.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="name">SysModel</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">state_size</span>, </span><span class="param"><span class="n">action_size</span>, </span><span class="param"><span class="n">sys_n_neurons</span>, </span><span class="param"><span class="n">sys_n_layers</span></span>)</span>
 
                 <label class="view-source-button" for="SysModel.__init__-view-source"><span>View Source</span></label>
@@ -1530,17 +1530,17 @@ must be made before assignment on the child.</p>
                                 <div class="attr variable">
             <span class="name">linear_layers</span>
 
-
+        
     </div>
     <a class="headerlink" href="#SysModel.linear_layers"></a>
-
-
+    
+    
 
                             </div>
                             <div id="SysModel.forward" class="classattr">
                                         <input id="SysModel.forward-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">forward</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">state</span>, </span><span class="param"><span class="n">action</span></span><span class="return-annotation">):</span></span>
 
@@ -1636,7 +1636,7 @@ registered hooks while the latter silently ignores them.</p>
                 <section id="TD3_FORK">
                             <input id="TD3_FORK-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr class">
-
+            
     <span class="def">class</span>
     <span class="name">TD3_FORK</span>:
 
@@ -1850,12 +1850,12 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             <div id="TD3_FORK.__init__" class="classattr">
                                         <input id="TD3_FORK.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="name">TD3_FORK</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">env</span>,</span><span class="param">	<span class="n">policy</span>,</span><span class="param">	<span class="n">state_dim</span>,</span><span class="param">	<span class="n">action_dim</span>,</span><span class="param">	<span class="n">max_action</span>,</span><span class="param">	<span class="n">sys_n_neurons</span><span class="o">=</span><span class="mi">1024</span>,</span><span class="param">	<span class="n">sys_n_layers</span><span class="o">=</span><span class="mi">8</span>,</span><span class="param">	<span class="n">r_n_neurons</span><span class="o">=</span><span class="mi">1024</span>,</span><span class="param">	<span class="n">r_n_layers</span><span class="o">=</span><span class="mi">8</span>,</span><span class="param">	<span class="n">a_n_neurons</span><span class="o">=</span><span class="mi">1024</span>,</span><span class="param">	<span class="n">a_n_layers</span><span class="o">=</span><span class="mi">8</span>,</span><span class="param">	<span class="n">c_n_neurons</span><span class="o">=</span><span class="mi">1024</span>,</span><span class="param">	<span class="n">c_n_layers</span><span class="o">=</span><span class="mi">8</span>,</span><span class="param">	<span class="n">discount</span><span class="o">=</span><span class="mf">0.99</span>,</span><span class="param">	<span class="n">tau</span><span class="o">=</span><span class="mf">0.005</span>,</span><span class="param">	<span class="n">policy_noise</span><span class="o">=</span><span class="mf">0.2</span>,</span><span class="param">	<span class="n">noise_clip</span><span class="o">=</span><span class="mf">0.5</span>,</span><span class="param">	<span class="n">policy_freq</span><span class="o">=</span><span class="mi">2</span>,</span><span class="param">	<span class="n">sys_weight</span><span class="o">=</span><span class="mf">0.5</span>,</span><span class="param">	<span class="n">sys_weight2</span><span class="o">=</span><span class="mf">0.4</span>,</span><span class="param">	<span class="n">sys_threshold</span><span class="o">=</span><span class="mf">0.02</span>,</span><span class="param">	<span class="n">lr</span><span class="o">=</span><span class="mf">0.0003</span></span>)</span>
 
                 <label class="view-source-button" for="TD3_FORK.__init__-view-source"><span>View Source</span></label>
@@ -1929,332 +1929,332 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                             <div id="TD3_FORK.env" class="classattr">
                                 <div class="attr variable">
             <span class="name">env</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.env"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.policy" class="classattr">
                                 <div class="attr variable">
             <span class="name">policy</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.policy"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.actor" class="classattr">
                                 <div class="attr variable">
             <span class="name">actor</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.actor"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.actor_target" class="classattr">
                                 <div class="attr variable">
             <span class="name">actor_target</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.actor_target"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.actor_optimizer" class="classattr">
                                 <div class="attr variable">
             <span class="name">actor_optimizer</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.actor_optimizer"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.critic" class="classattr">
                                 <div class="attr variable">
             <span class="name">critic</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.critic"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.critic_target" class="classattr">
                                 <div class="attr variable">
             <span class="name">critic_target</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.critic_target"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.critic_optimizer" class="classattr">
                                 <div class="attr variable">
             <span class="name">critic_optimizer</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.critic_optimizer"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sysmodel" class="classattr">
                                 <div class="attr variable">
             <span class="name">sysmodel</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sysmodel"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sysmodel_optimizer" class="classattr">
                                 <div class="attr variable">
             <span class="name">sysmodel_optimizer</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sysmodel_optimizer"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sysr" class="classattr">
                                 <div class="attr variable">
             <span class="name">sysr</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sysr"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sysr_optimizer" class="classattr">
                                 <div class="attr variable">
             <span class="name">sysr_optimizer</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sysr_optimizer"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.obs_upper_bound" class="classattr">
                                 <div class="attr variable">
             <span class="name">obs_upper_bound</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.obs_upper_bound"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.obs_lower_bound" class="classattr">
                                 <div class="attr variable">
             <span class="name">obs_lower_bound</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.obs_lower_bound"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.reward_lower_bound" class="classattr">
                                 <div class="attr variable">
             <span class="name">reward_lower_bound</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.reward_lower_bound"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.reward_upper_bound" class="classattr">
                                 <div class="attr variable">
             <span class="name">reward_upper_bound</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.reward_upper_bound"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sysmodel_loss" class="classattr">
                                 <div class="attr variable">
             <span class="name">sysmodel_loss</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sysmodel_loss"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sysr_loss" class="classattr">
                                 <div class="attr variable">
             <span class="name">sysr_loss</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sysr_loss"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.max_action" class="classattr">
                                 <div class="attr variable">
             <span class="name">max_action</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.max_action"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.discount" class="classattr">
                                 <div class="attr variable">
             <span class="name">discount</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.discount"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.tau" class="classattr">
                                 <div class="attr variable">
             <span class="name">tau</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.tau"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.policy_noise" class="classattr">
                                 <div class="attr variable">
             <span class="name">policy_noise</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.policy_noise"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.noise_clip" class="classattr">
                                 <div class="attr variable">
             <span class="name">noise_clip</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.noise_clip"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.policy_freq" class="classattr">
                                 <div class="attr variable">
             <span class="name">policy_freq</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.policy_freq"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sys_weight" class="classattr">
                                 <div class="attr variable">
             <span class="name">sys_weight</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sys_weight"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sys_weight2" class="classattr">
                                 <div class="attr variable">
             <span class="name">sys_weight2</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sys_weight2"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.sys_threshold" class="classattr">
                                 <div class="attr variable">
             <span class="name">sys_threshold</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.sys_threshold"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.total_it" class="classattr">
                                 <div class="attr variable">
             <span class="name">total_it</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.total_it"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.update_sys" class="classattr">
                                 <div class="attr variable">
             <span class="name">update_sys</span>
 
-
+        
     </div>
     <a class="headerlink" href="#TD3_FORK.update_sys"></a>
-
-
+    
+    
 
                             </div>
                             <div id="TD3_FORK.init_weights" class="classattr">
                                         <input id="TD3_FORK.init_weights-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">init_weights</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">m</span></span><span class="return-annotation">):</span></span>
 
@@ -2269,13 +2269,13 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                             <div id="TD3_FORK.select_action" class="classattr">
                                         <input id="TD3_FORK.select_action-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">select_action</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">state</span></span><span class="return-annotation">) -> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span>:</span></span>
 
@@ -2289,13 +2289,13 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                             <div id="TD3_FORK.update" class="classattr">
                                         <input id="TD3_FORK.update-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">update</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">replay_buffer</span>, </span><span class="param"><span class="n">batch_size</span><span class="o">=</span><span class="mi">100</span>, </span><span class="param"><span class="n">train_steps</span><span class="o">=</span><span class="mi">1</span></span><span class="return-annotation">):</span></span>
 
@@ -2406,13 +2406,13 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                             <div id="TD3_FORK.save" class="classattr">
                                         <input id="TD3_FORK.save-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">save</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">filename</span></span><span class="return-annotation">):</span></span>
 
@@ -2435,13 +2435,13 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                             <div id="TD3_FORK.load" class="classattr">
                                         <input id="TD3_FORK.load-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
-
+            
         <span class="def">def</span>
         <span class="name">load</span><span class="signature pdoc-code condensed">(<span class="param"><span class="bp">self</span>, </span><span class="param"><span class="n">filename</span></span><span class="return-annotation">):</span></span>
 
@@ -2466,7 +2466,7 @@ registered hooks while the latter silently ignores them.</p>
 </span></pre></div>
 
 
-
+    
 
                             </div>
                 </section>

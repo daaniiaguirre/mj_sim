@@ -120,7 +120,7 @@ To cite this work using `bibtex` please use the following
 @misc{staven2024mjsim,
   author       = {Staven, Victor M},
   title        = {mj\_sim},
-  version      = {1.0},
+  version      = {1.1.0},
   year         = {2024},
   howpublished = {\url{https://gitlab.sdu.dk/sdurobotics/teaching/mj_sim}},
   note         = {A repository to demonstrate, implement, test and learn control in MuJoCo.},

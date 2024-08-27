@@ -1,8 +1,9 @@
-from _pytest.compat import LEGACY_PATH
 import numpy as np
 import open3d as o3d
 import pytest
-from utils.vis import pcread, pcshow, pcwrite, dehom, hom, normalize
+from _pytest.compat import LEGACY_PATH
+
+from utils.vis import dehom, hom, normalize, pcread, pcshow, pcwrite
 
 
 def test_pcshow():
