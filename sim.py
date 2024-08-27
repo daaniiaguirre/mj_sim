@@ -8,7 +8,6 @@ import mujoco.viewer
 import spatialmath as sm
 
 from robots.ur_robot import URRobot
-from sensors import Camera
 from utils.mj import attach, get_mj_data, get_mj_model
 
 
@@ -45,7 +44,7 @@ class MjSim:
         self.ur5e = URRobot(args, self._data, self._model, robot_type=URRobot.Type.UR5e)
 
         # camera in scene
-        self.cam = Camera(self._args, self._model, self._data, "cam")
+        # self.cam = Camera(self._args, self._model, self._data, "cam")
 
         attach(
             self._data,
