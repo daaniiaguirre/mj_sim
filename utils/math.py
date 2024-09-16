@@ -1,10 +1,11 @@
 import math
 import random
-from typing import List, Tuple, Union
+from typing import Callable, List, Tuple, Union
 
 import numpy as np
 import quaternion
 import spatialmath as sm
+from scipy.integrate import quad
 from scipy.spatial.transform import Rotation as R
 from spatialmath import UnitQuaternion
 
@@ -523,3 +524,213 @@ def hausdorff_distance(T1: sm.SE3, T2: sm.SE3, points: np.ndarray) -> float:
         np.max(np.min(dist_matrix, axis=1)), np.max(np.min(dist_matrix, axis=0))
     )
     return hausdorff_dist
+
+
+def cint(
+    F: Callable[[complex], complex],
+    C: Callable[[float], complex],
+    dC: Callable[[float], complex],
+    t_start: float = 0.0,
+    t_end: float = 2 * np.pi,
+    max_iter: int = 100,
+):
+    """
+    Computes the contour integral of a complex function along a parameterized curve.
+
+    This function performs numerical integration of a complex function F(z) along a curve C(t),
+    where t is the parameter along the curve, and dC(t) is the derivative of the curve with respect
+    to t. The integral is calculated from t_start to t_end using Gaussian quadrature.
+
+    Parameters
+    ----------
+    F : Callable[[complex], complex]
+        The complex function to integrate.
+    C : Callable[[float], complex]
+        A parameterized function representing the curve along which to integrate.
+    dC : Callable[[float], complex]
+        The derivative of the curve with respect to the parameter t.
+    t_start : float, optional
+        The starting value of the parameter t, by default 0.0.
+    t_end : float, optional
+        The ending value of the parameter t, by default 2 * np.pi.
+    max_iter : int, optional
+        The maximum number of iterations for the numerical integration, by default 100.
+
+    Returns
+    ----------
+    tuple
+        A tuple (I, I_e) where I is the result of the contour integral, and I_e is the estimated error.
+    """
+
+    def cintegral(
+        t,
+        F: Callable[[complex], complex],
+        C: Callable[[float], complex],
+        dC: Callable[[float], complex],
+    ):
+        """
+        Computes the complex integral at a specific parameter value along a curve.
+
+        This function evaluates the integrand at a specific parameter value `t`, which
+        corresponds to a point on a curve defined by the function `C(t)`. It computes
+        the product of the function `F(z)` at the point `z = C(t)` and the derivative
+        of the curve `dC(t)` with respect to `t`.
+
+        Parameters
+        ----------
+        t : float
+            The parameter value along the curve at which to evaluate the integral.
+        F : Callable[[complex], complex]
+            A complex-valued function to integrate.
+        C : Callable[[float], complex]
+            A parameterized curve as a function of `t` that returns a complex number `z`.
+        dC : Callable[[float], complex]
+            The derivative of the parameterized curve `C(t)` with respect to `t`.
+
+        Returns
+        ----------
+        complex
+            The product of `F(z)` and the derivative `dC(t)` at the point `z = C(t)`,
+            representing the integrand at `t`.
+        """
+        z = C(t)
+        dz_dt = dC(t)
+        return F(z) * dz_dt
+
+    integral_real, real_error = quad(
+        lambda t: np.real(cintegral(t, F, C, dC)),
+        t_start,
+        t_end,
+        complex_func=True,
+        limit=max_iter,
+    )
+    integral_imag, imag_error = quad(
+        lambda t: np.imag(cintegral(t, F, C, dC)),
+        t_start,
+        t_end,
+        complex_func=True,
+        limit=max_iter,
+    )
+    I = integral_real + 1j * integral_imag
+    I_e = real_error + 1j * imag_error
+    return I, I_e
+
+
+def homotopy_class(F: Callable[[complex], complex], points: np.ndarray):
+    """
+    Computes the homotopy class of a curve by integrating a complex function along the curve.
+
+    This function numerically evaluates the contour integral of a complex function F along a curve
+    defined by a set of 2D points. The integral result provides information about the homotopy class
+    of the curve with respect to the function F.
+
+    Parameters
+    ----------
+    F : Callable[[complex], complex]
+        The complex function to integrate along the curve.
+    points : np.ndarray
+        A NumPy array of shape (N, 2) representing the curve as a sequence of 2D points.
+
+    Returns
+    ----------
+    tuple
+        A tuple (I, I_e) where I is the result of the contour integral, and I_e is the estimated error.
+    """
+
+    def curve_length(points: np.ndarray) -> float:
+        """
+        Computes the total length of a curve passing through a set of points.
+
+        This function calculates the total length of a curve defined by a sequence of 2D points.
+        The length is computed as the sum of the Euclidean distances between consecutive points
+        in the array.
+
+        Parameters
+        ----------
+        points : np.ndarray
+            A NumPy array of shape (N, 2), where N is the number of points. Each row contains
+            the (x, y) coordinates of a point along the curve.
+
+        Returns
+        ----------
+        float
+            The total length of the curve formed by connecting the points in sequence.
+        """
+        points_array = np.array(points)
+        differences = np.diff(points_array, axis=0)
+        distances = np.linalg.norm(differences, axis=1)
+        return np.sum(distances)
+
+    t_start = 0
+    t_end = curve_length(points)
+
+    def C(t: float) -> complex:
+        """
+        Returns a complex number representing a point on a piecewise linear curve.
+
+        This function computes the position of a point on a piecewise linear curve
+        parameterized by `t`. The curve is defined by a sequence of points in a
+        2D plane, and `t` is used to interpolate between these points. If `t` is
+        less than or equal to 0, the function returns the first point on the curve.
+        If `t` is greater than or equal to 1, the function returns the last point.
+
+        Parameters
+        ----------
+        t : float
+            A parameter value between 0 and 1 representing a point along the curve.
+            Values less than 0 return the first point, and values greater than 1
+            return the last point.
+
+        Returns
+        ----------
+        complex
+            A complex number representing the interpolated point on the curve, where
+            the real part corresponds to the x-coordinate and the imaginary part
+            corresponds to the y-coordinate.
+        """
+        if t <= 0:
+            return complex(real=points[0][0], imag=points[0][1])
+        elif t >= 1:
+            return complex(real=points[-1][0], imag=points[-1][1])
+
+        segment_index = int(t * (len(points) - 1))
+        p0 = points[segment_index]
+        p1 = points[segment_index + 1]
+        t_local = (t * (len(points) - 1)) - segment_index
+
+        x = p0[0] + (p1[0] - p0[0]) * t_local
+        y = p0[1] + (p1[1] - p0[1]) * t_local
+
+        return complex(real=x, imag=y)
+
+    def dC(t: float, delta_t: float = 1e-6) -> complex:
+        """
+        Computes the derivative of a parameterized curve at a given point.
+
+        This function calculates the numerical derivative of the parameterized
+        curve `C(t)` at a specific point `t` using central difference approximation.
+        The derivative represents the rate of change of the curve with respect to
+        `t`, returning a complex number where the real part represents the x-component
+        of the derivative and the imaginary part represents the y-component.
+
+        Parameters
+        ----------
+        t : float
+            The parameter value at which to compute the derivative along the curve.
+        delta_t : float, optional
+            The step size used for central difference approximation (default is 1e-6).
+
+        Returns
+        ----------
+        complex
+            A complex number representing the derivative of the curve at `t`, where
+            the real part corresponds to the derivative of the x-coordinate, and the
+            imaginary part corresponds to the derivative of the y-coordinate.
+        """
+        next_point = C(t + delta_t)
+        prev_point = C(t - delta_t)
+        dz_dt = (next_point - prev_point) / (2 * delta_t)
+        return dz_dt
+
+    I, I_e = cint(F, C, dC, t_start, t_end)
+    return I, I_e

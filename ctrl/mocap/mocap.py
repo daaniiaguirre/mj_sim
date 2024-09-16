@@ -1,8 +1,7 @@
-from typing import List
-
 import spatialmath as sm
 
 from ctrl.base_ctrl import BaseController
+from robots import BaseRobot
 from utils.mj import get_mocap_pose, set_mocap_pose
 from utils.rtb import make_tf
 
@@ -12,7 +11,7 @@ class Mocap(BaseController):
     A controller class for handling motion capture (Mocap) data and robot transformations.
     """
 
-    def __init__(self, args: dict, robot) -> None:
+    def __init__(self, args: dict, robot: BaseRobot, mocap_name: str = "mocap") -> None:
         """
         Initialize the Mocap controller.
 
@@ -27,19 +26,23 @@ class Mocap(BaseController):
         self._data = robot._data
         self._model = robot._model
         self.robot = robot
+        self._name = mocap_name
 
         self.tcp_id = self.robot.tcp_id
-        self.T_target: List[sm.SE3] = []
+        self.T_target = robot.get_ee_pose()
 
         self._T_mocap_tcp = self._T_world_mocap.inv() @ self._T_world_tcp
+
+    @property
+    def name(self) -> str:
+        return self._name
 
     def step(self) -> None:
         """
         Perform a single step of the Mocap controller, updating the robot pose based on mocap data.
         """
-        if len(self.T_target) > 0:
-            T_mocap = self.T_target.pop(0) @ self._T_mocap_tcp.inv()
-            set_mocap_pose(self._data, T_mocap)
+        T_mocap = self.T_target @ self._T_mocap_tcp.inv()
+        set_mocap_pose(self._data, self._model, self._name, T_mocap)
 
     @property
     def _T_world_tcp(self) -> sm.SE3:
@@ -63,4 +66,4 @@ class Mocap(BaseController):
         sm.SE3
             Transformation matrix from world to mocap system.
         """
-        return get_mocap_pose(self._data)
+        return get_mocap_pose(self._data, self._model, "mocap")

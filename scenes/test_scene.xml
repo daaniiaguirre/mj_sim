@@ -44,7 +44,7 @@
 			target="wrist_3_link"
 		/>
 
-		<body name="mocap" mocap="true" pos="0.22331901 0.37537452 0.08791326">
+		<body name="mocap" mocap="true" pos="2 2 2">
 			<geom name="mocap" type="sphere" size="0.001" />
 		</body>
 

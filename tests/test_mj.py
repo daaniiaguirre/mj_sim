@@ -6,16 +6,6 @@ from spatialmath import SE3
 
 from utils.mj import (
     JointType,
-    get_number_of_activation_states,
-    get_number_of_actuators,
-    get_number_of_bodies,
-    get_number_of_cameras,
-    get_number_of_dof,
-    get_number_of_equalities,
-    get_number_of_generalized_coordinates,
-    get_number_of_geoms,
-    get_number_of_joints,
-    get_number_of_sites,
     actuator_id2name,
     actuator_name2id,
     apply_wrench,
@@ -35,6 +25,7 @@ from utils.mj import (
     get_actuator_names,
     get_actuator_range,
     get_base_body_name,
+    get_bodies_in_contact,
     get_body_id,
     get_body_ids,
     get_body_names,
@@ -77,6 +68,16 @@ from utils.mj import (
     get_model_joint_ids,
     get_model_joint_names,
     get_model_joint_qpos_indxs,
+    get_number_of_activation_states,
+    get_number_of_actuators,
+    get_number_of_bodies,
+    get_number_of_cameras,
+    get_number_of_dof,
+    get_number_of_equalities,
+    get_number_of_generalized_coordinates,
+    get_number_of_geoms,
+    get_number_of_joints,
+    get_number_of_sites,
     get_sensor_data,
     get_site_id,
     get_site_pose,
@@ -93,7 +94,6 @@ from utils.mj import (
     set_mocap_pose,
     site_id2name,
     site_name2id,
-    get_bodies_in_contact,
 )
 
 
@@ -898,9 +898,9 @@ def test_get_mocap_pose(setup_scene):
     expected_pose = sm.SE3(
         np.array(
             [
-                [1.0, 0.0, 0.0, 0.22331901],
-                [0.0, 1.0, 0.0, 0.37537452],
-                [0.0, 0.0, 1.0, 0.08791326],
+                [1.0, 0.0, 0.0, 2],
+                [0.0, 1.0, 0.0, 2],
+                [0.0, 0.0, 1.0, 2],
                 [0.0, 0.0, 0.0, 1.0],
             ]
         )
@@ -910,6 +910,7 @@ def test_get_mocap_pose(setup_scene):
 
 def test_set_mocap_pose(setup_scene):
     m, d = setup_scene
+    mj.mj_step(m, d)
     mocap_name = "mocap"
     new_pose = sm.SE3.Tz(1)
     set_mocap_pose(d, m, mocap_name, new_pose)

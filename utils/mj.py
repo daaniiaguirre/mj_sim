@@ -3029,7 +3029,7 @@ def set_mocap_pose(
     data: mj.MjData, model: mj.MjModel, mocap_name: Union[int, str], T: sm.SE3
 ) -> None:
     """
-    Set the pose of a mocap (motion capture) body in the MuJoCo simulation.
+    Set the pose of a motion capture (mocap) body in the MuJoCo simulation.
 
     Parameters
     ----------
@@ -3038,19 +3038,14 @@ def set_mocap_pose(
     model : mj.MjModel
         The MuJoCo model object defining the simulation structure.
     mocap_name : Union[int, str]
-        The name or ID of the mocap body whose pose is to be set. If a string is provided, it will be converted to the corresponding body ID.
+        The name (str) or ID (int) of the mocap body whose pose is to be set. If a string is provided, it is assumed to be the body name and will be converted to the corresponding body ID.
     T : sm.SE3
-        The desired pose (position and orientation) of the mocap body, represented as an SE3 object.
-
-    Returns
-    -------
-    None
-        This function does not return any value.
+        The desired pose of the mocap body, represented as an SE3 object, where T.t is the translation (position) and T.R is the rotation (orientation).
 
     Notes
     -----
-    - The function sets the `xpos` (position) and `xquat` (orientation) of the mocap body in the simulation.
-    - If the specified body is not a mocap body, a warning will be issued.
+    - The function sets the `mocap_pos` (position) and `mocap_quat` (orientation) for the specified mocap body.
+    - If the provided body is not a mocap body, a warning will be issued.
     """
     # convert name to id
     mocap_name = (
@@ -3058,8 +3053,10 @@ def set_mocap_pose(
     )
 
     if is_mocap(model, mocap_name):
-        data.body(mocap_name).xpos = T.t
-        data.body(mocap_name).xquat = smb.r2q(T.R)
+        body_id = get_body_id(model, mocap_name)
+        mocap_id = model.body_mocapid[body_id]
+        data.mocap_pos[mocap_id] = T.t
+        data.mocap_quat[mocap_id] = smb.r2q(T.R)
     else:
         warnings.warn(
             f"The body with name '{mocap_name}' is not a mocap body.",
@@ -3097,8 +3094,14 @@ def get_mocap_pose(
     - The function checks if the given body is a mocap object using the `is_mocap` function.
     - If the body is a mocap object, the function retrieves its pose using `get_body_pose`.
     """
+    # convert name to id
+    mocap_name = (
+        mocap_name if isinstance(mocap_name, int) else body_name2id(model, mocap_name)
+    )
     if is_mocap(model, mocap_name):
-        return get_body_pose(data, model, mocap_name)
+        body_id = get_body_id(model, mocap_name)
+        mocap_id = model.body_mocapid[body_id]
+        return make_tf(pos=data.mocap_pos[mocap_id], ori=data.mocap_quat[mocap_id])
     else:
         raise ValueError(f"The body '{mocap_name}' is not a mocap object.")
 
@@ -3206,13 +3209,6 @@ def get_contact_states(
     ValueError
         If the provided geometry names do not exist in the model.
     """
-
-    # Update the dynamics to ensure contacts are accurate
-    mj.mj_fwdActuation(model, data)
-    mj.mj_fwdAcceleration(model, data)
-    mj.mj_fwdConstraint(model, data)
-    mj.mj_sensorAcc(model, data)
-    mj.mj_checkAcc(model, data)
 
     # Get all contact states
     contact_states: List[ContactState] = []
@@ -3394,8 +3390,8 @@ def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, 
 
     return contact_states
 
-def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str,str]]:
 
+def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, str]]:
     geom_ids_in_contact = []
 
     for i in range(data.ncon):
@@ -3405,12 +3401,13 @@ def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str,
     body_names = [
         (
             body_id2name(model, model.geom_bodyid[gid[0]]),
-            body_id2name(model, model.geom_bodyid[gid[1]])
+            body_id2name(model, model.geom_bodyid[gid[1]]),
         )
-
-        for gid in geom_ids_in_contact]
+        for gid in geom_ids_in_contact
+    ]
 
     return body_names
+
 
 def get_joint_pos(data: mj.MjData, model: mj.MjModel, joint_name: str) -> np.ndarray:
     """
