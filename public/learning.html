@@ -195,6 +195,8 @@ Python<span class="w"> </span>main.py<span class="w">   </span><span class="c1">
 
 <h2 id="demo">Demo</h2>
 
+<p>The learning demo can be run after installing the additional learning package.</p>
+
 <div class="pdoc-code codehilite">
 <pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span><a href="learning/demo.html">learning.demo</a>
 </code></pre>
@@ -202,10 +204,18 @@ Python<span class="w"> </span>main.py<span class="w">   </span><span class="c1">
 
 <h1 id="docs">Docs</h1>
 
+<p>To generate the docs using <code>pdoc</code>, make sure <code>pdoc</code> is installed. After which we need to allow pdoc to be executed by</p>
+
 <div class="pdoc-code codehilite">
 <pre><span></span><code><span class="c1"># allow pdoc to generate files</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">PDOC_ALLOW_EXEC</span><span class="o">=</span><span class="m">1</span>
-<span class="c1"># After creating or updating your .pre-commit-config.yaml, don&#39;t forget to install the pre-commit hooks:</span>
+</code></pre>
+</div>
+
+<p>In order to make sure pdoc is regrenerated on commit, run the following:</p>
+
+<div class="pdoc-code codehilite">
+<pre><span></span><code><span class="c1"># After creating or updating your .pre-commit-config.yaml, don&#39;t forget to install the pre-commit hooks:</span>
 pre-commit<span class="w"> </span>install
 </code></pre>
 </div>

@@ -97,22 +97,22 @@ The manipulator is equipped with a force-torque sensor to measure forces as show
 
 ## Demo
 
-
+The learning demo can be run after installing the additional learning package.
 ```bash
 python -m learning.demo
 ```
 # Docs
 
+To generate the docs using `pdoc`, make sure `pdoc` is installed. After which we need to allow pdoc to be executed by
 ```bash
 # allow pdoc to generate files
 export PDOC_ALLOW_EXEC=1
+```
+In order to make sure pdoc is regrenerated on commit, run the following:
+```bash
 # After creating or updating your .pre-commit-config.yaml, don't forget to install the pre-commit hooks:
 pre-commit install
-
-
-
 ```
-
 
 # Cite this work
 To cite this work using `bibtex` please use the following
