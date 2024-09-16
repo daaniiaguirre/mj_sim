@@ -89,7 +89,7 @@ The default controller is an operational space impedance controller. A hotkey (`
 
 This can be seen here
 
-![test](docs/opspace_demo.gif)
+![test](public/opspace_demo.gif)
 
 The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
 
