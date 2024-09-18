@@ -5,7 +5,7 @@ import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
 from robots import BaseRobot
-from utils.mj import get_joint_dim, get_site_id
+from utils.mj import get_joint_dim, site_name2id
 
 
 class DiffIk(BaseController):
@@ -39,7 +39,7 @@ class DiffIk(BaseController):
         self.site_quat_conj = np.zeros(4)
         self.error_quat = np.zeros(4)
 
-        self.tcp_id = get_site_id(self._data, "tcp")
+        self.tcp_id = site_name2id(self._model, "tcp")
         self.robot = robot
 
         self.T_target = robot.get_ee_pose()

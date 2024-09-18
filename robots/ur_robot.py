@@ -20,12 +20,12 @@ from utils.mj import (
     RobotInfo,
     get_actuator_ctrl,
     get_sensor_data,
-    get_site_id,
+    get_site_pose,
     set_actuator_ctrl,
     set_joint_q,
-    get_site_pose,
+    site_name2id,
 )
-from utils.rtb import make_tf, ctraj, jtraj
+from utils.rtb import ctraj, jtraj, make_tf
 
 
 class URRobot(BaseRobot):
@@ -46,7 +46,7 @@ class URRobot(BaseRobot):
 
         self._info = RobotInfo(self._data, self._model, self.name)
 
-        self.tcp_id = get_site_id(self._data, "tcp")
+        self.tcp_id = site_name2id(self._data, "tcp")
         self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
         self.init()
@@ -315,7 +315,6 @@ class URRobot(BaseRobot):
 
             # Set qpos, compute forward kinematics.
             res = []
-
 
             [
                 set_joint_q(self._data, self.info.joint_names[i], x[i])

@@ -95,60 +95,56 @@
 </span><span id="L-5"><a href="#L-5"><span class="linenos"> 5</span></a><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 </span><span id="L-6"><a href="#L-6"><span class="linenos"> 6</span></a>
 </span><span id="L-7"><a href="#L-7"><span class="linenos"> 7</span></a><span class="kn">from</span> <span class="nn">robots.base_robot</span> <span class="kn">import</span> <span class="n">BaseRobot</span>
-</span><span id="L-8"><a href="#L-8"><span class="linenos"> 8</span></a><span class="kn">from</span> <span class="nn">utils.mj</span> <span class="kn">import</span> <span class="p">(</span>
-</span><span id="L-9"><a href="#L-9"><span class="linenos"> 9</span></a>    <span class="n">RobotInfo</span><span class="p">,</span>
-</span><span id="L-10"><a href="#L-10"><span class="linenos">10</span></a>    <span class="n">get_actuator_ctrl</span><span class="p">,</span>
-</span><span id="L-11"><a href="#L-11"><span class="linenos">11</span></a>    <span class="n">get_actuator_id</span><span class="p">,</span>
-</span><span id="L-12"><a href="#L-12"><span class="linenos">12</span></a><span class="p">)</span>
-</span><span id="L-13"><a href="#L-13"><span class="linenos">13</span></a>
-</span><span id="L-14"><a href="#L-14"><span class="linenos">14</span></a>
-</span><span id="L-15"><a href="#L-15"><span class="linenos">15</span></a><span class="k">class</span> <span class="nc">InvPenMotor</span><span class="p">(</span><span class="n">BaseRobot</span><span class="p">):</span>
-</span><span id="L-16"><a href="#L-16"><span class="linenos">16</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="L-17"><a href="#L-17"><span class="linenos">17</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
-</span><span id="L-18"><a href="#L-18"><span class="linenos">18</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
-</span><span id="L-19"><a href="#L-19"><span class="linenos">19</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="L-20"><a href="#L-20"><span class="linenos">20</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">timestep</span>
-</span><span id="L-21"><a href="#L-21"><span class="linenos">21</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">get_actuator_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
-</span><span id="L-22"><a href="#L-22"><span class="linenos">22</span></a>
-</span><span id="L-23"><a href="#L-23"><span class="linenos">23</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span id="L-8"><a href="#L-8"><span class="linenos"> 8</span></a><span class="kn">from</span> <span class="nn">utils.mj</span> <span class="kn">import</span> <span class="n">RobotInfo</span><span class="p">,</span> <span class="n">get_actuator_ctrl</span><span class="p">,</span> <span class="n">site_name2id</span>
+</span><span id="L-9"><a href="#L-9"><span class="linenos"> 9</span></a>
+</span><span id="L-10"><a href="#L-10"><span class="linenos">10</span></a>
+</span><span id="L-11"><a href="#L-11"><span class="linenos">11</span></a><span class="k">class</span> <span class="nc">InvPenMotor</span><span class="p">(</span><span class="n">BaseRobot</span><span class="p">):</span>
+</span><span id="L-12"><a href="#L-12"><span class="linenos">12</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="L-13"><a href="#L-13"><span class="linenos">13</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
+</span><span id="L-14"><a href="#L-14"><span class="linenos">14</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
+</span><span id="L-15"><a href="#L-15"><span class="linenos">15</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="L-16"><a href="#L-16"><span class="linenos">16</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">timestep</span>
+</span><span id="L-17"><a href="#L-17"><span class="linenos">17</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">site_name2id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
+</span><span id="L-18"><a href="#L-18"><span class="linenos">18</span></a>
+</span><span id="L-19"><a href="#L-19"><span class="linenos">19</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span id="L-20"><a href="#L-20"><span class="linenos">20</span></a>
+</span><span id="L-21"><a href="#L-21"><span class="linenos">21</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="L-22"><a href="#L-22"><span class="linenos">22</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-23"><a href="#L-23"><span class="linenos">23</span></a><span class="sd">        Perform a step in the controller.</span>
 </span><span id="L-24"><a href="#L-24"><span class="linenos">24</span></a>
-</span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a><span class="sd">        Perform a step in the controller.</span>
+</span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a><span class="sd">        This method calls the `step()` method of the controller object.</span>
+</span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_ctrl</span><span class="p">()</span>
 </span><span id="L-28"><a href="#L-28"><span class="linenos">28</span></a>
-</span><span id="L-29"><a href="#L-29"><span class="linenos">29</span></a><span class="sd">        This method calls the `step()` method of the controller object.</span>
-</span><span id="L-30"><a href="#L-30"><span class="linenos">30</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="L-31"><a href="#L-31"><span class="linenos">31</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_ctrl</span><span class="p">()</span>
+</span><span id="L-29"><a href="#L-29"><span class="linenos">29</span></a>    <span class="nd">@property</span>
+</span><span id="L-30"><a href="#L-30"><span class="linenos">30</span></a>    <span class="k">def</span> <span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RobotInfo</span><span class="p">:</span>
+</span><span id="L-31"><a href="#L-31"><span class="linenos">31</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
 </span><span id="L-32"><a href="#L-32"><span class="linenos">32</span></a>
 </span><span id="L-33"><a href="#L-33"><span class="linenos">33</span></a>    <span class="nd">@property</span>
-</span><span id="L-34"><a href="#L-34"><span class="linenos">34</span></a>    <span class="k">def</span> <span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RobotInfo</span><span class="p">:</span>
-</span><span id="L-35"><a href="#L-35"><span class="linenos">35</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
+</span><span id="L-34"><a href="#L-34"><span class="linenos">34</span></a>    <span class="k">def</span> <span class="nf">args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="L-35"><a href="#L-35"><span class="linenos">35</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span>
 </span><span id="L-36"><a href="#L-36"><span class="linenos">36</span></a>
 </span><span id="L-37"><a href="#L-37"><span class="linenos">37</span></a>    <span class="nd">@property</span>
-</span><span id="L-38"><a href="#L-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="L-39"><a href="#L-39"><span class="linenos">39</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span>
+</span><span id="L-38"><a href="#L-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
+</span><span id="L-39"><a href="#L-39"><span class="linenos">39</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
 </span><span id="L-40"><a href="#L-40"><span class="linenos">40</span></a>
 </span><span id="L-41"><a href="#L-41"><span class="linenos">41</span></a>    <span class="nd">@property</span>
-</span><span id="L-42"><a href="#L-42"><span class="linenos">42</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
-</span><span id="L-43"><a href="#L-43"><span class="linenos">43</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
+</span><span id="L-42"><a href="#L-42"><span class="linenos">42</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
+</span><span id="L-43"><a href="#L-43"><span class="linenos">43</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
 </span><span id="L-44"><a href="#L-44"><span class="linenos">44</span></a>
 </span><span id="L-45"><a href="#L-45"><span class="linenos">45</span></a>    <span class="nd">@property</span>
-</span><span id="L-46"><a href="#L-46"><span class="linenos">46</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
-</span><span id="L-47"><a href="#L-47"><span class="linenos">47</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
+</span><span id="L-46"><a href="#L-46"><span class="linenos">46</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="L-47"><a href="#L-47"><span class="linenos">47</span></a>        <span class="k">return</span> <span class="s2">&quot;inverted_pendulum&quot;</span>
 </span><span id="L-48"><a href="#L-48"><span class="linenos">48</span></a>
 </span><span id="L-49"><a href="#L-49"><span class="linenos">49</span></a>    <span class="nd">@property</span>
-</span><span id="L-50"><a href="#L-50"><span class="linenos">50</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="L-51"><a href="#L-51"><span class="linenos">51</span></a>        <span class="k">return</span> <span class="s2">&quot;inverted_pendulum&quot;</span>
+</span><span id="L-50"><a href="#L-50"><span class="linenos">50</span></a>    <span class="k">def</span> <span class="nf">ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="L-51"><a href="#L-51"><span class="linenos">51</span></a>        <span class="k">return</span> <span class="p">[</span><span class="n">get_actuator_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
 </span><span id="L-52"><a href="#L-52"><span class="linenos">52</span></a>
-</span><span id="L-53"><a href="#L-53"><span class="linenos">53</span></a>    <span class="nd">@property</span>
-</span><span id="L-54"><a href="#L-54"><span class="linenos">54</span></a>    <span class="k">def</span> <span class="nf">ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="L-55"><a href="#L-55"><span class="linenos">55</span></a>        <span class="k">return</span> <span class="p">[</span><span class="n">get_actuator_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
+</span><span id="L-53"><a href="#L-53"><span class="linenos">53</span></a>    <span class="k">def</span> <span class="nf">set_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="L-54"><a href="#L-54"><span class="linenos">54</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">ctrl</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span>
+</span><span id="L-55"><a href="#L-55"><span class="linenos">55</span></a>
 </span><span id="L-56"><a href="#L-56"><span class="linenos">56</span></a>
-</span><span id="L-57"><a href="#L-57"><span class="linenos">57</span></a>    <span class="k">def</span> <span class="nf">set_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="L-58"><a href="#L-58"><span class="linenos">58</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">ctrl</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span>
-</span><span id="L-59"><a href="#L-59"><span class="linenos">59</span></a>
-</span><span id="L-60"><a href="#L-60"><span class="linenos">60</span></a>
-</span><span id="L-61"><a href="#L-61"><span class="linenos">61</span></a><span class="c1"># J, Jo, Jp, Mq, Mx, c, ctrl, ddq, dq, name</span>
+</span><span id="L-57"><a href="#L-57"><span class="linenos">57</span></a><span class="c1"># J, Jo, Jp, Mq, Mx, c, ctrl, ddq, dq, name</span>
 </span></pre></div>
 
 
@@ -164,50 +160,50 @@
 
     </div>
     <a class="headerlink" href="#InvPenMotor"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor-16"><a href="#InvPenMotor-16"><span class="linenos">16</span></a><span class="k">class</span> <span class="nc">InvPenMotor</span><span class="p">(</span><span class="n">BaseRobot</span><span class="p">):</span>
-</span><span id="InvPenMotor-17"><a href="#InvPenMotor-17"><span class="linenos">17</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="InvPenMotor-18"><a href="#InvPenMotor-18"><span class="linenos">18</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
-</span><span id="InvPenMotor-19"><a href="#InvPenMotor-19"><span class="linenos">19</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
-</span><span id="InvPenMotor-20"><a href="#InvPenMotor-20"><span class="linenos">20</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="InvPenMotor-21"><a href="#InvPenMotor-21"><span class="linenos">21</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">timestep</span>
-</span><span id="InvPenMotor-22"><a href="#InvPenMotor-22"><span class="linenos">22</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">get_actuator_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
-</span><span id="InvPenMotor-23"><a href="#InvPenMotor-23"><span class="linenos">23</span></a>
-</span><span id="InvPenMotor-24"><a href="#InvPenMotor-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor-12"><a href="#InvPenMotor-12"><span class="linenos">12</span></a><span class="k">class</span> <span class="nc">InvPenMotor</span><span class="p">(</span><span class="n">BaseRobot</span><span class="p">):</span>
+</span><span id="InvPenMotor-13"><a href="#InvPenMotor-13"><span class="linenos">13</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="InvPenMotor-14"><a href="#InvPenMotor-14"><span class="linenos">14</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
+</span><span id="InvPenMotor-15"><a href="#InvPenMotor-15"><span class="linenos">15</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
+</span><span id="InvPenMotor-16"><a href="#InvPenMotor-16"><span class="linenos">16</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="InvPenMotor-17"><a href="#InvPenMotor-17"><span class="linenos">17</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">timestep</span>
+</span><span id="InvPenMotor-18"><a href="#InvPenMotor-18"><span class="linenos">18</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">site_name2id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
+</span><span id="InvPenMotor-19"><a href="#InvPenMotor-19"><span class="linenos">19</span></a>
+</span><span id="InvPenMotor-20"><a href="#InvPenMotor-20"><span class="linenos">20</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span id="InvPenMotor-21"><a href="#InvPenMotor-21"><span class="linenos">21</span></a>
+</span><span id="InvPenMotor-22"><a href="#InvPenMotor-22"><span class="linenos">22</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="InvPenMotor-23"><a href="#InvPenMotor-23"><span class="linenos">23</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="InvPenMotor-24"><a href="#InvPenMotor-24"><span class="linenos">24</span></a><span class="sd">        Perform a step in the controller.</span>
 </span><span id="InvPenMotor-25"><a href="#InvPenMotor-25"><span class="linenos">25</span></a>
-</span><span id="InvPenMotor-26"><a href="#InvPenMotor-26"><span class="linenos">26</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="InvPenMotor-27"><a href="#InvPenMotor-27"><span class="linenos">27</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="InvPenMotor-28"><a href="#InvPenMotor-28"><span class="linenos">28</span></a><span class="sd">        Perform a step in the controller.</span>
+</span><span id="InvPenMotor-26"><a href="#InvPenMotor-26"><span class="linenos">26</span></a><span class="sd">        This method calls the `step()` method of the controller object.</span>
+</span><span id="InvPenMotor-27"><a href="#InvPenMotor-27"><span class="linenos">27</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="InvPenMotor-28"><a href="#InvPenMotor-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_ctrl</span><span class="p">()</span>
 </span><span id="InvPenMotor-29"><a href="#InvPenMotor-29"><span class="linenos">29</span></a>
-</span><span id="InvPenMotor-30"><a href="#InvPenMotor-30"><span class="linenos">30</span></a><span class="sd">        This method calls the `step()` method of the controller object.</span>
-</span><span id="InvPenMotor-31"><a href="#InvPenMotor-31"><span class="linenos">31</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="InvPenMotor-32"><a href="#InvPenMotor-32"><span class="linenos">32</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_ctrl</span><span class="p">()</span>
+</span><span id="InvPenMotor-30"><a href="#InvPenMotor-30"><span class="linenos">30</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor-31"><a href="#InvPenMotor-31"><span class="linenos">31</span></a>    <span class="k">def</span> <span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RobotInfo</span><span class="p">:</span>
+</span><span id="InvPenMotor-32"><a href="#InvPenMotor-32"><span class="linenos">32</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
 </span><span id="InvPenMotor-33"><a href="#InvPenMotor-33"><span class="linenos">33</span></a>
 </span><span id="InvPenMotor-34"><a href="#InvPenMotor-34"><span class="linenos">34</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor-35"><a href="#InvPenMotor-35"><span class="linenos">35</span></a>    <span class="k">def</span> <span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RobotInfo</span><span class="p">:</span>
-</span><span id="InvPenMotor-36"><a href="#InvPenMotor-36"><span class="linenos">36</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
+</span><span id="InvPenMotor-35"><a href="#InvPenMotor-35"><span class="linenos">35</span></a>    <span class="k">def</span> <span class="nf">args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="InvPenMotor-36"><a href="#InvPenMotor-36"><span class="linenos">36</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span>
 </span><span id="InvPenMotor-37"><a href="#InvPenMotor-37"><span class="linenos">37</span></a>
 </span><span id="InvPenMotor-38"><a href="#InvPenMotor-38"><span class="linenos">38</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor-39"><a href="#InvPenMotor-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="InvPenMotor-40"><a href="#InvPenMotor-40"><span class="linenos">40</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span>
+</span><span id="InvPenMotor-39"><a href="#InvPenMotor-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
+</span><span id="InvPenMotor-40"><a href="#InvPenMotor-40"><span class="linenos">40</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
 </span><span id="InvPenMotor-41"><a href="#InvPenMotor-41"><span class="linenos">41</span></a>
 </span><span id="InvPenMotor-42"><a href="#InvPenMotor-42"><span class="linenos">42</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor-43"><a href="#InvPenMotor-43"><span class="linenos">43</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
-</span><span id="InvPenMotor-44"><a href="#InvPenMotor-44"><span class="linenos">44</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
+</span><span id="InvPenMotor-43"><a href="#InvPenMotor-43"><span class="linenos">43</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
+</span><span id="InvPenMotor-44"><a href="#InvPenMotor-44"><span class="linenos">44</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
 </span><span id="InvPenMotor-45"><a href="#InvPenMotor-45"><span class="linenos">45</span></a>
 </span><span id="InvPenMotor-46"><a href="#InvPenMotor-46"><span class="linenos">46</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor-47"><a href="#InvPenMotor-47"><span class="linenos">47</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
-</span><span id="InvPenMotor-48"><a href="#InvPenMotor-48"><span class="linenos">48</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
+</span><span id="InvPenMotor-47"><a href="#InvPenMotor-47"><span class="linenos">47</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="InvPenMotor-48"><a href="#InvPenMotor-48"><span class="linenos">48</span></a>        <span class="k">return</span> <span class="s2">&quot;inverted_pendulum&quot;</span>
 </span><span id="InvPenMotor-49"><a href="#InvPenMotor-49"><span class="linenos">49</span></a>
 </span><span id="InvPenMotor-50"><a href="#InvPenMotor-50"><span class="linenos">50</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor-51"><a href="#InvPenMotor-51"><span class="linenos">51</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="InvPenMotor-52"><a href="#InvPenMotor-52"><span class="linenos">52</span></a>        <span class="k">return</span> <span class="s2">&quot;inverted_pendulum&quot;</span>
+</span><span id="InvPenMotor-51"><a href="#InvPenMotor-51"><span class="linenos">51</span></a>    <span class="k">def</span> <span class="nf">ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="InvPenMotor-52"><a href="#InvPenMotor-52"><span class="linenos">52</span></a>        <span class="k">return</span> <span class="p">[</span><span class="n">get_actuator_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
 </span><span id="InvPenMotor-53"><a href="#InvPenMotor-53"><span class="linenos">53</span></a>
-</span><span id="InvPenMotor-54"><a href="#InvPenMotor-54"><span class="linenos">54</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor-55"><a href="#InvPenMotor-55"><span class="linenos">55</span></a>    <span class="k">def</span> <span class="nf">ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="InvPenMotor-56"><a href="#InvPenMotor-56"><span class="linenos">56</span></a>        <span class="k">return</span> <span class="p">[</span><span class="n">get_actuator_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
-</span><span id="InvPenMotor-57"><a href="#InvPenMotor-57"><span class="linenos">57</span></a>
-</span><span id="InvPenMotor-58"><a href="#InvPenMotor-58"><span class="linenos">58</span></a>    <span class="k">def</span> <span class="nf">set_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="InvPenMotor-59"><a href="#InvPenMotor-59"><span class="linenos">59</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">ctrl</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span>
+</span><span id="InvPenMotor-54"><a href="#InvPenMotor-54"><span class="linenos">54</span></a>    <span class="k">def</span> <span class="nf">set_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="InvPenMotor-55"><a href="#InvPenMotor-55"><span class="linenos">55</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">ctrl</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span>
 </span></pre></div>
 
 
@@ -226,14 +222,14 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.__init__"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.__init__-17"><a href="#InvPenMotor.__init__-17"><span class="linenos">17</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="InvPenMotor.__init__-18"><a href="#InvPenMotor.__init__-18"><span class="linenos">18</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
-</span><span id="InvPenMotor.__init__-19"><a href="#InvPenMotor.__init__-19"><span class="linenos">19</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
-</span><span id="InvPenMotor.__init__-20"><a href="#InvPenMotor.__init__-20"><span class="linenos">20</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="InvPenMotor.__init__-21"><a href="#InvPenMotor.__init__-21"><span class="linenos">21</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">timestep</span>
-</span><span id="InvPenMotor.__init__-22"><a href="#InvPenMotor.__init__-22"><span class="linenos">22</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">get_actuator_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
-</span><span id="InvPenMotor.__init__-23"><a href="#InvPenMotor.__init__-23"><span class="linenos">23</span></a>
-</span><span id="InvPenMotor.__init__-24"><a href="#InvPenMotor.__init__-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.__init__-13"><a href="#InvPenMotor.__init__-13"><span class="linenos">13</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="InvPenMotor.__init__-14"><a href="#InvPenMotor.__init__-14"><span class="linenos">14</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
+</span><span id="InvPenMotor.__init__-15"><a href="#InvPenMotor.__init__-15"><span class="linenos">15</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
+</span><span id="InvPenMotor.__init__-16"><a href="#InvPenMotor.__init__-16"><span class="linenos">16</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="InvPenMotor.__init__-17"><a href="#InvPenMotor.__init__-17"><span class="linenos">17</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">opt</span><span class="o">.</span><span class="n">timestep</span>
+</span><span id="InvPenMotor.__init__-18"><a href="#InvPenMotor.__init__-18"><span class="linenos">18</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">site_name2id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
+</span><span id="InvPenMotor.__init__-19"><a href="#InvPenMotor.__init__-19"><span class="linenos">19</span></a>
+</span><span id="InvPenMotor.__init__-20"><a href="#InvPenMotor.__init__-20"><span class="linenos">20</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -262,13 +258,13 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.step"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.step-26"><a href="#InvPenMotor.step-26"><span class="linenos">26</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="InvPenMotor.step-27"><a href="#InvPenMotor.step-27"><span class="linenos">27</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="InvPenMotor.step-28"><a href="#InvPenMotor.step-28"><span class="linenos">28</span></a><span class="sd">        Perform a step in the controller.</span>
-</span><span id="InvPenMotor.step-29"><a href="#InvPenMotor.step-29"><span class="linenos">29</span></a>
-</span><span id="InvPenMotor.step-30"><a href="#InvPenMotor.step-30"><span class="linenos">30</span></a><span class="sd">        This method calls the `step()` method of the controller object.</span>
-</span><span id="InvPenMotor.step-31"><a href="#InvPenMotor.step-31"><span class="linenos">31</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="InvPenMotor.step-32"><a href="#InvPenMotor.step-32"><span class="linenos">32</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_ctrl</span><span class="p">()</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.step-22"><a href="#InvPenMotor.step-22"><span class="linenos">22</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="InvPenMotor.step-23"><a href="#InvPenMotor.step-23"><span class="linenos">23</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="InvPenMotor.step-24"><a href="#InvPenMotor.step-24"><span class="linenos">24</span></a><span class="sd">        Perform a step in the controller.</span>
+</span><span id="InvPenMotor.step-25"><a href="#InvPenMotor.step-25"><span class="linenos">25</span></a>
+</span><span id="InvPenMotor.step-26"><a href="#InvPenMotor.step-26"><span class="linenos">26</span></a><span class="sd">        This method calls the `step()` method of the controller object.</span>
+</span><span id="InvPenMotor.step-27"><a href="#InvPenMotor.step-27"><span class="linenos">27</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="InvPenMotor.step-28"><a href="#InvPenMotor.step-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_ctrl</span><span class="p">()</span>
 </span></pre></div>
 
 
@@ -288,9 +284,9 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.info"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.info-34"><a href="#InvPenMotor.info-34"><span class="linenos">34</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor.info-35"><a href="#InvPenMotor.info-35"><span class="linenos">35</span></a>    <span class="k">def</span> <span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RobotInfo</span><span class="p">:</span>
-</span><span id="InvPenMotor.info-36"><a href="#InvPenMotor.info-36"><span class="linenos">36</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.info-30"><a href="#InvPenMotor.info-30"><span class="linenos">30</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor.info-31"><a href="#InvPenMotor.info-31"><span class="linenos">31</span></a>    <span class="k">def</span> <span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RobotInfo</span><span class="p">:</span>
+</span><span id="InvPenMotor.info-32"><a href="#InvPenMotor.info-32"><span class="linenos">32</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
 </span></pre></div>
 
 
@@ -306,9 +302,9 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.args"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.args-38"><a href="#InvPenMotor.args-38"><span class="linenos">38</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor.args-39"><a href="#InvPenMotor.args-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="InvPenMotor.args-40"><a href="#InvPenMotor.args-40"><span class="linenos">40</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.args-34"><a href="#InvPenMotor.args-34"><span class="linenos">34</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor.args-35"><a href="#InvPenMotor.args-35"><span class="linenos">35</span></a>    <span class="k">def</span> <span class="nf">args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="InvPenMotor.args-36"><a href="#InvPenMotor.args-36"><span class="linenos">36</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_args</span>
 </span></pre></div>
 
 
@@ -324,9 +320,9 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.data"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.data-42"><a href="#InvPenMotor.data-42"><span class="linenos">42</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor.data-43"><a href="#InvPenMotor.data-43"><span class="linenos">43</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
-</span><span id="InvPenMotor.data-44"><a href="#InvPenMotor.data-44"><span class="linenos">44</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.data-38"><a href="#InvPenMotor.data-38"><span class="linenos">38</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor.data-39"><a href="#InvPenMotor.data-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
+</span><span id="InvPenMotor.data-40"><a href="#InvPenMotor.data-40"><span class="linenos">40</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
 </span></pre></div>
 
 
@@ -342,9 +338,9 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.model"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.model-46"><a href="#InvPenMotor.model-46"><span class="linenos">46</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor.model-47"><a href="#InvPenMotor.model-47"><span class="linenos">47</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
-</span><span id="InvPenMotor.model-48"><a href="#InvPenMotor.model-48"><span class="linenos">48</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.model-42"><a href="#InvPenMotor.model-42"><span class="linenos">42</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor.model-43"><a href="#InvPenMotor.model-43"><span class="linenos">43</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
+</span><span id="InvPenMotor.model-44"><a href="#InvPenMotor.model-44"><span class="linenos">44</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
 </span></pre></div>
 
 
@@ -360,9 +356,9 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.name"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.name-50"><a href="#InvPenMotor.name-50"><span class="linenos">50</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor.name-51"><a href="#InvPenMotor.name-51"><span class="linenos">51</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="InvPenMotor.name-52"><a href="#InvPenMotor.name-52"><span class="linenos">52</span></a>        <span class="k">return</span> <span class="s2">&quot;inverted_pendulum&quot;</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.name-46"><a href="#InvPenMotor.name-46"><span class="linenos">46</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor.name-47"><a href="#InvPenMotor.name-47"><span class="linenos">47</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="InvPenMotor.name-48"><a href="#InvPenMotor.name-48"><span class="linenos">48</span></a>        <span class="k">return</span> <span class="s2">&quot;inverted_pendulum&quot;</span>
 </span></pre></div>
 
 
@@ -380,9 +376,9 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.ctrl"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.ctrl-54"><a href="#InvPenMotor.ctrl-54"><span class="linenos">54</span></a>    <span class="nd">@property</span>
-</span><span id="InvPenMotor.ctrl-55"><a href="#InvPenMotor.ctrl-55"><span class="linenos">55</span></a>    <span class="k">def</span> <span class="nf">ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="InvPenMotor.ctrl-56"><a href="#InvPenMotor.ctrl-56"><span class="linenos">56</span></a>        <span class="k">return</span> <span class="p">[</span><span class="n">get_actuator_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.ctrl-50"><a href="#InvPenMotor.ctrl-50"><span class="linenos">50</span></a>    <span class="nd">@property</span>
+</span><span id="InvPenMotor.ctrl-51"><a href="#InvPenMotor.ctrl-51"><span class="linenos">51</span></a>    <span class="k">def</span> <span class="nf">ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="InvPenMotor.ctrl-52"><a href="#InvPenMotor.ctrl-52"><span class="linenos">52</span></a>        <span class="k">return</span> <span class="p">[</span><span class="n">get_actuator_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="s2">&quot;motor&quot;</span><span class="p">)]</span>
 </span></pre></div>
 
 
@@ -402,8 +398,8 @@ inheritance.</p>
 
     </div>
     <a class="headerlink" href="#InvPenMotor.set_ctrl"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.set_ctrl-58"><a href="#InvPenMotor.set_ctrl-58"><span class="linenos">58</span></a>    <span class="k">def</span> <span class="nf">set_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="InvPenMotor.set_ctrl-59"><a href="#InvPenMotor.set_ctrl-59"><span class="linenos">59</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">ctrl</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="InvPenMotor.set_ctrl-54"><a href="#InvPenMotor.set_ctrl-54"><span class="linenos">54</span></a>    <span class="k">def</span> <span class="nf">set_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="InvPenMotor.set_ctrl-55"><a href="#InvPenMotor.set_ctrl-55"><span class="linenos">55</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">ctrl</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_actuator_ids</span><span class="p">]</span>
 </span></pre></div>
 
 

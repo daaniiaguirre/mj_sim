@@ -21,23 +21,26 @@ from utils.mj import (
     geom_name2id,
     get_actuator_ctrl,
     get_actuator_forcerange,
-    get_actuator_id,
+    get_actuator_ids,
     get_actuator_names,
     get_actuator_range,
     get_base_body_name,
     get_bodies_in_contact,
-    get_body_id,
+    get_body_geoms,
     get_body_ids,
     get_body_names,
     get_body_parent_id,
     get_body_parent_name,
     get_body_pose,
+    get_cam_ids,
+    get_cam_names,
     get_cam_pose,
     get_contact_states,
-    get_equality_id,
+    get_equality_ids,
+    get_equality_names,
     get_freejoint_pose,
+    get_geom_body,
     get_geom_distance,
-    get_geom_id,
     get_geom_ids,
     get_geom_names,
     get_geom_pose,
@@ -46,7 +49,6 @@ from utils.mj import (
     get_joint_dim,
     get_joint_dof_indxs,
     get_joint_dq,
-    get_joint_id,
     get_joint_ids,
     get_joint_names,
     get_joint_pos,
@@ -77,9 +79,13 @@ from utils.mj import (
     get_number_of_generalized_coordinates,
     get_number_of_geoms,
     get_number_of_joints,
+    get_number_of_sensors,
     get_number_of_sites,
     get_sensor_data,
-    get_site_id,
+    get_sensor_ids,
+    get_sensor_names,
+    get_site_ids,
+    get_site_names,
     get_site_pose,
     is_mocap,
     joint_id2name,
@@ -176,7 +182,7 @@ def test_get_number_of_bodies(setup_scene):
     m, _ = setup_scene
     num_bodies = get_number_of_bodies(m)
     assert isinstance(num_bodies, int)
-    assert num_bodies == 14
+    assert num_bodies == 15
 
 
 def test_get_number_of_joints(setup_scene):
@@ -190,7 +196,7 @@ def test_get_number_of_geoms(setup_scene):
     m, _ = setup_scene
     num_geoms = get_number_of_geoms(m)
     assert isinstance(num_geoms, int)
-    assert num_geoms == 39
+    assert num_geoms == 40
 
 
 def test_get_number_of_sites(setup_scene):
@@ -214,6 +220,13 @@ def test_get_number_of_equalities(setup_scene):
     assert num_equalities == 1
 
 
+def test_get_number_of_sensors(setup_scene):
+    m, _ = setup_scene
+    num_sensors = get_number_of_sensors(m)
+    assert isinstance(num_sensors, int)
+    assert num_sensors == 2
+
+
 def test_get_actuator_names(setup_scene):
     m, _ = setup_scene
     actuator_names = get_actuator_names(m)
@@ -226,6 +239,34 @@ def test_get_actuator_names(setup_scene):
         "ur5e_wrist_2",
         "ur5e_wrist_3",
     ]
+
+
+def test_get_actuator_ids(setup_scene):
+    m, _ = setup_scene
+    actuator_ids = get_actuator_ids(m)
+    assert isinstance(actuator_ids, list)
+    assert actuator_ids == [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+    ]
+
+
+def test_get_cam_names(setup_scene):
+    m, _ = setup_scene
+    cam_names = get_cam_names(m)
+    assert isinstance(cam_names, list)
+    assert cam_names == ["cam"]
+
+
+def test_get_cam_ids(setup_scene):
+    m, _ = setup_scene
+    cam_ids = get_cam_ids(m)
+    assert isinstance(cam_ids, list)
+    assert cam_ids == [0]
 
 
 def test_get_actuator_ctrl(setup_scene):
@@ -308,23 +349,55 @@ def test_get_body_names(setup_scene):
         "flexcell_top",
         "flange_tool",
         "mocap",
-        "test",
+        "o1",
+        "o2",
     ]
-
-
-def test_get_body_id(setup_scene):
-    m, _ = setup_scene
-    body_name = "ur5e_base"
-    body_id = get_body_id(m, body_name)
-    assert isinstance(body_id, int)
-    assert body_id == 1
 
 
 def test_get_body_ids(setup_scene):
     m, _ = setup_scene
     body_ids = get_body_ids(m)
     assert isinstance(body_ids, list)
-    assert body_ids == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    assert body_ids == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+
+
+def test_get_equality_names(setup_scene):
+    m, d = setup_scene
+    eq_names = get_equality_names(m)
+    assert isinstance(eq_names, list)
+    assert eq_names == ["attach"]
+
+
+def test_get_equality_ids(setup_scene):
+    m, d = setup_scene
+    eq_ids = get_equality_ids(m)
+    assert eq_ids == [0]
+
+
+def test_get_sensor_names(setup_scene):
+    m, d = setup_scene
+    sensor_names = get_sensor_names(m)
+    assert isinstance(sensor_names, list)
+    assert sensor_names == ["force", "torque"]
+
+
+def test_get_sensor_ids(setup_scene):
+    m, d = setup_scene
+    sensor_ids = get_sensor_ids(m)
+    assert sensor_ids == [0, 1]
+
+
+def test_get_site_names(setup_scene):
+    m, d = setup_scene
+    site_names = get_site_names(m)
+    assert isinstance(site_names, list)
+    assert site_names == ["tcp"]
+
+
+def test_get_site_ids(setup_scene):
+    m, d = setup_scene
+    site_ids = get_site_ids(m)
+    assert site_ids == [0]
 
 
 def test_get_geom_names(setup_scene):
@@ -370,7 +443,8 @@ def test_get_geom_names(setup_scene):
         "flange_tool_base",
         "flange_tool_tip",
         "mocap",
-        "test",
+        "o1",
+        "o2",
     ]
 
 
@@ -418,6 +492,7 @@ def test_get_geom_ids(setup_scene):
         36,
         37,
         38,
+        39,
     ]
 
 
@@ -448,14 +523,6 @@ def test_get_geom_pose(setup_scene):
     goal[:3, :3] = R
     goal[:3, 3] = t
     assert np.linalg.norm(geom_pose.A - goal) < 10e-7
-
-
-def test_get_geom_id(setup_scene):
-    m, d = setup_scene
-    geom_name = "wrist3"
-    geom_id = get_geom_id(d, geom_name)
-    assert isinstance(geom_id, int)
-    assert geom_id == 31
 
 
 def test_get_cam_pose(setup_scene):
@@ -541,16 +608,9 @@ def test_get_joint_type(setup_scene):
     assert joint_type == JointType.HINGE
 
 
-def test_get_joint_id(setup_scene):
-    m, d = setup_scene
-    joint_name = "elbow"
-    joint_id = get_joint_id(d, m, joint_name)
-    assert joint_id == 2
-
-
 def test_get_joint_ids(setup_scene):
     m, d = setup_scene
-    joint_ids = get_joint_ids(d, m)
+    joint_ids = get_joint_ids(m)
     assert joint_ids == [0, 1, 2, 3, 4, 5, 6]
 
 
@@ -601,13 +661,6 @@ def test_sensor_name2id(setup_scene):
     sensor_name = "force"  # Replace with the actual sensor name used in your tests
     sensor_id = sensor_name2id(m, sensor_name)
     assert sensor_id == 0
-
-
-def test_get_actuator_id(setup_scene):
-    m, d = setup_scene
-    actuator_name = "ur5e_elbow"
-    actuator_id = get_actuator_id(m, actuator_name)
-    assert actuator_id == 2
 
 
 def test_get_body_parent_id(setup_scene):
@@ -663,13 +716,6 @@ def test_eq_name2id(setup_scene):
     m, d = setup_scene
     equality_name = "attach"
     equality_id = eq_name2id(m, equality_name)
-    assert equality_id == 0
-
-
-def test_get_equality_id(setup_scene):
-    m, d = setup_scene
-    equality_name = "attach"
-    equality_id = get_equality_id(m, equality_name)
     assert equality_id == 0
 
 
@@ -944,13 +990,6 @@ def test_get_site_pose(setup_scene):
     assert np.allclose(site_pose, expected_pose)
 
 
-def test_get_site_id(setup_scene):
-    m, d = setup_scene
-    site_name = "tcp"
-    site_id = get_site_id(d, site_name)
-    assert site_id == 0
-
-
 def test_get_contact_states(setup_scene):
     m, d = setup_scene
     # Allow some time for contact states to be updated
@@ -1015,13 +1054,27 @@ def test_detach(setup_scene):
 def test_get_geom_distance(setup_scene):
     m, d = setup_scene
     mj.mj_step(m, d)
-    geom_name = "test"
-    item = "floor"
-    distance, contact_info = get_geom_distance(d, m, geom_name, item)
-    print(distance, contact_info)
-    # expected_distance = 0.7001299919203579
-    # expected_contact_info = np.array(
-    #     [-0.38913326, -0.09489467, 0.12888003, 0.16428035, 0.33062227, 0.07548789]
-    # )
-    # assert np.isclose(distance, expected_distance)
-    # assert np.allclose(contact_info, expected_contact_info)
+    geom_1 = "o1"
+    geom_2 = "o2"
+    distance, contact_info = get_geom_distance(d, m, geom_1, geom_2)
+    expected_distance = 0.98
+    expected_contact_info = np.array([0, 0, 2.01, 0, 0, 2.99])
+    assert np.isclose(distance, expected_distance)
+    assert np.allclose(contact_info, expected_contact_info)
+
+
+def test_get_body_geoms(setup_scene):
+    m, d = setup_scene
+    body_name = "flange_tool"
+    expected_geoms = [
+        geom_name2id(m, "flange_tool_base"),
+        geom_name2id(m, "flange_tool_tip"),
+    ]
+    assert get_body_geoms(d, m, body_name) == expected_geoms
+
+
+def test_get_geom_body(setup_scene):
+    m, d = setup_scene
+    geom_name = "flange_tool_tip"
+    expected_body = body_name2id(m, "flange_tool")
+    assert get_geom_body(m, geom_name) == expected_body

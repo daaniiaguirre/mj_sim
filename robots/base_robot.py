@@ -13,7 +13,7 @@ from utils.mj import (
     get_joint_dq,
     get_joint_q,
     get_number_of_dof,
-    get_site_id,
+    site_name2id,
 )
 
 
@@ -64,7 +64,7 @@ class BaseRobot(ABC):
             self._data,
             sys_J[:3],
             sys_J[3:],
-            get_site_id(self._data, "tcp"),
+            site_name2id(self._model, "tcp"),
         )
         self._Jp = self.T_world_base.R @ sys_J[:3, self.info._dof_indxs]
         return self._Jp
@@ -86,7 +86,7 @@ class BaseRobot(ABC):
             self._data,
             sys_J[:3],
             sys_J[3:],
-            get_site_id(self._data, "tcp"),
+            site_name2id(self._model, "tcp"),
         )
         self._Jo = self.T_world_base.R @ sys_J[3:]
         return self._Jo[:, self.info._dof_indxs]

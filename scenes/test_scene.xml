@@ -48,10 +48,12 @@
 			<geom name="mocap" type="sphere" size="0.001" />
 		</body>
 
-		<body name="test" pos="2 2 1">
-			<geom name="test" type="sphere" size="0.1" />
+		<body name="o1" pos="0 0 2">
+			<geom name="o1" type="sphere" size="0.01" />
 		</body>
-
+		<body name="o2" pos="0 0 3">
+			<geom name="o2" type="sphere" size="0.01" />
+		</body>
 
 	</worldbody>
 

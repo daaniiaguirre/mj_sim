@@ -1,27 +1,30 @@
 import numpy as np
+import spatialmath.base as smb
 from scipy.spatial.transform import Rotation as R
 from spatialmath import SE3
-import spatialmath.base as smb
+
 from utils.math import (  # replace 'your_module' with the actual name of your module
-    rotate_vector_2d,
-    dotproduct,
-    length,
     angle,
-    flip,
-    gcd,
-    lcm,
-    random_unit_quaternion,
-    normalize_vector,
-    calculate_rotation_between_vectors,
-    arbitrary_orthogonal_vector,
-    quat_to_axang,
-    conj,
-    npq2np,
-    euclidean_distance,
     angular_distance,
+    arbitrary_orthogonal_vector,
+    calculate_rotation_between_vectors,
+    cint,
+    conj,
+    dotproduct,
+    euclidean_distance,
+    flip,
     frobenius_norm,
+    gcd,
     geodesic_distance,
     hausdorff_distance,
+    homotopy_class,
+    lcm,
+    length,
+    normalize_vector,
+    npq2np,
+    quat_to_axang,
+    random_unit_quaternion,
+    rotate_vector_2d,
 )
 
 
@@ -226,3 +229,30 @@ def test_hausdorff_distance():
     assert np.isclose(
         dist, expected_hausdorff_dist
     ), f"Expected {expected_hausdorff_dist}, but got {dist}"
+
+
+def test_homotopy_class():
+    def F(z: complex) -> complex:
+        return 1 / z
+
+    def generate_circle_points(radius: float, num_points: int) -> list:
+        angles = np.linspace(0, 2 * np.pi, num_points)
+        points = [(radius * np.cos(theta), radius * np.sin(theta)) for theta in angles]
+        return points
+
+    pts = generate_circle_points(1, 100000)
+
+    I, I_e = homotopy_class(F, pts)
+
+    assert np.isclose(I, complex(real=0, imag=2 * np.pi))
+
+
+def test_cint():
+    I, I_e = cint(
+        lambda z: 1 / z,
+        lambda t: np.exp(1j * t),
+        lambda t: 1j * np.exp(1j * t),
+        0,
+        2 * np.pi,
+    )
+    assert np.isclose(I, complex(real=0, imag=2 * np.pi))

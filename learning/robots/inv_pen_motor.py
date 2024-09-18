@@ -5,11 +5,7 @@ import mujoco.viewer
 import numpy as np
 
 from robots.base_robot import BaseRobot
-from utils.mj import (
-    RobotInfo,
-    get_actuator_ctrl,
-    get_actuator_id,
-)
+from utils.mj import RobotInfo, get_actuator_ctrl, site_name2id
 
 
 class InvPenMotor(BaseRobot):
@@ -18,7 +14,7 @@ class InvPenMotor(BaseRobot):
         self._data = data
         self._model = model
         self.dt = self._model.opt.timestep
-        self._actuator_ids = [get_actuator_id(self._model, "motor")]
+        self._actuator_ids = [site_name2id(self._model, "motor")]
 
         self._info = RobotInfo(self._data, self._model, self.name)
 

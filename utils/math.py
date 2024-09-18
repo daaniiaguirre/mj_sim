@@ -637,32 +637,8 @@ def homotopy_class(F: Callable[[complex], complex], points: np.ndarray):
         A tuple (I, I_e) where I is the result of the contour integral, and I_e is the estimated error.
     """
 
-    def curve_length(points: np.ndarray) -> float:
-        """
-        Computes the total length of a curve passing through a set of points.
-
-        This function calculates the total length of a curve defined by a sequence of 2D points.
-        The length is computed as the sum of the Euclidean distances between consecutive points
-        in the array.
-
-        Parameters
-        ----------
-        points : np.ndarray
-            A NumPy array of shape (N, 2), where N is the number of points. Each row contains
-            the (x, y) coordinates of a point along the curve.
-
-        Returns
-        ----------
-        float
-            The total length of the curve formed by connecting the points in sequence.
-        """
-        points_array = np.array(points)
-        differences = np.diff(points_array, axis=0)
-        distances = np.linalg.norm(differences, axis=1)
-        return np.sum(distances)
-
     t_start = 0
-    t_end = curve_length(points)
+    t_end = 1
 
     def C(t: float) -> complex:
         """

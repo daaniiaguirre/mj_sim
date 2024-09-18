@@ -645,6 +645,27 @@ def get_number_of_equalities(model: mj.MjModel) -> int:
     return model.neq
 
 
+def get_number_of_sensors(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of sensors in the MuJoCo simulation.
+
+    This function returns the total number of sensors defined in the MuJoCo model. Sensors
+    provide feedback on various physical properties such as position, velocity, and force
+    within the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object associated with the simulation.
+
+    Returns
+    ----------
+    int
+        The number of sensors (nsensor) in the MuJoCo model.
+    """
+    return model.nsensor
+
+
 def get_actuator_names(model: mj.MjModel) -> List[str]:
     """
     Retrieves a list of actuator names from the MuJoCo model.
@@ -908,32 +929,6 @@ def get_body_names(model: mj.MjModel) -> List[str]:
     return [model.body(i).name for i in range(get_number_of_bodies(model))]
 
 
-def get_body_id(model: mj.MjModel, body_name: Union[int, str]) -> int:
-    """
-    Retrieves the ID of a specific body in the MuJoCo model.
-
-    This function returns the unique ID associated with a specific body in the
-    MuJoCo model, identified either by its name or index. Body IDs are essential
-    for referencing bodies in simulation operations.
-
-    Parameters
-    ----------
-    model : mj.MjModel
-        The MuJoCo model object containing the simulation's structure and properties.
-    body_name : Union[int, str]
-        The name (str) or index (int) of the body whose ID is to be retrieved.
-
-    Returns
-    ----------
-    int
-        The ID of the specified body in the MuJoCo model.
-    """
-    body_name = (
-        body_name if isinstance(body_name, int) else body_name2id(model, body_name)
-    )
-    return model.body(body_name).id
-
-
 def get_body_ids(model: mj.MjModel) -> List[int]:
     """
     Retrieves the IDs of all bodies in the MuJoCo model.
@@ -992,6 +987,89 @@ def get_geom_ids(model: mj.MjModel) -> List[int]:
         A list of integers, each representing the ID of a geometry in the MuJoCo model.
     """
     return [model.geom(i).id for i in range(get_number_of_geoms(model))]
+
+
+def get_sensor_names(model: mj.MjModel) -> List[str]:
+    """
+    Retrieves the names of all sensors in the MuJoCo model.
+
+    This function returns a list of names for all sensors defined in the provided
+    MuJoCo model. Sensors gather various types of data from the simulation, such as
+    position, velocity, and force information.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[str]
+        A list of strings, each representing the name of a sensor in the MuJoCo model.
+    """
+    return [model.sensor(i).name for i in range(get_number_of_sensors(model))]
+
+
+def get_sensor_ids(model: mj.MjModel) -> List[int]:
+    """
+    Retrieves the IDs of all sensors in the MuJoCo model.
+
+    This function returns a list of IDs for all sensors defined in the provided
+    MuJoCo model. These IDs uniquely identify each sensor within the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[int]
+        A list of integers, each representing the ID of a sensor in the MuJoCo model.
+    """
+    return [model.sensor(i).id for i in range(get_number_of_sensors(model))]
+
+
+def get_equality_names(model: mj.MjModel) -> List[str]:
+    """
+    Retrieves the names of all equality constraints in the MuJoCo model.
+
+    This function returns a list of names for all equality constraints defined in the
+    provided MuJoCo model. Each equality constraint enforces a specific relationship
+    between two objects or elements in the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[str]
+        A list of strings, each representing the name of an equality constraint in the MuJoCo model.
+    """
+    return [model.eq(i).name for i in range(get_number_of_equalities(model))]
+
+
+def get_equality_ids(model: mj.MjModel) -> List[int]:
+    """
+    Retrieves the IDs of all equality constraints in the MuJoCo model.
+
+    This function returns a list of IDs for all equality constraints defined in the
+    provided MuJoCo model. These IDs uniquely identify each equality constraint within
+    the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[int]
+        A list of integers, each representing the ID of an equality constraint in the MuJoCo model.
+    """
+    return [model.eq(i).id for i in range(get_number_of_equalities(model))]
 
 
 def get_body_pose(
@@ -1061,28 +1139,6 @@ def get_geom_pose(
     t = data.geom(geom_name).xpos
     R = np.array(data.geom(geom_name).xmat).reshape((3, 3))
     return make_tf(pos=t, ori=R)
-
-
-def get_geom_id(data: mj.MjData, geom_name: str) -> int:
-    """
-    Retrieves the ID of a specific geometry (geom) in the MuJoCo simulation.
-
-    This function returns the unique identifier for a specified geometry based on its name.
-    The geometry ID can be used for further operations or queries within the MuJoCo simulation.
-
-    Parameters
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing the current state of the simulation.
-    geom_name : str
-        The name of the geometry whose ID is to be retrieved.
-
-    Returns
-    ----------
-    int
-        The unique ID of the specified geometry within the MuJoCo simulation.
-    """
-    return data.geom(geom_name).id
 
 
 def get_cam_pose(
@@ -1529,41 +1585,7 @@ def get_joint_type(model: mj.MjModel, joint_name: Union[int, str]) -> JointType:
     return JointType(model.joint(joint_name).type[0])
 
 
-def get_joint_id(
-    data: mj.MjData, model: mj.MjModel, joint_name: Union[int, str]
-) -> int:
-    """
-    Retrieves the ID of a joint in the MuJoCo simulation.
-
-    This function returns the unique ID of a specified joint from the MuJoCo simulation data.
-    The joint can be identified either by its name (string) or ID (integer).
-
-    Parameters
-    ----------
-    data : mj.MjData
-        The MuJoCo data object associated with the simulation.
-    model : mj.MjModel
-        The MuJoCo model object containing the simulation model.
-    joint_name : Union[int, str]
-        The name or ID of the joint whose ID is being retrieved.
-
-    Returns
-    ----------
-    int
-        The ID of the specified joint.
-
-    Notes
-    -----
-    - If `joint_name` is provided as a string, it will be converted to an ID using the `joint_name2id` function.
-    - Ensure that the `joint_name` is valid and corresponds to an existing joint in the model.
-    """
-    joint_name = (
-        joint_name if isinstance(joint_name, int) else joint_name2id(model, joint_name)
-    )
-    return data.joint(joint_name).id
-
-
-def get_joint_ids(data: mj.MjData, model: mj.MjModel) -> List[int]:
+def get_joint_ids(model: mj.MjModel) -> List[int]:
     """
     Retrieves the IDs of all joints in the MuJoCo simulation.
 
@@ -1586,9 +1608,7 @@ def get_joint_ids(data: mj.MjData, model: mj.MjModel) -> List[int]:
     -----
     - The IDs are retrieved for all joints in the model based on the number of joints in the model.
     """
-    return [
-        get_joint_id(data, model, jid) for jid in range(get_number_of_joints(model))
-    ]
+    return [model.joint(jid).id for jid in range(get_number_of_joints(model))]
 
 
 def get_joint_qpos_indxs(
@@ -1999,39 +2019,13 @@ def sensor_name2id(model: mj.MjModel, sensor_name: str):
     - This function uses MuJoCo's internal `mj_name2id` function to map the sensor name to its ID.
     - Ensure that the sensor name is correct and exists in the provided model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_SENSOR, sensor_name)
-
-
-def get_actuator_id(model: mj.MjModel, actuator_name: Union[int, str]) -> int:
-    """
-    Retrieves the ID of a specified actuator in the MuJoCo model.
-
-    This function returns the unique identifier (ID) for an actuator based on its name or ID.
-    The ID is used to reference the actuator in MuJoCo's model data structures.
-
-    Parameters
-    ----------
-    model : mj.MjModel
-        The MuJoCo model object that contains the definition of all actuators.
-    actuator_name : Union[int, str]
-        The name or ID of the actuator whose ID is to be retrieved.
-
-    Returns
-    -------
-    int
-        The unique identifier of the actuator in the MuJoCo model.
-
-    Notes
-    -----
-    - If `actuator_name` is provided as a name (string), it is converted to an ID using `actuator_name2id`.
-    - Ensure that the actuator name or ID is correct and corresponds to an existing actuator in the model.
-    """
-    actuator_name = (
-        actuator_name
-        if isinstance(actuator_name, int)
-        else actuator_name2id(model, actuator_name)
-    )
-    return model.actuator(actuator_name).id
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_SENSOR, sensor_name)
+    body_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SENSOR, sensor_name)
+    if body_id == -1:
+        raise ValueError(
+            f"Body name '{sensor_name}' not found in the model. The model contain the geometries {get_sensor_names(model)}"
+        )
+    return body_id
 
 
 def get_body_parent_id(model: mj.MjModel, body_name: Union[int, str]) -> int:
@@ -2118,7 +2112,14 @@ def body_id2name(model: mj.MjModel, body_id: int) -> str:
     -----
     - Ensure that the provided ID is valid and corresponds to an existing body in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_BODY, body_id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_BODY, body_id)
+    body_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_BODY, body_id)
+    body_ids = get_body_ids(model)
+    if body_id not in body_ids:
+        raise ValueError(
+            f"Body id '{body_id}' not found in the model. The model contain the bodyetries {body_ids}"
+        )
+    return body_name
 
 
 def body_name2id(model: mj.MjModel, body_name: str) -> int:
@@ -2144,7 +2145,13 @@ def body_name2id(model: mj.MjModel, body_name: str) -> int:
     -----
     - Ensure that the provided name is valid and corresponds to an existing body in the model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, body_name)
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, body_name)
+    body_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY, body_name)
+    if body_id == -1:
+        raise ValueError(
+            f"Body name '{body_name}' not found in the model. The model contain the geometries {get_body_names(model)}"
+        )
+    return body_id
 
 
 def geom_id2name(model: mj.MjModel, geom_id: int) -> str:
@@ -2170,7 +2177,14 @@ def geom_id2name(model: mj.MjModel, geom_id: int) -> str:
     -----
     - Ensure that the provided ID is valid and corresponds to an existing geom in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, geom_id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, geom_id)
+    geom_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM, geom_id)
+    geom_ids = get_geom_ids(model)
+    if geom_id not in geom_ids:
+        raise ValueError(
+            f"Geom id '{geom_id}' not found in the model. The model contain the geometries {geom_ids}"
+        )
+    return geom_name
 
 
 def geom_name2id(model: mj.MjModel, geom_name: str) -> int:
@@ -2197,7 +2211,12 @@ def geom_name2id(model: mj.MjModel, geom_name: str) -> int:
     - Ensure that the provided name is valid and corresponds to an existing geom in the model.
     - If the name does not exist in the model, this function will return an ID of `-1`.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, geom_name)
+    geom_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, geom_name)
+    if geom_id == -1:
+        raise ValueError(
+            f"Geom name '{geom_name}' not found in the model. The model contain the geometries {get_geom_names(model)}"
+        )
+    return geom_id
 
 
 def eq_id2name(model: mj.MjModel, equality_id: int) -> str:
@@ -2223,7 +2242,14 @@ def eq_id2name(model: mj.MjModel, equality_id: int) -> str:
     -----
     - Ensure that the provided ID is valid and corresponds to an existing equality constraint in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, equality_id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, equality_id)
+    eq_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_EQUALITY, equality_id)
+    eq_ids = get_equality_ids(model)
+    if equality_id not in eq_ids:
+        raise ValueError(
+            f"Equality id '{equality_id}' not found in the model. The model contain the equalities {eq_ids}"
+        )
+    return eq_name
 
 
 def eq_name2id(model: mj.MjModel, equality_name: str) -> int:
@@ -2249,33 +2275,54 @@ def eq_name2id(model: mj.MjModel, equality_name: str) -> int:
     -----
     - Ensure that the provided name is valid and corresponds to an existing equality constraint in the model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_EQUALITY, equality_name)
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_EQUALITY, equality_name)
+    eq_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_EQUALITY, equality_name)
+    if eq_id == -1:
+        raise ValueError(
+            f"Equality name '{equality_name}' not found in the model. The model contain the equalities {get_equality_names(model)}"
+        )
+    return eq_id
 
 
-def get_equality_id(model: mj.MjModel, equality_name: str) -> int:
+def get_cam_ids(model: mj.MjModel) -> List[int]:
     """
-    Retrieves the ID of a specified equality constraint in the MuJoCo model.
+    Retrieves the IDs of all cameras in the MuJoCo model.
 
-    This function uses the name of an equality constraint to look up its unique identifier (ID) within
-    the MuJoCo model. The ID can then be used for further operations or queries.
+    This function returns a list of IDs for all cameras defined in the provided
+    MuJoCo model. These IDs uniquely identify each camera within the simulation.
 
     Parameters
     ----------
     model : mj.MjModel
-        The MuJoCo model object that contains the equality constraints.
-    equality_name : str
-        The name of the equality constraint whose ID is to be retrieved.
+        The MuJoCo model object containing the simulation's structure and properties.
 
     Returns
-    -------
-    int
-        The unique identifier of the equality constraint corresponding to the given name.
-
-    Notes
-    -----
-    - Ensure that the provided equality name is valid and corresponds to an existing equality constraint in the model.
+    ----------
+    List[int]
+        A list of integers, each representing the ID of a camera in the MuJoCo model.
     """
-    return model.equality(equality_name).id
+    return [model.cam(i).id for i in range(get_number_of_cameras(model))]
+
+
+def get_cam_names(model: mj.MjModel) -> List[str]:
+    """
+    Retrieves the names of all cameras in the MuJoCo model.
+
+    This function returns a list of names for all cameras defined in the provided
+    MuJoCo model. Cameras are used to capture different views of the simulation
+    environment.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[str]
+        A list of strings, each representing the name of a camera in the MuJoCo model.
+    """
+    return [model.cam(i).name for i in range(get_number_of_cameras(model))]
 
 
 def cam_id2name(model: mj.MjModel, cam_id: int) -> str:
@@ -2298,10 +2345,17 @@ def cam_id2name(model: mj.MjModel, cam_id: int) -> str:
     -----
     - Ensure that the provided camera ID is valid and corresponds to an existing camera in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_CAMERA, cam_id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_CAMERA, cam_id)
+    cam_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_CAMERA, cam_id)
+    cam_ids = get_cam_ids(model)
+    if cam_id not in cam_ids:
+        raise ValueError(
+            f"Camera id '{cam_id}' not found in the model. The model contain the cameras {cam_ids}"
+        )
+    return cam_name
 
 
-def cam_name2id(model: mj.MjModel, name: str) -> int:
+def cam_name2id(model: mj.MjModel, cam_name: str) -> int:
     """
     Convert a camera name to its corresponding ID in the MuJoCo model.
 
@@ -2321,10 +2375,57 @@ def cam_name2id(model: mj.MjModel, name: str) -> int:
     -----
     - Ensure that the provided camera name is valid and corresponds to an existing camera in the model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, name)
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, name)
+    cam_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, cam_name)
+    if cam_id == -1:
+        raise ValueError(
+            f"Camera name '{cam_name}' not found in the model. The model contain the cameras {get_cam_names(model)}"
+        )
+    return cam_id
 
 
-def site_id2name(model: mj.MjModel, id: int) -> str:
+def get_site_ids(model: mj.MjModel) -> List[int]:
+    """
+    Retrieves the IDs of all sites in the MuJoCo model.
+
+    This function returns a list of IDs for all sites defined in the provided
+    MuJoCo model. Sites are often used as reference points or markers within the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[int]
+        A list of integers, each representing the ID of a site in the MuJoCo model.
+    """
+    return [model.site(i).id for i in range(get_number_of_sites(model))]
+
+
+def get_site_names(model: mj.MjModel) -> List[str]:
+    """
+    Retrieves the names of all sites in the MuJoCo model.
+
+    This function returns a list of names for all sites defined in the provided
+    MuJoCo model. Sites are typically used for defining locations or points of interest
+    in the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[str]
+        A list of strings, each representing the name of a site in the MuJoCo model.
+    """
+    return [model.site(i).name for i in range(get_number_of_sites(model))]
+
+
+def site_id2name(model: mj.MjModel, site_id: int) -> str:
     """
     Convert a site ID to its corresponding name in the MuJoCo model.
 
@@ -2344,10 +2445,17 @@ def site_id2name(model: mj.MjModel, id: int) -> str:
     -----
     - Ensure that the provided site ID is valid and corresponds to an existing site in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_SITE, id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_SITE, id)
+    site_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_SITE, site_id)
+    site_ids = get_site_ids(model)
+    if site_id not in site_ids:
+        raise ValueError(
+            f"Site id '{site_id}' not found in the model. The model contain the sites {site_ids}"
+        )
+    return site_name
 
 
-def site_name2id(model: mj.MjModel, name: str) -> int:
+def site_name2id(model: mj.MjModel, site_name: str) -> int:
     """
     Convert a site name to its corresponding ID in the MuJoCo model.
 
@@ -2367,10 +2475,16 @@ def site_name2id(model: mj.MjModel, name: str) -> int:
     -----
     - Ensure that the provided site name is valid and corresponds to an existing site in the model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, name)
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, name)
+    site_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, site_name)
+    if site_id == -1:
+        raise ValueError(
+            f"Site name '{site_name}' not found in the model. The model contain the sites {get_site_names(model)}"
+        )
+    return site_id
 
 
-def joint_id2name(model: mj.MjModel, id: int) -> str:
+def joint_id2name(model: mj.MjModel, joint_id: int) -> str:
     """
     Convert a joint ID to its corresponding name in the MuJoCo model.
 
@@ -2390,10 +2504,17 @@ def joint_id2name(model: mj.MjModel, id: int) -> str:
     -----
     - Ensure that the provided joint ID is valid and corresponds to an existing joint in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_JOINT, id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_JOINT, id)
+    joint_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_JOINT, joint_id)
+    joint_ids = get_joint_ids(model)
+    if joint_id not in joint_ids:
+        raise ValueError(
+            f"Joint id '{joint_id}' not found in the model. The model contain the joints {joint_ids}"
+        )
+    return joint_name
 
 
-def joint_name2id(model: mj.MjModel, name: str) -> int:
+def joint_name2id(model: mj.MjModel, joint_name: str) -> int:
     """
     Convert a joint name to its corresponding ID in the MuJoCo model.
 
@@ -2413,10 +2534,37 @@ def joint_name2id(model: mj.MjModel, name: str) -> int:
     -----
     - Ensure that the provided joint name is valid and corresponds to an existing joint in the model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, name)
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, name)
+    joint_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, joint_name)
+    if joint_id == -1:
+        raise ValueError(
+            f"Joint name '{joint_name}' not found in the model. The model contain the joints {get_joint_names(model)}"
+        )
+    return joint_id
 
 
-def actuator_id2name(model: mj.MjModel, id: int) -> str:
+def get_actuator_ids(model: mj.MjModel) -> List[int]:
+    """
+    Retrieves the IDs of all actuators in the MuJoCo model.
+
+    This function returns a list of IDs for all actuators defined in the provided
+    MuJoCo model. Actuators are used to apply forces or torques to the simulation,
+    controlling the movement of bodies and joints.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation's structure and properties.
+
+    Returns
+    ----------
+    List[int]
+        A list of integers, each representing the ID of an actuator in the MuJoCo model.
+    """
+    return [model.actuator(i).id for i in range(get_number_of_actuators(model))]
+
+
+def actuator_id2name(model: mj.MjModel, actuator_id: int) -> str:
     """
     Convert an actuator ID to its corresponding name in the MuJoCo model.
 
@@ -2436,10 +2584,17 @@ def actuator_id2name(model: mj.MjModel, id: int) -> str:
     -----
     - Ensure that the provided actuator ID is valid and corresponds to an existing actuator in the model.
     """
-    return mj.mj_id2name(model, mj.mjtObj.mjOBJ_ACTUATOR, id)
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_ACTUATOR, id)
+    actuator_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_ACTUATOR, actuator_id)
+    actuator_ids = get_actuator_ids(model)
+    if actuator_id not in actuator_ids:
+        raise ValueError(
+            f"Actuator id '{actuator_id}' not found in the model. The model contain the actuators {actuator_ids}"
+        )
+    return actuator_name
 
 
-def actuator_name2id(model: mj.MjModel, name: str) -> int:
+def actuator_name2id(model: mj.MjModel, actuator_name: str) -> int:
     """
     Convert an actuator name to its corresponding ID in the MuJoCo model.
 
@@ -2459,7 +2614,13 @@ def actuator_name2id(model: mj.MjModel, name: str) -> int:
     -----
     - Ensure that the provided actuator name is valid and corresponds to an existing actuator in the model.
     """
-    return mj.mj_name2id(model, mj.mjtObj.mjOBJ_ACTUATOR, name)
+    # return mj.mj_name2id(model, mj.mjtObj.mjOBJ_ACTUATOR, name)
+    actuator_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_ACTUATOR, actuator_name)
+    if actuator_id == -1:
+        raise ValueError(
+            f"Actuator name '{actuator_name}' not found in the model. The model contain the actuators {get_joint_names(model)}"
+        )
+    return actuator_id
 
 
 def load_mj_state(
@@ -3048,12 +3209,11 @@ def set_mocap_pose(
     - If the provided body is not a mocap body, a warning will be issued.
     """
     # convert name to id
-    mocap_name = (
+    body_id = (
         mocap_name if isinstance(mocap_name, int) else body_name2id(model, mocap_name)
     )
 
     if is_mocap(model, mocap_name):
-        body_id = get_body_id(model, mocap_name)
         mocap_id = model.body_mocapid[body_id]
         data.mocap_pos[mocap_id] = T.t
         data.mocap_quat[mocap_id] = smb.r2q(T.R)
@@ -3095,11 +3255,10 @@ def get_mocap_pose(
     - If the body is a mocap object, the function retrieves its pose using `get_body_pose`.
     """
     # convert name to id
-    mocap_name = (
+    body_id = (
         mocap_name if isinstance(mocap_name, int) else body_name2id(model, mocap_name)
     )
     if is_mocap(model, mocap_name):
-        body_id = get_body_id(model, mocap_name)
         mocap_id = model.body_mocapid[body_id]
         return make_tf(pos=data.mocap_pos[mocap_id], ori=data.mocap_quat[mocap_id])
     else:
@@ -3141,33 +3300,6 @@ def get_site_pose(
             site_name if isinstance(site_name, int) else site_name2id(model, site_name)
         )
         return make_tf(pos=data.site(site_id).xpos, ori=data.site(site_id).xmat)
-    except Exception:
-        raise ValueError(f"The site '{site_name}' does not exist in the model.")
-
-
-def get_site_id(data: mj.MjData, site_name: str) -> int:
-    """
-    Get the ID of a site in the MuJoCo simulation by its name.
-
-    Parameters
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing the current simulation state.
-    site_name : str
-        The name of the site whose ID is to be retrieved.
-
-    Returns
-    -------
-    int
-        The ID of the specified site.
-
-    Raises
-    ------
-    ValueError
-        If the specified site does not exist in the model.
-    """
-    try:
-        return data.site(site_name).id
     except Exception:
         raise ValueError(f"The site '{site_name}' does not exist in the model.")
 
@@ -3289,7 +3421,7 @@ def apply_wrench(
 
     # Get the body ID
     try:
-        target_id = get_body_id(model, body_name)
+        target_id = body_name2id(model, body_name)
     except Exception:
         raise ValueError(f"The body name '{body_name}' does not exist in the model.")
 
@@ -3489,7 +3621,7 @@ def attach(
     - Ensure that the `T_w_ee` pose transformation is accurate and reflects the correct pose of the end-effector.
     - If the `equality_name` does not exist in the model, this function will raise a `ValueError`.
     """
-    eq_id = get_equality_id(model, equality_name)
+    eq_id = eq_name2id(model, equality_name)
 
     if eq_id is None:
         raise ValueError(
@@ -3614,3 +3746,59 @@ def get_geom_distance(
     distance = mj.mj_geomDistance(model, data, geom1, geom2, distmax, from_to)
 
     return distance, from_to
+
+
+def get_body_geoms(data: mj.MjData, model: mj.MjModel, body_name: Union[int, str]):
+    """
+    Retrieves the geometry IDs associated with a specific body in the MuJoCo simulation.
+
+    This function finds all the geometries (geoms) that belong to the specified body,
+    identified either by its name or ID.
+
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object, which contains the state of the simulation.
+    model : mj.MjModel
+        The MuJoCo model object, which contains the simulation's structure.
+    body_name : Union[int, str]
+        The name or ID of the body for which the geometries are to be retrieved.
+
+    Returns
+    ----------
+    list of int
+        A list of geometry IDs associated with the specified body.
+    """
+    body_name = (
+        body_name if isinstance(body_name, int) else body_name2id(model, body_name)
+    )
+    gids = get_geom_ids(model)
+    body_gids = [gid for gid in gids if body_name == get_geom_body(model, gid)]
+    return body_gids
+
+
+def get_geom_body(model: mj.MjModel, geom_name: Union[int, str]):
+    """
+    Retrieves the body ID associated with a specific geometry in the MuJoCo simulation.
+
+    This function identifies which body a geometry (geom) belongs to, based on the
+    geometry's name or ID.
+
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object, which contains the state of the simulation.
+    model : mj.MjModel
+        The MuJoCo model object, which contains the simulation's structure.
+    geom_name : Union[int, str]
+        The name or ID of the geometry for which the body ID is to be retrieved.
+
+    Returns
+    ----------
+    int
+        The body ID that the specified geometry is associated with.
+    """
+    geom_name = (
+        geom_name if isinstance(geom_name, int) else geom_name2id(model, geom_name)
+    )
+    return model.geom(geom_name).bodyid[0]
