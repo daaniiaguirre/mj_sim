@@ -15,6 +15,7 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
     - [Running Demo](#running-demo)
 - [Deep Reinforcement Learning](#deep-reinforcement-learning)
   - [Demo](#demo)
+- [Docs](#docs)
 - [Cite this work](#cite-this-work)
 
 ## Setup
