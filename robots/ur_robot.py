@@ -46,7 +46,7 @@ class URRobot(BaseRobot):
 
         self._info = RobotInfo(self._data, self._model, self.name)
 
-        self.tcp_id = site_name2id(self._data, "tcp")
+        self.tcp_id = site_name2id(self._model, "tcp")
         self.controller = DiffIk(args, self)
         self.controller = OpSpace(args, self)
         self.init()
