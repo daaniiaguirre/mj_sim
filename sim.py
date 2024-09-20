@@ -8,6 +8,8 @@ import mujoco.viewer
 import spatialmath as sm
 
 from robots.ur_robot import URRobot
+
+# from sensors.camera import Camera
 from utils.mj import attach, get_mj_data, get_mj_model
 
 

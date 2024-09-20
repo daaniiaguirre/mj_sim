@@ -13,7 +13,7 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
     - [Installing Dependencies](#installing-dependencies)
   - [Usage](#usage)
     - [Running Demo](#running-demo)
-- [Deep Reinforcement Learning](#deep-reinforcement-learning)
+- [Learning](#learning)
   - [Demo](#demo)
 - [Docs](#docs)
 - [Cite this work](#cite-this-work)
@@ -94,7 +94,7 @@ This can be seen here
 
 The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
 
-# Deep Reinforcement Learning
+# Learning
 
 ## Demo
 
@@ -102,18 +102,14 @@ The learning demo can be run after installing the additional learning package.
 ```bash
 python -m learning.demo
 ```
+
 # Docs
 
-To generate the docs using `pdoc`, make sure `pdoc` is installed. After which we need to allow pdoc to be executed by
+A static website is generatd using [`pdoc`](https://pdoc.dev/) and can be found in `public/`. Access the documentation through 
 ```bash
-# allow pdoc to generate files
-export PDOC_ALLOW_EXEC=1
+<your-webbrowser-of-choise> public/index.html # e.g. firefox public/index.html
 ```
-In order to make sure pdoc is regrenerated on commit, run the following:
-```bash
-# After creating or updating your .pre-commit-config.yaml, don't forget to install the pre-commit hooks:
-pre-commit install
-```
+or online through the link found [here](coming-soon).
 
 # Cite this work
 To cite this work using `bibtex` please use the following

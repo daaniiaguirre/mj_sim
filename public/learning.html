@@ -37,7 +37,7 @@
     <li><a href="#setup">Setup</a></li>
     <li><a href="#usage">Usage</a></li>
   </ul></li>
-  <li><a href="#deep-reinforcement-learning">Deep Reinforcement Learning</a>
+  <li><a href="#learning">Learning</a>
   <ul>
     <li><a href="#demo">Demo</a></li>
   </ul></li>
@@ -91,7 +91,7 @@ learning    </h1>
 <li><a href="#running-demo">Running Demo</a></li>
 </ul></li>
 </ul></li>
-<li><a href="#deep-reinforcement-learning">Deep Reinforcement Learning</a>
+<li><a href="#learning">Learning</a>
 <ul>
 <li><a href="#demo">Demo</a></li>
 </ul></li>
@@ -192,7 +192,7 @@ Python<span class="w"> </span>main.py<span class="w">   </span><span class="c1">
 
 <p>The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.</p>
 
-<h1 id="deep-reinforcement-learning">Deep Reinforcement Learning</h1>
+<h1 id="learning">Learning</h1>
 
 <h2 id="demo">Demo</h2>
 
@@ -205,21 +205,14 @@ Python<span class="w"> </span>main.py<span class="w">   </span><span class="c1">
 
 <h1 id="docs">Docs</h1>
 
-<p>To generate the docs using <code>pdoc</code>, make sure <code>pdoc</code> is installed. After which we need to allow pdoc to be executed by</p>
+<p>A static website is generatd using <a href="https://pdoc.dev/"><code>pdoc</code></a> and can be found in <code>public/</code>. Access the documentation through </p>
 
 <div class="pdoc-code codehilite">
-<pre><span></span><code><span class="c1"># allow pdoc to generate files</span>
-<span class="nb">export</span><span class="w"> </span><span class="nv">PDOC_ALLOW_EXEC</span><span class="o">=</span><span class="m">1</span>
+<pre><span></span><code>&lt;your-webbrowser-of-choise&gt;<span class="w"> </span>public/index.html<span class="w"> </span><span class="c1"># e.g. firefox public/index.html</span>
 </code></pre>
 </div>
 
-<p>In order to make sure pdoc is regrenerated on commit, run the following:</p>
-
-<div class="pdoc-code codehilite">
-<pre><span></span><code><span class="c1"># After creating or updating your .pre-commit-config.yaml, don&#39;t forget to install the pre-commit hooks:</span>
-pre-commit<span class="w"> </span>install
-</code></pre>
-</div>
+<p>or online through the link found <a href="coming-soon">here</a>.</p>
 
 <h1 id="cite-this-work">Cite this work</h1>
 
