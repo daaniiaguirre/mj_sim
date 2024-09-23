@@ -68,4 +68,6 @@
 		<weld name="attach" body1="flange" body2="flange_tool" active="false" solref="0.00001 2" />
 	</equality>
 
+	<include file="../tests/test_states.xml" />
+
 </mujoco>

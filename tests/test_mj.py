@@ -57,6 +57,8 @@ from utils.mj import (
     get_joint_qpos_indxs,
     get_joint_range,
     get_joint_type,
+    get_keyframe_ids,
+    get_keyframe_names,
     get_mj_data,
     get_mj_model,
     get_mocap_pose,
@@ -79,6 +81,7 @@ from utils.mj import (
     get_number_of_generalized_coordinates,
     get_number_of_geoms,
     get_number_of_joints,
+    get_number_of_keyframes,
     get_number_of_sensors,
     get_number_of_sites,
     get_sensor_data,
@@ -225,6 +228,27 @@ def test_get_number_of_sensors(setup_scene):
     num_sensors = get_number_of_sensors(m)
     assert isinstance(num_sensors, int)
     assert num_sensors == 2
+
+
+def test_get_number_of_keyframes(setup_scene):
+    m, _ = setup_scene
+    num_keyframes = get_number_of_keyframes(m)
+    assert isinstance(num_keyframes, int)
+    assert num_keyframes == 1
+
+
+def test_get_keyframe_names(setup_scene):
+    m, _ = setup_scene
+    keyframe_names = get_keyframe_names(m)
+    assert isinstance(keyframe_names, list)
+    assert keyframe_names == ["test_state"]
+
+
+def test_get_keyframe_ids(setup_scene):
+    m, _ = setup_scene
+    keyframe_ids = get_keyframe_ids(m)
+    assert isinstance(keyframe_ids, list)
+    assert keyframe_ids == [0]
 
 
 def test_get_actuator_names(setup_scene):

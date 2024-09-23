@@ -33,17 +33,17 @@ def train(
 
     Parameters
     ----------
-    args : Any
+    - args : Any
         Command line arguments or configuration object containing various parameters.
-    robot : BaseRobot
+    - robot : BaseRobot
         The robot or environment the agent interacts with.
-    learning_algo : BaseLearning
+    - learning_algo : BaseLearning
         The learning algorithm to be used for training.
-    lock : Lock
+    - lock : Lock
         A threading lock for managing concurrent access.
-    save_model : bool, optional
+    - save_model : bool, optional
         Whether to save the model during training. Defaults to True.
-    file_name : str, optional
+    - file_name : str, optional
         Base name for saving model and evaluation results. Defaults to "".
 
     Returns

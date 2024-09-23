@@ -666,6 +666,27 @@ def get_number_of_sensors(model: mj.MjModel) -> int:
     return model.nsensor
 
 
+def get_number_of_keyframes(model: mj.MjModel) -> int:
+    """
+    Retrieves the number of keyframes defined in the MuJoCo model.
+
+    Keyframes in MuJoCo capture the state of the simulation at specific points in time,
+    including information such as position, velocity, and actuation. This function
+    returns the total number of keyframes specified in the MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the keyframes.
+
+    Returns
+    ----------
+    int
+        The total number of keyframes (nkey) in the MuJoCo model.
+    """
+    return model.nkey
+
+
 def get_actuator_names(model: mj.MjModel) -> List[str]:
     """
     Retrieves a list of actuator names from the MuJoCo model.
@@ -1070,6 +1091,47 @@ def get_equality_ids(model: mj.MjModel) -> List[int]:
         A list of integers, each representing the ID of an equality constraint in the MuJoCo model.
     """
     return [model.eq(i).id for i in range(get_number_of_equalities(model))]
+
+
+def get_keyframe_names(model: mj.MjModel) -> List[str]:
+    """
+    Retrieves the names of all keyframes in the MuJoCo model.
+
+    This function returns a list of names for all keyframes defined in the provided
+    MuJoCo model. Keyframes capture the state of the simulation at specific points
+    in time, including information such as position, velocity, and actuation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the keyframe information.
+
+    Returns
+    ----------
+    List[str]
+        A list of strings, each representing the name of a keyframe in the MuJoCo model.
+    """
+    return [model.key(i).name for i in range(get_number_of_keyframes(model))]
+
+
+def get_keyframe_ids(model: mj.MjModel) -> List[int]:
+    """
+    Retrieves the IDs of all keyframes in the MuJoCo model.
+
+    This function returns a list of IDs for all keyframes defined in the provided
+    MuJoCo model. These IDs uniquely identify each keyframe within the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the keyframe information.
+
+    Returns
+    ----------
+    List[int]
+        A list of integers, each representing the ID of a keyframe in the MuJoCo model.
+    """
+    return [model.key(i).id for i in range(get_number_of_keyframes(model))]
 
 
 def get_body_pose(
@@ -2541,6 +2603,63 @@ def joint_name2id(model: mj.MjModel, joint_name: str) -> int:
             f"Joint name '{joint_name}' not found in the model. The model contain the joints {get_joint_names(model)}"
         )
     return joint_id
+
+
+def keyframe_id2name(model: mj.MjModel, keyframe_id: int) -> str:
+    """
+    Convert a keyframe ID to its corresponding name in the MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the keyframe definitions.
+    keyframe_id : int
+        The ID of the keyframe.
+
+    Returns
+    -------
+    str
+        The name of the keyframe corresponding to the given ID.
+
+    Notes
+    -----
+    - Ensure that the provided keyframe ID is valid and corresponds to an existing keyframe in the model.
+    """
+    keyframe_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_KEY, keyframe_id)
+    key_frame_ids = get_keyframe_ids(model)
+    if keyframe_id not in key_frame_ids:
+        raise ValueError(
+            f"Keyframe ID '{keyframe_id}' not found in the model. The model contains the keyframes {key_frame_ids}"
+        )
+    return keyframe_name
+
+
+def keyframe_name2id(model: mj.MjModel, keyframe_name: str) -> int:
+    """
+    Convert a keyframe name to its corresponding ID in the MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the keyframe definitions.
+    keyframe_name : str
+        The name of the keyframe.
+
+    Returns
+    -------
+    int
+        The ID of the keyframe corresponding to the given name.
+
+    Notes
+    -----
+    - Ensure that the provided keyframe name is valid and corresponds to an existing keyframe in the model.
+    """
+    keyframe_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_KEY, keyframe_name)
+    if keyframe_id == -1:
+        raise ValueError(
+            f"Keyframe name '{keyframe_name}' not found in the model. The model contains the keyframes {get_keyframe_names(model)}"
+        )
+    return keyframe_id
 
 
 def get_actuator_ids(model: mj.MjModel) -> List[int]:

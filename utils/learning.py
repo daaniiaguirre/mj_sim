@@ -35,22 +35,22 @@ class MLP(nn.Module):
 
         Parameters
         ----------
-        input_dim : int
+        - input_dim : int
             Dimension of the input layer.
-        output_dim : int
+        - output_dim : int
             Dimension of the output layer.
-        out_scale : float, optional
+        - out_scale : float, optional
             Scaling factor for the output. Defaults to 1.0.
-        hidden_size : int, optional
+        - hidden_size : int, optional
             Number of neurons in each hidden layer. Defaults to 256.
-        hidden_activation_func : Callable[[torch.Tensor], torch.Tensor], optional
+        - hidden_activation_func : Callable[[torch.Tensor], torch.Tensor], optional
             Activation function for the hidden layers. Defaults to `torch.relu`.
-        output_activation_func : Callable[[torch.Tensor], torch.Tensor], optional
+        - output_activation_func : Callable[[torch.Tensor], torch.Tensor], optional
             Activation function for the output layer. Defaults to `torch.tanh`.
 
         Returns
         ----------
-        None
+        - None
         """
         super(MLP, self).__init__()
         self.input_dim = input_dim
