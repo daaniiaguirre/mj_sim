@@ -23,59 +23,59 @@ class ContactState:
 
     Attributes
     ----------
-    H : np.ndarray
+    - H : np.ndarray
         A 36-element cone Hessian, set by `mj_updateConstraint`.
-    dim : int
+    - dim : int
         The contact space dimensionality: 1, 3, 4, or 6.
-    dist : float
+    - dist : float
         The distance between the nearest points; negative values indicate penetration.
-    efc_address : int
+    - efc_address : int
         The address in the constraint force Jacobian.
-    elem : np.ndarray
+    - elem : np.ndarray
         A 2-element array of integers representing element IDs; -1 for geom or flex vertex.
-    exclude : int
+    - exclude : int
         Exclusion flag for the contact: 0 (include), 1 (in gap), 2 (fused), 3 (no dofs).
-    flex : np.ndarray
+    - flex : np.ndarray
         A 2-element array of integers representing flex IDs; -1 for geom.
-    frame : np.ndarray
+    - frame : np.ndarray
         A 9-element array representing the contact frame. The normal is in [0-2] and points from geom[0] to geom[1].
-    friction : np.ndarray
+    - friction : np.ndarray
         A 5-element array representing friction parameters: tangent1, 2, spin, roll1, roll2.
-    geom : np.ndarray
+    - geom : np.ndarray
         A 2-element array of integers representing the IDs of the geometries in contact; -1 for flex.
-    geom1 : int
+    - geom1 : int
         The first geometry index.
-    geom2 : int
+    - geom2 : int
         The second geometry index.
-    includemargin : float
+    - includemargin : float
         The inclusion margin for the contact; includes if dist < includemargin = margin - gap.
-    mu : float
+    - mu : float
         The coefficient of friction.
-    pos : np.ndarray
+    - pos : np.ndarray
         A 3-element array representing the position of the contact point, typically the midpoint between geometries.
-    solimp : np.ndarray
+    - solimp : np.ndarray
         A 5-element array for solver impedance parameters.
-    solref : np.ndarray
+    - solref : np.ndarray
         A 2-element array for solver reference parameters for the normal direction.
-    solreffriction : np.ndarray
+    - solreffriction : np.ndarray
         A 2-element array for solver reference parameters related to friction directions.
-    vert : np.ndarray
+    - vert : np.ndarray
         A 2-element array of integers representing vertex IDs; -1 for geom or flex element.
-    index : int
+    - index : int
         The index of the contact in the simulation.
-    model : mj.MjModel
+    - model : mj.MjModel
         The MuJoCo model object.
-    data : mj.MjData
+    - data : mj.MjData
         The MuJoCo data object.
-    wrench : np.ndarray
+    - wrench : np.ndarray
         A 6-element array representing the wrench (force and torque) at the contact.
 
     Methods
     -------
-    _compute_wrench():
+    - _compute_wrench():
         Computes the wrench for the contact based on the model, data, and contact index.
 
-    from_mjcontact(cls, mjcontact, model, data, index=-1):
+    - from_mjcontact(cls, mjcontact, model, data, index=-1):
         Creates a ContactState instance from a given MjContact object.
     """
 
