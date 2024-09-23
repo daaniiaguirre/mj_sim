@@ -109,7 +109,7 @@ A static website is generatd using [`pdoc`](https://pdoc.dev/) and can be found 
 ```bash
 <your-webbrowser-of-choise> public/index.html # e.g. firefox public/index.html
 ```
-or online through the link found [here](coming-soon).
+or online through the link found [here]([coming-soon](https://sdurobotics.pages.sdu.dk/teaching/mj_sim/)).
 
 # Cite this work
 To cite this work using `bibtex` please use the following
