@@ -64,52 +64,36 @@ class Material(Enum):
     COPPER = 2
 
 
-def cable_properties(cross_section: float, material: Material) -> dict:
+def cable_properties(material: Material) -> dict:
     """
-    Computes the twist and bend stiffness for a given material and cross-section radius.
+    Computes the twist and bend stiffness for a given material.
 
     Parameters
     ----------
-    cross_section : float
-        The radius of the cable cross-section in meters.
     material : Material
-        The material of the cable. Use the Material enum (STEEL, RUBBER, COPPER).
+        The material of the cable. Use the Material enum (e.g., STEEL, RUBBER, COPPER).
 
     Returns
     -------
     dict
-        A dictionary containing the twist and bend stiffness in Pascals (Pa):
-        - 'twist': Twist stiffness in Pascals (Pa).
-        - 'bend': Bend stiffness in Pascals (Pa).
+        A dictionary containing:
+        - 'twist': The shear modulus (representing twist stiffness) in Pascals (Pa).
+        - 'bend': The Young's modulus (representing bend stiffness) in Pascals (Pa).
 
     Notes
     -----
-    - The twist stiffness is computed using the shear modulus (G) of the material.
-    - The bend stiffness is computed using Young's modulus (E) of the material.
-    - Both stiffnesses are derived based on the second moment of inertia for bending and
-      the polar moment of inertia for twisting, normalized by the cross-section squared.
+    - The twist stiffness is directly represented by the shear modulus (G) of the material.
+    - The bend stiffness is directly represented by Young's modulus (E) of the material.
+    - The calculation assumes normalized stiffnesses without explicit dependence on cross-section dimensions.
     """
 
     # Get the correct Young's modulus and Shear modulus for the given material
     youngs_modulus = YoungsModulus[material.name].value
     shear_modulus = ShearModulus[material.name].value
 
-    # Calculate the second moment of inertia (I) for bending in m^4
-    I = (np.pi * cross_section**4) / 4
-
-    # Calculate the polar moment of inertia (J) for twisting in m^4
-    J = (np.pi * cross_section**4) / 2
-
-    # Now, we calculate bending and twist stiffness per unit length in Pascals:
-    # Bending stiffness (Pa): E * I / (cross_section)^2
-    bend_stiffness_pa = (youngs_modulus * I) / (cross_section**2)
-
-    # Twist stiffness (Pa): G * J / (cross_section)^2
-    twist_stiffness_pa = (shear_modulus * J) / (cross_section**2)
-
     return {
-        "twist": twist_stiffness_pa,  # In Pascals (Pa)
-        "bend": bend_stiffness_pa,  # In Pascals (Pa)
+        "twist": shear_modulus,  # In Pascals (Pa)
+        "bend": youngs_modulus,  # In Pascals (Pa)
     }
 
 

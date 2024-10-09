@@ -27,6 +27,7 @@ from utils.mj import (
     get_base_body_name,
     get_bodies_in_contact,
     get_body_geoms,
+    get_body_gravity,
     get_body_ids,
     get_body_names,
     get_body_parent_id,
@@ -92,6 +93,7 @@ from utils.mj import (
     joint_name2id,
     sensor_name2id,
     set_actuator_ctrl,
+    set_body_gravity,
     set_freejoint_pose,
     set_joint_ddq,
     set_joint_dq,
@@ -1078,3 +1080,18 @@ def test_get_geom_body(setup_scene):
     geom_name = "flange_tool_tip"
     expected_body = body_name2id(m, "flange_tool")
     assert get_geom_body(m, geom_name) == expected_body
+
+
+def test_get_gravity(setup_scene):
+    m, d = setup_scene
+    body_name = "flange_tool"
+    assert get_body_gravity(m, body_name)
+
+
+def test_set_gravity(setup_scene):
+    m, d = setup_scene
+    body_name = "flange_tool"
+    set_body_gravity(m, "flange_tool", enable=True)
+    assert get_body_gravity(m, body_name)
+    set_body_gravity(m, "flange_tool", enable=False)
+    assert not get_body_gravity(m, body_name)

@@ -81,9 +81,9 @@ To use the repository, simply create a new controller in the `ctrl/` directory. 
 To run a demo of the project, execute the following command:
 
 ```bash
-python3 main.py  # Linux
-mjpython main.py # MacOS
-Python main.py   # Windows
+python3 -m sims.control_ur5e  # Linux
+mjpython -m sims.control_ur5e # MacOS
+Python -m sims.control_ur5e   # Windows
 ```
 
 The default controller is an operational space impedance controller. A hotkey (`Space`) is set to move the robot down to make contact with the table. </par>
@@ -109,7 +109,7 @@ A static website is generatd using [`pdoc`](https://pdoc.dev/) and can be found 
 ```bash
 <your-webbrowser-of-choise> public/index.html # e.g. firefox public/index.html
 ```
-or online through the link found [here](coming-soon).
+or online through the link found [here](https://sdurobotics.pages.sdu.dk/teaching/mj_sim/).
 
 # Cite this work
 To cite this work using `bibtex` please use the following

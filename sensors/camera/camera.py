@@ -239,7 +239,7 @@ class Camera:
 
         return points_camera
 
-    def shoot(self, autosave: bool = True) -> None:
+    def shoot(self, autosave: bool = False) -> None:
         """
         Captures a new rgb image, depth image and point cloud from the camera.
         Args:

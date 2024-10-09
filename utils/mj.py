@@ -3748,7 +3748,9 @@ def get_geom_distance(
     return distance, from_to
 
 
-def get_body_geoms(data: mj.MjData, model: mj.MjModel, body_name: Union[int, str]):
+def get_body_geoms(
+    data: mj.MjData, model: mj.MjModel, body_name: Union[int, str]
+) -> List[int]:
     """
     Retrieves the geometry IDs associated with a specific body in the MuJoCo simulation.
 
@@ -3777,7 +3779,7 @@ def get_body_geoms(data: mj.MjData, model: mj.MjModel, body_name: Union[int, str
     return body_gids
 
 
-def get_geom_body(model: mj.MjModel, geom_name: Union[int, str]):
+def get_geom_body(model: mj.MjModel, geom_name: Union[int, str]) -> int:
     """
     Retrieves the body ID associated with a specific geometry in the MuJoCo simulation.
 
@@ -3802,3 +3804,81 @@ def get_geom_body(model: mj.MjModel, geom_name: Union[int, str]):
         geom_name if isinstance(geom_name, int) else geom_name2id(model, geom_name)
     )
     return model.geom(geom_name).bodyid[0]
+
+
+def set_body_gravity(
+    model: mj.MjModel, body_name: Union[int, str, list, np.ndarray], enable: bool
+) -> None:
+    """
+    Enables or disables gravity for one or more specific bodies in the MuJoCo simulation.
+
+    This function modifies the gravity compensation flag for the specified body (or bodies),
+    effectively turning gravity on or off for them. The bodies can be identified by their name,
+    ID, or a list of names or IDs.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object, which contains the simulation's structure.
+    body_name : Union[int, str, list, np.ndarray]
+        The name(s) or ID(s) of the body (or bodies) for which gravity should be enabled
+        or disabled. If a list is provided, each element should be either a string (body name) or
+        an integer (body ID).
+    enable : bool
+        A boolean flag indicating whether to enable (`True`) or disable (`False`) gravity
+        for the specified body or bodies.
+
+    Returns
+    ----------
+    None
+    """
+    flag = 0.0 if enable else 1.0
+
+    if isinstance(body_name, list):
+        if isinstance(body_name[0], str):
+            body_name = [body_name2id(model, bn) for bn in body_name]
+        body_name = np.array(body_name)
+    if isinstance(body_name, str):
+        body_name = body_name2id(model, body_name)
+
+    model.body_gravcomp[body_name] = flag
+
+
+def get_body_gravity(
+    model: mj.MjModel, body_name: Union[int, str, list, np.ndarray]
+) -> Union[bool, np.ndarray]:
+    """
+    Retrieves whether gravity is enabled or disabled for one or more specific bodies
+    in the MuJoCo simulation.
+
+    This function checks the gravity compensation flag for the specified body (or bodies),
+    determining whether gravity is enabled or disabled for them. The bodies can be identified
+    by their name, ID, or a list of names or IDs.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object, which contains the simulation's structure.
+    body_name : Union[int, str, list, np.ndarray]
+        The name(s) or ID(s) of the body (or bodies) for which the gravity setting should be retrieved.
+        If a list is provided, each element should be either a string (body name) or an integer (body ID).
+
+    Returns
+    ----------
+    Union[bool, np.ndarray]
+        A boolean value or array indicating whether gravity is enabled (`True`) or disabled (`False`)
+        for the specified body or bodies. If multiple bodies are specified, a NumPy array of booleans
+        is returned.
+    """
+    if isinstance(body_name, list):
+        if isinstance(body_name[0], str):
+            body_name = [body_name2id(model, bn) for bn in body_name]
+        body_name = np.array(body_name)
+    if isinstance(body_name, str):
+        body_name = body_name2id(model, body_name)
+
+    # Retrieve gravity compensation value and convert to boolean
+    gravcomp = model.body_gravcomp[body_name]
+    is_gravity_enabled = gravcomp == 0.0  # 0.0 means gravity is enabled, so return True
+
+    return is_gravity_enabled
