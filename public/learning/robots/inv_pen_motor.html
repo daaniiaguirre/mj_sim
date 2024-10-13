@@ -207,8 +207,11 @@
 </span></pre></div>
 
 
-            <div class="docstring"><p>Helper class that provides a standard way to create an ABC using
-inheritance.</p>
+            <div class="docstring"><p>Base class for robot simulation in MuJoCo.</p>
+
+<p>This class provides a framework for simulating robots in MuJoCo environments. It defines
+key properties and methods that should be implemented in child classes, including access
+to the robot's model, data, and control mechanisms.</p>
 </div>
 
 
@@ -290,7 +293,20 @@ inheritance.</p>
 </span></pre></div>
 
 
-    
+            <div class="docstring"><p>Get detailed information about the robot.</p>
+
+<p>This property returns an instance of the <code>RobotInfo</code> class, which provides comprehensive
+details about the robot's structure and components. This includes information on the robot's
+bodies, joints, actuators, and geometries, among other attributes. The <code>RobotInfo</code> instance
+can be used to access various properties such as the number of joints, actuator limits, joint
+limits, and more.</p>
+
+<h2 id="returns">Returns</h2>
+
+<p>RobotInfo
+    An object containing detailed information about the robot's configuration and components.</p>
+</div>
+
 
                             </div>
                             <div id="InvPenMotor.args" class="classattr">
@@ -326,7 +342,19 @@ inheritance.</p>
 </span></pre></div>
 
 
-    
+            <div class="docstring"><p>Access the current simulation data.</p>
+
+<p>This property provides access to an instance of the <code>MjData</code> class, which contains the dynamic
+simulation state. This includes quantities such as joint positions, velocities,
+actuator forces, and sensory information. The <code>MjData</code> object is updated at each simulation step
+and can be used to inspect the real-time state of the robot during the simulation.</p>
+
+<h2 id="returns">Returns</h2>
+
+<p>mj.MjData
+    An object representing the current dynamic state of the simulation.</p>
+</div>
+
 
                             </div>
                             <div id="InvPenMotor.model" class="classattr">
@@ -344,7 +372,19 @@ inheritance.</p>
 </span></pre></div>
 
 
-    
+            <div class="docstring"><p>Access the model of the MuJoCo simulation.</p>
+
+<p>This property returns an instance of the <code>MjModel</code> class, which describes the physical and
+mechanical properties of the simulation. The <code>MjModel</code> object contains static information about the
+robot such as its kinematic tree, inertial properties, joint and actuator definitions, and geometry
+configurations. It is used to define the robot's structure and behavior within the simulation.</p>
+
+<h2 id="returns">Returns</h2>
+
+<p>mj.MjModel
+    An object representing the static model of the robot and overall MuJoCo simulation.</p>
+</div>
+
 
                             </div>
                             <div id="InvPenMotor.name" class="classattr">
@@ -362,7 +402,15 @@ inheritance.</p>
 </span></pre></div>
 
 
-            <div class="docstring"><p>Name of the robot.</p>
+            <div class="docstring"><p>Get the name of the robot.</p>
+
+<p>This property returns the name of the robot as a string. The name is typically a unique identifier
+used to distinguish between different robots in the simulation environment.</p>
+
+<h2 id="returns">Returns</h2>
+
+<p>str
+    The name of the robot as a string.</p>
 </div>
 
 

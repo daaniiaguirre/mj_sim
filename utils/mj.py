@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from enum import Enum
 from threading import Lock
-from typing import List, Optional, Tuple, Union
+from typing import Callable, List, Optional, Tuple, Union
 from xml.dom import minidom
 
 import mujoco as mj
@@ -13,7 +13,7 @@ import spatialmath as sm
 import spatialmath.base as smb
 from mujoco.viewer import Handle
 
-from utils.rtb import make_tf
+from utils.sm import make_tf
 
 
 @dataclass
@@ -190,6 +190,17 @@ class RobotInfo:
 
         self._joint_names = get_model_joint_names(model, name)
 
+        self._site_ids = get_model_site_ids(model, name)
+        self._site_names = get_model_site_names(model, name)
+
+        # Retrieve and store sensor information
+        self._sensor_ids = get_model_sensor_ids(model, name)
+        self._sensor_names = get_model_sensor_names(model, name)
+
+        # Retrieve and store camera information
+        self._camera_ids = get_model_camera_ids(model, name)
+        self._camera_names = get_model_camera_names(model, name)
+
     def print(self) -> None:
         """
         Print the robot's information in a formatted and indented list.
@@ -234,183 +245,124 @@ class RobotInfo:
         for i, geom_name in enumerate(self.geom_names):
             print(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
 
+        print("\nSites:")
+        for i, site_name in enumerate(self.site_names):
+            print(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
+
+        print("\nSensors:")
+        for i, sensor_name in enumerate(self.sensor_names):
+            print(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
+
+        print("\nCameras:")
+        for i, camera_name in enumerate(self.camera_names):
+            print(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
+
     @property
     def body_ids(self):
-        """
-        List of body IDs associated with the robot model.
-
-        Returns
-        -------
-        List[int]
-            A list of integer IDs representing the bodies in the robot model.
-        """
+        """List of body IDs associated with the robot model."""
         return self._body_ids
 
     @property
     def body_names(self):
-        """
-        List of body names associated with the robot model.
-
-        Returns
-        -------
-        List[str]
-            A list of names of the bodies in the robot model.
-        """
+        """List of body names associated with the robot model."""
         return self._body_names
 
     @property
     def base_body_name(self):
-        """
-        Name of the base body of the robot model.
-
-        Returns
-        -------
-        str
-            The name of the base body if it exists, otherwise an empty string.
-        """
+        """Name of the base body of the robot model."""
         return self._base_body_name
 
     @property
     def actuator_ids(self):
-        """
-        List of actuator IDs associated with the robot model.
-
-        Returns
-        -------
-        List[int]
-            A list of integer IDs representing the actuators in the robot model.
-        """
+        """List of actuator IDs associated with the robot model."""
         return self._actuator_ids
 
     @property
     def actuator_names(self):
-        """
-        List of actuator names associated with the robot model.
-
-        Returns
-        -------
-        List[str]
-            A list of names of the actuators in the robot model.
-        """
+        """List of actuator names associated with the robot model."""
         return self._actuator_names
 
     @property
     def geom_ids(self):
-        """
-        List of geometry IDs associated with the robot model.
-
-        Returns
-        -------
-        List[int]
-            A list of integer IDs representing the geometries in the robot model.
-        """
+        """List of geometry IDs associated with the robot model."""
         return self._geom_ids
 
     @property
     def geom_names(self):
-        """
-        List of geometry names associated with the robot model.
-
-        Returns
-        -------
-        List[str]
-            A list of names of the geometries in the robot model.
-        """
+        """List of geometry names associated with the robot model."""
         return self._geom_names
 
     @property
     def joint_indxs(self):
-        """
-        List of indices for joint positions in the robot model.
-
-        Returns
-        -------
-        List[int]
-            A list of integer indices corresponding to the joint positions in the robot model.
-        """
+        """List of indices for joint positions in the robot model."""
         return self._joint_indxs
 
     @property
     def dof_indxs(self):
-        """
-        List of indices for degrees of freedom in the robot model.
-
-        Returns
-        -------
-        List[int]
-            A list of integer indices corresponding to the degrees of freedom in the robot model.
-        """
+        """List of indices for degrees of freedom in the robot model."""
         return self._dof_indxs
 
     @property
     def joint_ids(self):
-        """
-        List of joint IDs associated with the robot model.
-
-        Returns
-        -------
-        List[int]
-            A list of integer IDs representing the joints in the robot model.
-        """
+        """List of joint IDs associated with the robot model."""
         return self._joint_ids
 
     @property
     def joint_names(self):
-        """
-        List of joint names associated with the robot model.
-
-        Returns
-        -------
-        List[str]
-            A list of names of the joints in the robot model.
-        """
+        """List of joint names associated with the robot model."""
         return self._joint_names
 
     @property
     def n_actuators(self) -> int:
-        """
-        Get the number of actuators.
-
-        Returns
-        ----------
-                Number of actuators.
-        """
+        """Get the number of actuators."""
         return len(self.actuator_names)
 
     @property
     def n_joints(self) -> int:
-        """
-        Get the number of joints.
-
-        Returns
-        ----------
-                Number of joints.
-        """
+        """Get the number of joints."""
         return len(self.joint_names)
 
     @property
     def joint_limits(self) -> np.ndarray:
-        """
-        Get the joint limits.
-
-        Returns
-        ----------
-                Joint limits as a numpy array.
-        """
+        """Get the joint limits as a numpy array."""
         return np.array([get_joint_range(self._model, jn) for jn in self.joint_names]).T
 
     @property
     def actuator_limits(self) -> np.ndarray:
-        """
-        Get the actuator limits.
-
-        Returns
-        ----------
-                Actuator limits as a numpy array.
-        """
+        """Get the actuator limits as a numpy array."""
         return np.array(
             [get_actuator_range(self._model, an) for an in self.actuator_names]
         ).T
+
+    @property
+    def site_ids(self):
+        """List of site IDs associated with the robot model."""
+        return self._site_ids
+
+    @property
+    def site_names(self):
+        """List of site names associated with the robot model."""
+        return self._site_names
+
+    @property
+    def sensor_ids(self):
+        """List of sensor IDs associated with the robot model."""
+        return self._sensor_ids
+
+    @property
+    def sensor_names(self):
+        """List of sensor names associated with the robot model."""
+        return self._sensor_names
+
+    @property
+    def camera_ids(self):
+        """List of camera IDs associated with the robot model."""
+        return self._camera_ids
+
+    @property
+    def camera_names(self):
+        """List of camera names associated with the robot model."""
+        return self._camera_names
 
 
 class JointType(Enum):
@@ -442,6 +394,125 @@ class JointType(Enum):
     BALL: int = 1
     SLIDE: int = 2
     HINGE: int = 3
+
+
+class ObjType(Enum):
+    """
+    Enumeration of object types used in MuJoCo simulations.
+
+    This class defines various object types that can be used in a MuJoCo simulation,
+    including bodies, joints, geoms, sites, actuators, and sensors. These object types
+    are associated with integer values that are used within the MuJoCo framework to
+    specify the type of object for different elements of the model.
+
+    Attributes
+    ----------
+    UNKNOWN : int
+        Represents an unknown object type. Used when the object type is not recognized.
+        Represented by the integer value 0.
+    BODY : int
+        Represents a body in the simulation. Bodies are rigid objects that can be connected
+        by joints or other constraints. Represented by the integer value 1.
+    XBODY : int
+        Represents a body but used to access the regular frame instead of the i-frame.
+        Represented by the integer value 2.
+    JOINT : int
+        Represents a joint that connects two bodies and allows for relative movement.
+        Represented by the integer value 3.
+    DOF : int
+        Represents a degree of freedom (DOF) of a joint, typically used to describe the
+        axes along which a joint can move or rotate. Represented by the integer value 4.
+    GEOM : int
+        Represents a geometric shape associated with a body, used for collision detection
+        and visual rendering. Represented by the integer value 5.
+    SITE : int
+        Represents a site, which is a fixed point or frame on a body used for specifying
+        positions or attaching sensors. Represented by the integer value 6.
+    CAMERA : int
+        Represents a camera, which can be used to render views of the simulation environment.
+        Represented by the integer value 7.
+    LIGHT : int
+        Represents a light source in the simulation environment. Represented by the integer
+        value 8.
+    FLEX : int
+        Represents a flex object, typically used in simulations of flexible materials.
+        Represented by the integer value 9.
+    MESH : int
+        Represents a mesh object, typically a more complex geometric shape defined by vertices
+        and faces. Represented by the integer value 10.
+    SKIN : int
+        Represents a skin, usually used for rendering soft or flexible outer surfaces on bodies.
+        Represented by the integer value 11.
+    HFIELD : int
+        Represents a heightfield, typically used to model uneven terrain or surfaces in the
+        simulation. Represented by the integer value 12.
+    TEXTURE : int
+        Represents a texture, which can be applied to geometric shapes for visual realism.
+        Represented by the integer value 13.
+    MATERIAL : int
+        Represents a material for rendering, which defines visual properties like color and
+        reflectiveness. Represented by the integer value 14.
+    PAIR : int
+        Represents a geom pair to include in the simulation for collision detection.
+        Represented by the integer value 15.
+    EXCLUDE : int
+        Represents a body pair to exclude from collision detection. Represented by the integer
+        value 16.
+    EQUALITY : int
+        Represents an equality constraint, used to enforce specific relationships between
+        different elements in the simulation. Represented by the integer value 17.
+    TENDON : int
+        Represents a tendon, typically used to model soft structures or actuators in biological
+        systems. Represented by the integer value 18.
+    ACTUATOR : int
+        Represents an actuator, which generates forces or torques to move bodies in the simulation.
+        Represented by the integer value 19.
+    SENSOR : int
+        Represents a sensor, which is used to measure various aspects of the simulation such as
+        positions, velocities, or forces. Represented by the integer value 20.
+    NUMERIC : int
+        Represents a numeric element, often used for user-defined values or parameters.
+        Represented by the integer value 21.
+    TEXT : int
+        Represents a text element, used to store or display text in the simulation.
+        Represented by the integer value 22.
+    TUPLE : int
+        Represents a tuple, often used to group multiple elements together.
+        Represented by the integer value 23.
+    KEY : int
+        Represents a keyframe, used to save or restore the state of the simulation at specific
+        points in time. Represented by the integer value 24.
+    PLUGIN : int
+        Represents a plugin instance, which can be used to extend the functionality of the
+        simulation with user-defined code. Represented by the integer value 25.
+    """
+
+    UNKNOWN = 0  # unknown object type
+    BODY = 1  # body
+    XBODY = 2  # body, used to access regular frame instead of i-frame
+    JOINT = 3  # joint
+    DOF = 4  # dof
+    GEOM = 5  # geom
+    SITE = 6  # site
+    CAMERA = 7  # camera
+    LIGHT = 8  # light
+    FLEX = 9  # flex
+    MESH = 10  # mesh
+    SKIN = 11  # skin
+    HFIELD = 12  # heightfield
+    TEXTURE = 13  # texture
+    MATERIAL = 14  # material for rendering
+    PAIR = 15  # geom pair to include
+    EXCLUDE = 16  # body pair to exclude
+    EQUALITY = 17  # equality constraint
+    TENDON = 18  # tendon
+    ACTUATOR = 19  # actuator
+    SENSOR = 20  # sensor
+    NUMERIC = 21  # numeric
+    TEXT = 22  # text
+    TUPLE = 23  # tuple
+    KEY = 24  # keyframe
+    PLUGIN = 25  # plugin instance
 
 
 def get_number_of_generalized_coordinates(model: mj.MjModel) -> int:
@@ -1782,21 +1853,24 @@ def get_mj_model(scene_path: str) -> mj.MjModel:
     return model
 
 
-def get_mj_data(model: mj.MjModel) -> mj.MjData:
+def get_mj_data(model: mj.MjModel, step: bool = True) -> mj.MjData:
     """
-    Initialize a MuJoCo data structure from a given model.
+    Initialize a MuJoCo data structure from a given model and optionally perform a simulation step.
 
     This function creates and returns a MuJoCo data structure (`mj.MjData`) initialized with the
-    provided MuJoCo model. The data structure holds the simulation state and can be used to
-    interact with or manipulate the simulation.
+    provided MuJoCo model. The `MjData` object holds the simulation state and is essential for
+    interacting with or manipulating the simulation. Optionally, a single simulation step is performed
+    immediately after initialization if the `step` parameter is set to True.
 
     Parameters
     ----------
     model : mj.MjModel
         The MuJoCo model object for which to create the data structure.
+    step : bool, optional
+        Whether to perform a simulation step after initializing the data structure (default is True).
 
     Returns
-    ----------
+    -------
     mj.MjData
         The MuJoCo data structure initialized from the given model.
 
@@ -1805,7 +1879,15 @@ def get_mj_data(model: mj.MjModel) -> mj.MjData:
     ValueError
         If the provided model object is invalid or cannot be processed.
     """
-    return mj.MjData(model)
+    if not isinstance(model, mj.MjModel):
+        raise ValueError("The provided model is not a valid MjModel instance.")
+
+    data = mj.MjData(model)
+
+    if step:
+        mj.mj_step(model, data)
+
+    return data
 
 
 def get_mj_camera() -> mj.MjvCamera:
@@ -2028,6 +2110,45 @@ def sensor_name2id(model: mj.MjModel, sensor_name: str):
     return body_id
 
 
+def sensor_id2name(model: mj.MjModel, sensor_id: int) -> str:
+    """
+    Convert a sensor ID to its corresponding name in the MuJoCo model.
+
+    This function retrieves the name of a sensor based on its unique identifier (ID) within
+    the MuJoCo model. The ID is used to look up the name in the model's data structure.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object that contains the sensor definitions.
+    sensor_id : int
+        The unique identifier of the sensor.
+
+    Returns
+    -------
+    str
+        The name of the sensor corresponding to the given ID.
+
+    Raises
+    ------
+    ValueError
+        If the provided sensor ID is not found in the model, an error is raised listing
+        the available sensor IDs in the model.
+
+    Notes
+    -----
+    - Ensure that the provided sensor ID is valid and corresponds to an existing sensor in the model.
+    """
+    # return mj.mj_id2name(model, mj.mjtObj.mjOBJ_BODY, body_id)
+    sensor_name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_SENSOR, sensor_id)
+    sensor_ids = get_sensor_ids(model)
+    if sensor_id not in sensor_ids:
+        raise ValueError(
+            f"Sensor id '{sensor_id}' not found in the model. The model contain the sensors {sensor_ids}"
+        )
+    return sensor_name
+
+
 def get_body_parent_id(model: mj.MjModel, body_name: Union[int, str]) -> int:
     """
     Retrieves the ID of the parent body of a specified body in the MuJoCo model.
@@ -2117,7 +2238,7 @@ def body_id2name(model: mj.MjModel, body_id: int) -> str:
     body_ids = get_body_ids(model)
     if body_id not in body_ids:
         raise ValueError(
-            f"Body id '{body_id}' not found in the model. The model contain the bodyetries {body_ids}"
+            f"Body id '{body_id}' not found in the model. The model contain the bodies {body_ids}"
         )
     return body_name
 
@@ -3130,6 +3251,340 @@ def get_model_actuator_names(model: mj.MjModel, model_name: str) -> List[str]:
     ]
 
 
+def get_model_site_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve the IDs of all sites associated with a specified model in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    model_name : str
+        The name of the model whose sites are to be retrieved.
+
+    Returns
+    -------
+    List[int]
+        A list of site IDs associated with the specified model.
+
+    Notes
+    -----
+    - The function filters the sites by the given model_name and returns their corresponding IDs.
+    """
+    model_body_ids = get_model_body_ids(model, model_name)
+    model_site_ids = [get_body_sites(model, bn) for bn in model_body_ids]
+    model_site_ids = [item for sublist in model_site_ids for item in sublist]
+    model_site_ids = np.array(model_site_ids).flatten().tolist()
+    return model_site_ids
+
+
+def get_model_site_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the names of all sites associated with a specified model in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    model_name : str
+        The name of the model whose site names are to be retrieved.
+
+    Returns
+    -------
+    List[str]
+        A list of site names associated with the specified model.
+
+    Notes
+    -----
+    - The function filters the sites by the given model_name and returns their corresponding names.
+    """
+    model_site_ids = get_model_site_ids(model, model_name)
+    return [site_id2name(model, sid) for sid in model_site_ids]
+
+
+def get_site_body(model: mj.MjModel, site_name: Union[int, str]) -> int:
+    """
+    Retrieve the body ID associated with a given site in the MuJoCo simulation model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    site_name : Union[int, str]
+        The name or ID of the site whose associated body ID is to be retrieved.
+
+    Returns
+    -------
+    int
+        The body ID associated with the specified site.
+
+    Notes
+    -----
+    - The function can take either a site name or a site ID and returns the corresponding body ID.
+    """
+    site_id = (
+        site_name if isinstance(site_name, int) else site_name2id(model, site_name)
+    )
+    return model.site_bodyid[site_id]
+
+
+def get_body_sites(model: mj.MjModel, body_name: Union[int, str]) -> List[int]:
+    """
+    Retrieve the site IDs associated with a specified body in the MuJoCo simulation model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    body_name : Union[int, str]
+        The name or ID of the body whose site IDs are to be retrieved.
+
+    Returns
+    -------
+    List[int]
+        A list of site IDs associated with the specified body.
+
+    Notes
+    -----
+    - The function can take either a body name or body ID and returns all associated site IDs.
+    """
+    all_site_ids = get_site_ids(model)
+    all_site_bodies = [get_site_body(model=model, site_name=sn) for sn in all_site_ids]
+
+    body_name = (
+        body_name if isinstance(body_name, int) else body_name2id(model, body_name)
+    )
+
+    body_sites = np.where(body_name == np.array(all_site_bodies))
+    body_sites = np.array(body_sites).flatten().tolist()
+
+    return body_sites
+
+
+def get_model_camera_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve the camera IDs associated with a specified model in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    model_name : str
+        The name of the model whose cameras are to be retrieved.
+
+    Returns
+    -------
+    List[int]
+        A list of camera IDs associated with the specified model.
+
+    Notes
+    -----
+    - The function filters camera IDs by the model's body IDs and returns the IDs of the cameras attached to the model.
+    """
+    all_cam_ids = get_cam_ids(model)
+    all_cam_body_ids = [model.cam(cid).bodyid[0] for cid in all_cam_ids]
+    model_body_ids = get_model_body_ids(model, model_name)
+    indices = np.nonzero(np.isin(all_cam_body_ids, model_body_ids))[0]
+    return indices.tolist()
+
+
+def get_model_camera_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the camera names associated with a specified model in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation structure.
+    model_name : str
+        The name of the model whose cameras are to be retrieved.
+
+    Returns
+    -------
+    List[str]
+        A list of camera names associated with the specified model.
+
+    Notes
+    -----
+    - The function filters cameras by the model's body IDs and returns the names of the cameras attached to the model.
+    """
+    model_cam_ids = get_model_camera_ids(model, model_name)
+    model_cam_names = [cam_id2name(model, cid) for cid in model_cam_ids]
+    return model_cam_names
+
+
+def get_sensor_obj_type(model: mj.MjModel, sensor_name: Union[int, str]) -> ObjType:
+    """
+    Retrieve the object type to which a sensor is attached in a MuJoCo model.
+
+    This function determines the type of object (e.g., body, geom, site) that a sensor
+    is attached to by using its name or ID within the MuJoCo model. The object type is
+    returned as an `ObjType` enum, which categorizes different types of objects used in
+    the simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the sensor.
+    sensor_name : Union[int, str]
+        The name or ID of the sensor whose attached object type is to be retrieved. If a
+        string is provided, it is converted to the sensor's corresponding ID.
+
+    Returns
+    -------
+    ObjType
+        The type of the object to which the sensor is attached, represented by an `ObjType`
+        enumeration (e.g., `ObjType.BODY`, `ObjType.SITE`, etc.).
+    """
+    sensor_name = (
+        sensor_name
+        if isinstance(sensor_name, int)
+        else sensor_name2id(model, sensor_name)
+    )
+    return ObjType(model.sensor(sensor_name).objtype[0])
+
+
+def get_sensor_obj_id(model: mj.MjModel, sensor_name: Union[int, str]) -> int:
+    """
+    Retrieve the object ID to which a sensor is attached in a MuJoCo model.
+
+    This function returns the unique ID of the object (e.g., body, geom, site) to which
+    a sensor is attached within the MuJoCo model. The object ID corresponds to the specific
+    instance of that object type in the model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the sensor.
+    sensor_name : Union[int, str]
+        The name or ID of the sensor whose attached object ID is to be retrieved. If a string
+        is provided, it is converted to the sensor's corresponding ID.
+
+    Returns
+    -------
+    int
+        The ID of the object to which the sensor is attached.
+    """
+    sensor_name = (
+        sensor_name
+        if isinstance(sensor_name, int)
+        else sensor_name2id(model, sensor_name)
+    )
+    return model.sensor(sensor_name).objid[0]
+
+
+def get_model_sensor_ids(model: mj.MjModel, model_name: str) -> List[int]:
+    """
+    Retrieve sensor IDs associated with a specific model from a MuJoCo model.
+
+    This function identifies the sensors in a MuJoCo model that are attached to objects
+    associated with a specific model (e.g., body, geom, site). It uses a list of functions
+    corresponding to different object types (bodies, joints, geoms, sites, etc.) to filter
+    out the sensors related to the target model and returns their IDs.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the sensors and objects.
+    model_name : str
+        The name of the model for which sensor IDs need to be retrieved. This name is used
+        to filter the sensors by the objects they are attached to.
+
+    Returns
+    -------
+    List[int]
+        A list of sensor IDs associated with objects from the specified model.
+    """
+    # Define the list of functions to retrieve object IDs based on sensor type
+    get_model_funcs: List[Callable] = [
+        lambda x: x,  # UNKOWN
+        get_model_body_ids,  # BODY
+        lambda x: None,  # XBODY (skip this one)
+        get_model_joint_ids,  # JOINT
+        lambda x: None,  # DOF (skip this one)
+        get_model_geom_ids,  # GEOM
+        get_model_site_ids,  # SITE
+        get_model_camera_ids,  # CAMERA
+        lambda x: None,  # LIGHT (skip this one)
+        lambda x: None,  # FLEX (skip this one)
+        lambda x: None,  # MESH (skip this one)
+        lambda x: None,  # SKIN (skip this one)
+        lambda x: None,  # HFIELD (skip this one)
+        lambda x: None,  # TEXTURE (skip this one)
+        lambda x: None,  # MATERIAL (skip this one)
+        lambda x: None,  # PAIR (skip this one)
+        lambda x: None,  # EXCLUDE (skip this one)
+        lambda x: None,  # EQUALITY
+        # get_model_equality_ids,  # EQUALITY
+        lambda x: None,  # TENDON (skip this one)
+        get_model_actuator_ids,  # ACTUATOR
+        # get_sensor_ids,  # SENSOR
+        lambda x: None,  # SENSOR (skip this one)
+        lambda x: None,  # NUMERIC (skip this one)
+        lambda x: None,  # TEXT (skip this one)
+        lambda x: None,  # TUPLE (skip this one)
+        lambda x: None,  # KEY (skip this one)
+        lambda x: None,  # PLUGIN (skip this one)
+    ]
+
+    # Get all sensor ids
+    all_sensor_ids = get_sensor_ids(model)
+
+    # Get the object type and object id for each sensor
+    all_sensor_host_types = [get_sensor_obj_type(model, sid) for sid in all_sensor_ids]
+    all_sensor_host_ids = [get_sensor_obj_id(model, sid) for sid in all_sensor_ids]
+
+    # Initialize a list to store sensor ids associated with the model
+    model_sensor_ids = []
+
+    # Iterate through each sensor, check its type, and use the corresponding function
+    for i, sensor_type in enumerate(all_sensor_host_types):
+        sensor_host_id = all_sensor_host_ids[i]
+        # Check if the function is a lambda that returns None
+        model_func = get_model_funcs[sensor_type.value]
+        model_obj_ids = (
+            model_func(model, model_name) if model_func != (lambda x: None) else None
+        )
+
+        # Skip if the function is a lambda that returns None
+        if model_obj_ids is not None and sensor_host_id in model_obj_ids:
+            model_sensor_ids.append(all_sensor_ids[i])
+
+    return model_sensor_ids
+
+
+def get_model_sensor_names(model: mj.MjModel, model_name: str) -> List[str]:
+    """
+    Retrieve the names of sensors associated with a specific model in the MuJoCo model.
+
+    This function returns a list of sensor names that are attached to objects (e.g., bodies,
+    geoms, sites) associated with the specified model in a MuJoCo simulation. It filters the
+    sensors by their object type and object ID, and then converts their IDs to corresponding names.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the sensors and objects.
+    model_name : str
+        The name of the model to filter the sensors by, identifying sensors attached to objects
+        within that model.
+
+    Returns
+    -------
+    List[str]
+        A list of sensor names associated with the specified model.
+
+    Notes
+    -----
+    - The sensor IDs are filtered based on their object types (e.g., bodies, geoms, sites)
+      and their attachment to objects within the model.
+    - Ensure that the model name corresponds to a valid model within the MuJoCo environment.
+    """
+    return [
+        sensor_id2name(model, sid) for sid in get_model_sensor_ids(model, model_name)
+    ]
+
+
 def get_actuator_forcerange(model: mj.MjModel, actuator_name: str) -> np.ndarray:
     """
     Retrieve the force range of the specified actuator in a MuJoCo simulation model.
@@ -3627,6 +4082,9 @@ def attach(
         raise ValueError(
             f"Equality constraint with name '{equality_name}' not found in the model."
         )
+
+    if data.time == 0.0:
+        mj.mj_step(model, data)
 
     # Ensure equality is disabled
     data.eq_active[eq_id] = 0

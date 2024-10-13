@@ -41,12 +41,6 @@
                                 <a class="variable" href="#Mocap.robot">robot</a>
                         </li>
                         <li>
-                                <a class="variable" href="#Mocap.tcp_id">tcp_id</a>
-                        </li>
-                        <li>
-                                <a class="variable" href="#Mocap.T_target">T_target</a>
-                        </li>
-                        <li>
                                 <a class="variable" href="#Mocap.name">name</a>
                         </li>
                         <li>
@@ -80,71 +74,69 @@
 </span><span id="L-2"><a href="#L-2"><span class="linenos"> 2</span></a>
 </span><span id="L-3"><a href="#L-3"><span class="linenos"> 3</span></a><span class="kn">from</span> <span class="nn">ctrl.base_ctrl</span> <span class="kn">import</span> <span class="n">BaseController</span>
 </span><span id="L-4"><a href="#L-4"><span class="linenos"> 4</span></a><span class="kn">from</span> <span class="nn">robots</span> <span class="kn">import</span> <span class="n">BaseRobot</span>
-</span><span id="L-5"><a href="#L-5"><span class="linenos"> 5</span></a><span class="kn">from</span> <span class="nn">utils.mj</span> <span class="kn">import</span> <span class="n">get_mocap_pose</span><span class="p">,</span> <span class="n">set_mocap_pose</span>
-</span><span id="L-6"><a href="#L-6"><span class="linenos"> 6</span></a><span class="kn">from</span> <span class="nn">utils.rtb</span> <span class="kn">import</span> <span class="n">make_tf</span>
+</span><span id="L-5"><a href="#L-5"><span class="linenos"> 5</span></a><span class="kn">from</span> <span class="nn">utils.mj</span> <span class="kn">import</span> <span class="n">get_mocap_pose</span><span class="p">,</span> <span class="n">get_site_pose</span><span class="p">,</span> <span class="n">set_mocap_pose</span>
+</span><span id="L-6"><a href="#L-6"><span class="linenos"> 6</span></a>
 </span><span id="L-7"><a href="#L-7"><span class="linenos"> 7</span></a>
-</span><span id="L-8"><a href="#L-8"><span class="linenos"> 8</span></a>
-</span><span id="L-9"><a href="#L-9"><span class="linenos"> 9</span></a><span class="k">class</span> <span class="nc">Mocap</span><span class="p">(</span><span class="n">BaseController</span><span class="p">):</span>
-</span><span id="L-10"><a href="#L-10"><span class="linenos">10</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-11"><a href="#L-11"><span class="linenos">11</span></a><span class="sd">    A controller class for handling motion capture (Mocap) data and robot transformations.</span>
-</span><span id="L-12"><a href="#L-12"><span class="linenos">12</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="L-13"><a href="#L-13"><span class="linenos">13</span></a>
-</span><span id="L-14"><a href="#L-14"><span class="linenos">14</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">robot</span><span class="p">:</span> <span class="n">BaseRobot</span><span class="p">,</span> <span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="L-15"><a href="#L-15"><span class="linenos">15</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-16"><a href="#L-16"><span class="linenos">16</span></a><span class="sd">        Initialize the Mocap controller.</span>
-</span><span id="L-17"><a href="#L-17"><span class="linenos">17</span></a>
-</span><span id="L-18"><a href="#L-18"><span class="linenos">18</span></a><span class="sd">        Parameters</span>
-</span><span id="L-19"><a href="#L-19"><span class="linenos">19</span></a><span class="sd">        ----------</span>
-</span><span id="L-20"><a href="#L-20"><span class="linenos">20</span></a><span class="sd">        args : Namespace</span>
-</span><span id="L-21"><a href="#L-21"><span class="linenos">21</span></a><span class="sd">            Arguments for the controller.</span>
-</span><span id="L-22"><a href="#L-22"><span class="linenos">22</span></a><span class="sd">        robot : Robot</span>
-</span><span id="L-23"><a href="#L-23"><span class="linenos">23</span></a><span class="sd">            Robot instance with model and data attributes.</span>
-</span><span id="L-24"><a href="#L-24"><span class="linenos">24</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
-</span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">_data</span>
-</span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">_model</span>
-</span><span id="L-28"><a href="#L-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">robot</span> <span class="o">=</span> <span class="n">robot</span>
-</span><span id="L-29"><a href="#L-29"><span class="linenos">29</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">mocap_name</span>
-</span><span id="L-30"><a href="#L-30"><span class="linenos">30</span></a>
-</span><span id="L-31"><a href="#L-31"><span class="linenos">31</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">tcp_id</span>
-</span><span id="L-32"><a href="#L-32"><span class="linenos">32</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">()</span>
+</span><span id="L-8"><a href="#L-8"><span class="linenos"> 8</span></a><span class="k">class</span> <span class="nc">Mocap</span><span class="p">(</span><span class="n">BaseController</span><span class="p">):</span>
+</span><span id="L-9"><a href="#L-9"><span class="linenos"> 9</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-10"><a href="#L-10"><span class="linenos">10</span></a><span class="sd">    A controller class for handling motion capture (Mocap) data and robot transformations.</span>
+</span><span id="L-11"><a href="#L-11"><span class="linenos">11</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="L-12"><a href="#L-12"><span class="linenos">12</span></a>
+</span><span id="L-13"><a href="#L-13"><span class="linenos">13</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">:</span> <span class="n">BaseRobot</span><span class="p">,</span> <span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="L-14"><a href="#L-14"><span class="linenos">14</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-15"><a href="#L-15"><span class="linenos">15</span></a><span class="sd">        Initialize the Mocap controller.</span>
+</span><span id="L-16"><a href="#L-16"><span class="linenos">16</span></a>
+</span><span id="L-17"><a href="#L-17"><span class="linenos">17</span></a><span class="sd">        Parameters</span>
+</span><span id="L-18"><a href="#L-18"><span class="linenos">18</span></a><span class="sd">        ----------</span>
+</span><span id="L-19"><a href="#L-19"><span class="linenos">19</span></a><span class="sd">        args : Namespace</span>
+</span><span id="L-20"><a href="#L-20"><span class="linenos">20</span></a><span class="sd">            Arguments for the controller.</span>
+</span><span id="L-21"><a href="#L-21"><span class="linenos">21</span></a><span class="sd">        robot : Robot</span>
+</span><span id="L-22"><a href="#L-22"><span class="linenos">22</span></a><span class="sd">            Robot instance with model and data attributes.</span>
+</span><span id="L-23"><a href="#L-23"><span class="linenos">23</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="L-24"><a href="#L-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">data</span>
+</span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">model</span>
+</span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">robot</span> <span class="o">=</span> <span class="n">robot</span>
+</span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">mocap_name</span>
+</span><span id="L-28"><a href="#L-28"><span class="linenos">28</span></a>
+</span><span id="L-29"><a href="#L-29"><span class="linenos">29</span></a>        <span class="k">if</span> <span class="s2">&quot;tcp&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">site_names</span><span class="p">:</span>
+</span><span id="L-30"><a href="#L-30"><span class="linenos">30</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">tcp_id</span>
+</span><span id="L-31"><a href="#L-31"><span class="linenos">31</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">()</span>
+</span><span id="L-32"><a href="#L-32"><span class="linenos">32</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_mocap</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_tcp</span>
 </span><span id="L-33"><a href="#L-33"><span class="linenos">33</span></a>
-</span><span id="L-34"><a href="#L-34"><span class="linenos">34</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_mocap</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_tcp</span>
-</span><span id="L-35"><a href="#L-35"><span class="linenos">35</span></a>
-</span><span id="L-36"><a href="#L-36"><span class="linenos">36</span></a>    <span class="nd">@property</span>
-</span><span id="L-37"><a href="#L-37"><span class="linenos">37</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="L-38"><a href="#L-38"><span class="linenos">38</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
-</span><span id="L-39"><a href="#L-39"><span class="linenos">39</span></a>
-</span><span id="L-40"><a href="#L-40"><span class="linenos">40</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="L-41"><a href="#L-41"><span class="linenos">41</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-42"><a href="#L-42"><span class="linenos">42</span></a><span class="sd">        Perform a single step of the Mocap controller, updating the robot pose based on mocap data.</span>
-</span><span id="L-43"><a href="#L-43"><span class="linenos">43</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="L-44"><a href="#L-44"><span class="linenos">44</span></a>        <span class="n">T_mocap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
-</span><span id="L-45"><a href="#L-45"><span class="linenos">45</span></a>        <span class="n">set_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">,</span> <span class="n">T_mocap</span><span class="p">)</span>
-</span><span id="L-46"><a href="#L-46"><span class="linenos">46</span></a>
-</span><span id="L-47"><a href="#L-47"><span class="linenos">47</span></a>    <span class="nd">@property</span>
-</span><span id="L-48"><a href="#L-48"><span class="linenos">48</span></a>    <span class="k">def</span> <span class="nf">_T_world_tcp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
-</span><span id="L-49"><a href="#L-49"><span class="linenos">49</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-50"><a href="#L-50"><span class="linenos">50</span></a><span class="sd">        Get the transformation matrix from the world frame to the TCP (Tool Center Point).</span>
-</span><span id="L-51"><a href="#L-51"><span class="linenos">51</span></a>
-</span><span id="L-52"><a href="#L-52"><span class="linenos">52</span></a><span class="sd">        Returns</span>
-</span><span id="L-53"><a href="#L-53"><span class="linenos">53</span></a><span class="sd">        -------</span>
-</span><span id="L-54"><a href="#L-54"><span class="linenos">54</span></a><span class="sd">        sm.SE3</span>
-</span><span id="L-55"><a href="#L-55"><span class="linenos">55</span></a><span class="sd">            Transformation matrix from world to TCP.</span>
-</span><span id="L-56"><a href="#L-56"><span class="linenos">56</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="L-57"><a href="#L-57"><span class="linenos">57</span></a>        <span class="k">return</span> <span class="n">make_tf</span><span class="p">(</span><span class="n">pos</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">site</span><span class="p">(</span><span class="s2">&quot;tcp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xpos</span><span class="p">,</span> <span class="n">ori</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">site</span><span class="p">(</span><span class="s2">&quot;tcp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xmat</span><span class="p">)</span>
-</span><span id="L-58"><a href="#L-58"><span class="linenos">58</span></a>
-</span><span id="L-59"><a href="#L-59"><span class="linenos">59</span></a>    <span class="nd">@property</span>
-</span><span id="L-60"><a href="#L-60"><span class="linenos">60</span></a>    <span class="k">def</span> <span class="nf">_T_world_mocap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
-</span><span id="L-61"><a href="#L-61"><span class="linenos">61</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="L-62"><a href="#L-62"><span class="linenos">62</span></a><span class="sd">        Get the transformation matrix from the world frame to the mocap system.</span>
-</span><span id="L-63"><a href="#L-63"><span class="linenos">63</span></a>
-</span><span id="L-64"><a href="#L-64"><span class="linenos">64</span></a><span class="sd">        Returns</span>
-</span><span id="L-65"><a href="#L-65"><span class="linenos">65</span></a><span class="sd">        -------</span>
-</span><span id="L-66"><a href="#L-66"><span class="linenos">66</span></a><span class="sd">        sm.SE3</span>
-</span><span id="L-67"><a href="#L-67"><span class="linenos">67</span></a><span class="sd">            Transformation matrix from world to mocap system.</span>
-</span><span id="L-68"><a href="#L-68"><span class="linenos">68</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="L-69"><a href="#L-69"><span class="linenos">69</span></a>        <span class="k">return</span> <span class="n">get_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span>
+</span><span id="L-34"><a href="#L-34"><span class="linenos">34</span></a>    <span class="nd">@property</span>
+</span><span id="L-35"><a href="#L-35"><span class="linenos">35</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="L-36"><a href="#L-36"><span class="linenos">36</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
+</span><span id="L-37"><a href="#L-37"><span class="linenos">37</span></a>
+</span><span id="L-38"><a href="#L-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="L-39"><a href="#L-39"><span class="linenos">39</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-40"><a href="#L-40"><span class="linenos">40</span></a><span class="sd">        Perform a single step of the Mocap controller, updating the robot pose based on mocap data.</span>
+</span><span id="L-41"><a href="#L-41"><span class="linenos">41</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="L-42"><a href="#L-42"><span class="linenos">42</span></a>        <span class="n">T_mocap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
+</span><span id="L-43"><a href="#L-43"><span class="linenos">43</span></a>        <span class="n">set_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">,</span> <span class="n">T_mocap</span><span class="p">)</span>
+</span><span id="L-44"><a href="#L-44"><span class="linenos">44</span></a>
+</span><span id="L-45"><a href="#L-45"><span class="linenos">45</span></a>    <span class="nd">@property</span>
+</span><span id="L-46"><a href="#L-46"><span class="linenos">46</span></a>    <span class="k">def</span> <span class="nf">_T_world_tcp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
+</span><span id="L-47"><a href="#L-47"><span class="linenos">47</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-48"><a href="#L-48"><span class="linenos">48</span></a><span class="sd">        Get the transformation matrix from the world frame to the TCP (Tool Center Point).</span>
+</span><span id="L-49"><a href="#L-49"><span class="linenos">49</span></a>
+</span><span id="L-50"><a href="#L-50"><span class="linenos">50</span></a><span class="sd">        Returns</span>
+</span><span id="L-51"><a href="#L-51"><span class="linenos">51</span></a><span class="sd">        -------</span>
+</span><span id="L-52"><a href="#L-52"><span class="linenos">52</span></a><span class="sd">        sm.SE3</span>
+</span><span id="L-53"><a href="#L-53"><span class="linenos">53</span></a><span class="sd">            Transformation matrix from world to TCP.</span>
+</span><span id="L-54"><a href="#L-54"><span class="linenos">54</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="L-55"><a href="#L-55"><span class="linenos">55</span></a>        <span class="k">return</span> <span class="n">get_site_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span><span class="p">)</span>
+</span><span id="L-56"><a href="#L-56"><span class="linenos">56</span></a>
+</span><span id="L-57"><a href="#L-57"><span class="linenos">57</span></a>    <span class="nd">@property</span>
+</span><span id="L-58"><a href="#L-58"><span class="linenos">58</span></a>    <span class="k">def</span> <span class="nf">_T_world_mocap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
+</span><span id="L-59"><a href="#L-59"><span class="linenos">59</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="L-60"><a href="#L-60"><span class="linenos">60</span></a><span class="sd">        Get the transformation matrix from the world frame to the mocap system.</span>
+</span><span id="L-61"><a href="#L-61"><span class="linenos">61</span></a>
+</span><span id="L-62"><a href="#L-62"><span class="linenos">62</span></a><span class="sd">        Returns</span>
+</span><span id="L-63"><a href="#L-63"><span class="linenos">63</span></a><span class="sd">        -------</span>
+</span><span id="L-64"><a href="#L-64"><span class="linenos">64</span></a><span class="sd">        sm.SE3</span>
+</span><span id="L-65"><a href="#L-65"><span class="linenos">65</span></a><span class="sd">            Transformation matrix from world to mocap system.</span>
+</span><span id="L-66"><a href="#L-66"><span class="linenos">66</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="L-67"><a href="#L-67"><span class="linenos">67</span></a>        <span class="k">return</span> <span class="n">get_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -160,67 +152,66 @@
 
     </div>
     <a class="headerlink" href="#Mocap"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap-10"><a href="#Mocap-10"><span class="linenos">10</span></a><span class="k">class</span> <span class="nc">Mocap</span><span class="p">(</span><span class="n">BaseController</span><span class="p">):</span>
-</span><span id="Mocap-11"><a href="#Mocap-11"><span class="linenos">11</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap-12"><a href="#Mocap-12"><span class="linenos">12</span></a><span class="sd">    A controller class for handling motion capture (Mocap) data and robot transformations.</span>
-</span><span id="Mocap-13"><a href="#Mocap-13"><span class="linenos">13</span></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="Mocap-14"><a href="#Mocap-14"><span class="linenos">14</span></a>
-</span><span id="Mocap-15"><a href="#Mocap-15"><span class="linenos">15</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">robot</span><span class="p">:</span> <span class="n">BaseRobot</span><span class="p">,</span> <span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="Mocap-16"><a href="#Mocap-16"><span class="linenos">16</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap-17"><a href="#Mocap-17"><span class="linenos">17</span></a><span class="sd">        Initialize the Mocap controller.</span>
-</span><span id="Mocap-18"><a href="#Mocap-18"><span class="linenos">18</span></a>
-</span><span id="Mocap-19"><a href="#Mocap-19"><span class="linenos">19</span></a><span class="sd">        Parameters</span>
-</span><span id="Mocap-20"><a href="#Mocap-20"><span class="linenos">20</span></a><span class="sd">        ----------</span>
-</span><span id="Mocap-21"><a href="#Mocap-21"><span class="linenos">21</span></a><span class="sd">        args : Namespace</span>
-</span><span id="Mocap-22"><a href="#Mocap-22"><span class="linenos">22</span></a><span class="sd">            Arguments for the controller.</span>
-</span><span id="Mocap-23"><a href="#Mocap-23"><span class="linenos">23</span></a><span class="sd">        robot : Robot</span>
-</span><span id="Mocap-24"><a href="#Mocap-24"><span class="linenos">24</span></a><span class="sd">            Robot instance with model and data attributes.</span>
-</span><span id="Mocap-25"><a href="#Mocap-25"><span class="linenos">25</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="Mocap-26"><a href="#Mocap-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
-</span><span id="Mocap-27"><a href="#Mocap-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">_data</span>
-</span><span id="Mocap-28"><a href="#Mocap-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">_model</span>
-</span><span id="Mocap-29"><a href="#Mocap-29"><span class="linenos">29</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">robot</span> <span class="o">=</span> <span class="n">robot</span>
-</span><span id="Mocap-30"><a href="#Mocap-30"><span class="linenos">30</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">mocap_name</span>
-</span><span id="Mocap-31"><a href="#Mocap-31"><span class="linenos">31</span></a>
-</span><span id="Mocap-32"><a href="#Mocap-32"><span class="linenos">32</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">tcp_id</span>
-</span><span id="Mocap-33"><a href="#Mocap-33"><span class="linenos">33</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">()</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap-9"><a href="#Mocap-9"><span class="linenos"> 9</span></a><span class="k">class</span> <span class="nc">Mocap</span><span class="p">(</span><span class="n">BaseController</span><span class="p">):</span>
+</span><span id="Mocap-10"><a href="#Mocap-10"><span class="linenos">10</span></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap-11"><a href="#Mocap-11"><span class="linenos">11</span></a><span class="sd">    A controller class for handling motion capture (Mocap) data and robot transformations.</span>
+</span><span id="Mocap-12"><a href="#Mocap-12"><span class="linenos">12</span></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="Mocap-13"><a href="#Mocap-13"><span class="linenos">13</span></a>
+</span><span id="Mocap-14"><a href="#Mocap-14"><span class="linenos">14</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">:</span> <span class="n">BaseRobot</span><span class="p">,</span> <span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="Mocap-15"><a href="#Mocap-15"><span class="linenos">15</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap-16"><a href="#Mocap-16"><span class="linenos">16</span></a><span class="sd">        Initialize the Mocap controller.</span>
+</span><span id="Mocap-17"><a href="#Mocap-17"><span class="linenos">17</span></a>
+</span><span id="Mocap-18"><a href="#Mocap-18"><span class="linenos">18</span></a><span class="sd">        Parameters</span>
+</span><span id="Mocap-19"><a href="#Mocap-19"><span class="linenos">19</span></a><span class="sd">        ----------</span>
+</span><span id="Mocap-20"><a href="#Mocap-20"><span class="linenos">20</span></a><span class="sd">        args : Namespace</span>
+</span><span id="Mocap-21"><a href="#Mocap-21"><span class="linenos">21</span></a><span class="sd">            Arguments for the controller.</span>
+</span><span id="Mocap-22"><a href="#Mocap-22"><span class="linenos">22</span></a><span class="sd">        robot : Robot</span>
+</span><span id="Mocap-23"><a href="#Mocap-23"><span class="linenos">23</span></a><span class="sd">            Robot instance with model and data attributes.</span>
+</span><span id="Mocap-24"><a href="#Mocap-24"><span class="linenos">24</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="Mocap-25"><a href="#Mocap-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">data</span>
+</span><span id="Mocap-26"><a href="#Mocap-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">model</span>
+</span><span id="Mocap-27"><a href="#Mocap-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">robot</span> <span class="o">=</span> <span class="n">robot</span>
+</span><span id="Mocap-28"><a href="#Mocap-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">mocap_name</span>
+</span><span id="Mocap-29"><a href="#Mocap-29"><span class="linenos">29</span></a>
+</span><span id="Mocap-30"><a href="#Mocap-30"><span class="linenos">30</span></a>        <span class="k">if</span> <span class="s2">&quot;tcp&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">site_names</span><span class="p">:</span>
+</span><span id="Mocap-31"><a href="#Mocap-31"><span class="linenos">31</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">tcp_id</span>
+</span><span id="Mocap-32"><a href="#Mocap-32"><span class="linenos">32</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">()</span>
+</span><span id="Mocap-33"><a href="#Mocap-33"><span class="linenos">33</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_mocap</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_tcp</span>
 </span><span id="Mocap-34"><a href="#Mocap-34"><span class="linenos">34</span></a>
-</span><span id="Mocap-35"><a href="#Mocap-35"><span class="linenos">35</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_mocap</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_tcp</span>
-</span><span id="Mocap-36"><a href="#Mocap-36"><span class="linenos">36</span></a>
-</span><span id="Mocap-37"><a href="#Mocap-37"><span class="linenos">37</span></a>    <span class="nd">@property</span>
-</span><span id="Mocap-38"><a href="#Mocap-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="Mocap-39"><a href="#Mocap-39"><span class="linenos">39</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
-</span><span id="Mocap-40"><a href="#Mocap-40"><span class="linenos">40</span></a>
-</span><span id="Mocap-41"><a href="#Mocap-41"><span class="linenos">41</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="Mocap-42"><a href="#Mocap-42"><span class="linenos">42</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap-43"><a href="#Mocap-43"><span class="linenos">43</span></a><span class="sd">        Perform a single step of the Mocap controller, updating the robot pose based on mocap data.</span>
-</span><span id="Mocap-44"><a href="#Mocap-44"><span class="linenos">44</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="Mocap-45"><a href="#Mocap-45"><span class="linenos">45</span></a>        <span class="n">T_mocap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
-</span><span id="Mocap-46"><a href="#Mocap-46"><span class="linenos">46</span></a>        <span class="n">set_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">,</span> <span class="n">T_mocap</span><span class="p">)</span>
-</span><span id="Mocap-47"><a href="#Mocap-47"><span class="linenos">47</span></a>
-</span><span id="Mocap-48"><a href="#Mocap-48"><span class="linenos">48</span></a>    <span class="nd">@property</span>
-</span><span id="Mocap-49"><a href="#Mocap-49"><span class="linenos">49</span></a>    <span class="k">def</span> <span class="nf">_T_world_tcp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
-</span><span id="Mocap-50"><a href="#Mocap-50"><span class="linenos">50</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap-51"><a href="#Mocap-51"><span class="linenos">51</span></a><span class="sd">        Get the transformation matrix from the world frame to the TCP (Tool Center Point).</span>
-</span><span id="Mocap-52"><a href="#Mocap-52"><span class="linenos">52</span></a>
-</span><span id="Mocap-53"><a href="#Mocap-53"><span class="linenos">53</span></a><span class="sd">        Returns</span>
-</span><span id="Mocap-54"><a href="#Mocap-54"><span class="linenos">54</span></a><span class="sd">        -------</span>
-</span><span id="Mocap-55"><a href="#Mocap-55"><span class="linenos">55</span></a><span class="sd">        sm.SE3</span>
-</span><span id="Mocap-56"><a href="#Mocap-56"><span class="linenos">56</span></a><span class="sd">            Transformation matrix from world to TCP.</span>
-</span><span id="Mocap-57"><a href="#Mocap-57"><span class="linenos">57</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="Mocap-58"><a href="#Mocap-58"><span class="linenos">58</span></a>        <span class="k">return</span> <span class="n">make_tf</span><span class="p">(</span><span class="n">pos</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">site</span><span class="p">(</span><span class="s2">&quot;tcp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xpos</span><span class="p">,</span> <span class="n">ori</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">site</span><span class="p">(</span><span class="s2">&quot;tcp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xmat</span><span class="p">)</span>
-</span><span id="Mocap-59"><a href="#Mocap-59"><span class="linenos">59</span></a>
-</span><span id="Mocap-60"><a href="#Mocap-60"><span class="linenos">60</span></a>    <span class="nd">@property</span>
-</span><span id="Mocap-61"><a href="#Mocap-61"><span class="linenos">61</span></a>    <span class="k">def</span> <span class="nf">_T_world_mocap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
-</span><span id="Mocap-62"><a href="#Mocap-62"><span class="linenos">62</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap-63"><a href="#Mocap-63"><span class="linenos">63</span></a><span class="sd">        Get the transformation matrix from the world frame to the mocap system.</span>
-</span><span id="Mocap-64"><a href="#Mocap-64"><span class="linenos">64</span></a>
-</span><span id="Mocap-65"><a href="#Mocap-65"><span class="linenos">65</span></a><span class="sd">        Returns</span>
-</span><span id="Mocap-66"><a href="#Mocap-66"><span class="linenos">66</span></a><span class="sd">        -------</span>
-</span><span id="Mocap-67"><a href="#Mocap-67"><span class="linenos">67</span></a><span class="sd">        sm.SE3</span>
-</span><span id="Mocap-68"><a href="#Mocap-68"><span class="linenos">68</span></a><span class="sd">            Transformation matrix from world to mocap system.</span>
-</span><span id="Mocap-69"><a href="#Mocap-69"><span class="linenos">69</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="Mocap-70"><a href="#Mocap-70"><span class="linenos">70</span></a>        <span class="k">return</span> <span class="n">get_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span>
+</span><span id="Mocap-35"><a href="#Mocap-35"><span class="linenos">35</span></a>    <span class="nd">@property</span>
+</span><span id="Mocap-36"><a href="#Mocap-36"><span class="linenos">36</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="Mocap-37"><a href="#Mocap-37"><span class="linenos">37</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
+</span><span id="Mocap-38"><a href="#Mocap-38"><span class="linenos">38</span></a>
+</span><span id="Mocap-39"><a href="#Mocap-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="Mocap-40"><a href="#Mocap-40"><span class="linenos">40</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap-41"><a href="#Mocap-41"><span class="linenos">41</span></a><span class="sd">        Perform a single step of the Mocap controller, updating the robot pose based on mocap data.</span>
+</span><span id="Mocap-42"><a href="#Mocap-42"><span class="linenos">42</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="Mocap-43"><a href="#Mocap-43"><span class="linenos">43</span></a>        <span class="n">T_mocap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
+</span><span id="Mocap-44"><a href="#Mocap-44"><span class="linenos">44</span></a>        <span class="n">set_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">,</span> <span class="n">T_mocap</span><span class="p">)</span>
+</span><span id="Mocap-45"><a href="#Mocap-45"><span class="linenos">45</span></a>
+</span><span id="Mocap-46"><a href="#Mocap-46"><span class="linenos">46</span></a>    <span class="nd">@property</span>
+</span><span id="Mocap-47"><a href="#Mocap-47"><span class="linenos">47</span></a>    <span class="k">def</span> <span class="nf">_T_world_tcp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
+</span><span id="Mocap-48"><a href="#Mocap-48"><span class="linenos">48</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap-49"><a href="#Mocap-49"><span class="linenos">49</span></a><span class="sd">        Get the transformation matrix from the world frame to the TCP (Tool Center Point).</span>
+</span><span id="Mocap-50"><a href="#Mocap-50"><span class="linenos">50</span></a>
+</span><span id="Mocap-51"><a href="#Mocap-51"><span class="linenos">51</span></a><span class="sd">        Returns</span>
+</span><span id="Mocap-52"><a href="#Mocap-52"><span class="linenos">52</span></a><span class="sd">        -------</span>
+</span><span id="Mocap-53"><a href="#Mocap-53"><span class="linenos">53</span></a><span class="sd">        sm.SE3</span>
+</span><span id="Mocap-54"><a href="#Mocap-54"><span class="linenos">54</span></a><span class="sd">            Transformation matrix from world to TCP.</span>
+</span><span id="Mocap-55"><a href="#Mocap-55"><span class="linenos">55</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="Mocap-56"><a href="#Mocap-56"><span class="linenos">56</span></a>        <span class="k">return</span> <span class="n">get_site_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span><span class="p">)</span>
+</span><span id="Mocap-57"><a href="#Mocap-57"><span class="linenos">57</span></a>
+</span><span id="Mocap-58"><a href="#Mocap-58"><span class="linenos">58</span></a>    <span class="nd">@property</span>
+</span><span id="Mocap-59"><a href="#Mocap-59"><span class="linenos">59</span></a>    <span class="k">def</span> <span class="nf">_T_world_mocap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sm</span><span class="o">.</span><span class="n">SE3</span><span class="p">:</span>
+</span><span id="Mocap-60"><a href="#Mocap-60"><span class="linenos">60</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap-61"><a href="#Mocap-61"><span class="linenos">61</span></a><span class="sd">        Get the transformation matrix from the world frame to the mocap system.</span>
+</span><span id="Mocap-62"><a href="#Mocap-62"><span class="linenos">62</span></a>
+</span><span id="Mocap-63"><a href="#Mocap-63"><span class="linenos">63</span></a><span class="sd">        Returns</span>
+</span><span id="Mocap-64"><a href="#Mocap-64"><span class="linenos">64</span></a><span class="sd">        -------</span>
+</span><span id="Mocap-65"><a href="#Mocap-65"><span class="linenos">65</span></a><span class="sd">        sm.SE3</span>
+</span><span id="Mocap-66"><a href="#Mocap-66"><span class="linenos">66</span></a><span class="sd">            Transformation matrix from world to mocap system.</span>
+</span><span id="Mocap-67"><a href="#Mocap-67"><span class="linenos">67</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="Mocap-68"><a href="#Mocap-68"><span class="linenos">68</span></a>        <span class="k">return</span> <span class="n">get_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -232,33 +223,32 @@
                                         <input id="Mocap.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
             
-        <span class="name">Mocap</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">args</span><span class="p">:</span> <span class="nb">dict</span>,</span><span class="param">	<span class="n">robot</span><span class="p">:</span> <span class="n"><a href="../../robots/base_robot.html#BaseRobot">robots.base_robot.BaseRobot</a></span>,</span><span class="param">	<span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;mocap&#39;</span></span>)</span>
+        <span class="name">Mocap</span><span class="signature pdoc-code condensed">(<span class="param"><span class="n">robot</span><span class="p">:</span> <span class="n"><a href="../../robots/base_robot.html#BaseRobot">robots.base_robot.BaseRobot</a></span>, </span><span class="param"><span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;mocap&#39;</span></span>)</span>
 
                 <label class="view-source-button" for="Mocap.__init__-view-source"><span>View Source</span></label>
 
     </div>
     <a class="headerlink" href="#Mocap.__init__"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap.__init__-15"><a href="#Mocap.__init__-15"><span class="linenos">15</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">robot</span><span class="p">:</span> <span class="n">BaseRobot</span><span class="p">,</span> <span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="Mocap.__init__-16"><a href="#Mocap.__init__-16"><span class="linenos">16</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap.__init__-17"><a href="#Mocap.__init__-17"><span class="linenos">17</span></a><span class="sd">        Initialize the Mocap controller.</span>
-</span><span id="Mocap.__init__-18"><a href="#Mocap.__init__-18"><span class="linenos">18</span></a>
-</span><span id="Mocap.__init__-19"><a href="#Mocap.__init__-19"><span class="linenos">19</span></a><span class="sd">        Parameters</span>
-</span><span id="Mocap.__init__-20"><a href="#Mocap.__init__-20"><span class="linenos">20</span></a><span class="sd">        ----------</span>
-</span><span id="Mocap.__init__-21"><a href="#Mocap.__init__-21"><span class="linenos">21</span></a><span class="sd">        args : Namespace</span>
-</span><span id="Mocap.__init__-22"><a href="#Mocap.__init__-22"><span class="linenos">22</span></a><span class="sd">            Arguments for the controller.</span>
-</span><span id="Mocap.__init__-23"><a href="#Mocap.__init__-23"><span class="linenos">23</span></a><span class="sd">        robot : Robot</span>
-</span><span id="Mocap.__init__-24"><a href="#Mocap.__init__-24"><span class="linenos">24</span></a><span class="sd">            Robot instance with model and data attributes.</span>
-</span><span id="Mocap.__init__-25"><a href="#Mocap.__init__-25"><span class="linenos">25</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="Mocap.__init__-26"><a href="#Mocap.__init__-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
-</span><span id="Mocap.__init__-27"><a href="#Mocap.__init__-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">_data</span>
-</span><span id="Mocap.__init__-28"><a href="#Mocap.__init__-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">_model</span>
-</span><span id="Mocap.__init__-29"><a href="#Mocap.__init__-29"><span class="linenos">29</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">robot</span> <span class="o">=</span> <span class="n">robot</span>
-</span><span id="Mocap.__init__-30"><a href="#Mocap.__init__-30"><span class="linenos">30</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">mocap_name</span>
-</span><span id="Mocap.__init__-31"><a href="#Mocap.__init__-31"><span class="linenos">31</span></a>
-</span><span id="Mocap.__init__-32"><a href="#Mocap.__init__-32"><span class="linenos">32</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">tcp_id</span>
-</span><span id="Mocap.__init__-33"><a href="#Mocap.__init__-33"><span class="linenos">33</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">()</span>
-</span><span id="Mocap.__init__-34"><a href="#Mocap.__init__-34"><span class="linenos">34</span></a>
-</span><span id="Mocap.__init__-35"><a href="#Mocap.__init__-35"><span class="linenos">35</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_mocap</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_tcp</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap.__init__-14"><a href="#Mocap.__init__-14"><span class="linenos">14</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">:</span> <span class="n">BaseRobot</span><span class="p">,</span> <span class="n">mocap_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;mocap&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="Mocap.__init__-15"><a href="#Mocap.__init__-15"><span class="linenos">15</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap.__init__-16"><a href="#Mocap.__init__-16"><span class="linenos">16</span></a><span class="sd">        Initialize the Mocap controller.</span>
+</span><span id="Mocap.__init__-17"><a href="#Mocap.__init__-17"><span class="linenos">17</span></a>
+</span><span id="Mocap.__init__-18"><a href="#Mocap.__init__-18"><span class="linenos">18</span></a><span class="sd">        Parameters</span>
+</span><span id="Mocap.__init__-19"><a href="#Mocap.__init__-19"><span class="linenos">19</span></a><span class="sd">        ----------</span>
+</span><span id="Mocap.__init__-20"><a href="#Mocap.__init__-20"><span class="linenos">20</span></a><span class="sd">        args : Namespace</span>
+</span><span id="Mocap.__init__-21"><a href="#Mocap.__init__-21"><span class="linenos">21</span></a><span class="sd">            Arguments for the controller.</span>
+</span><span id="Mocap.__init__-22"><a href="#Mocap.__init__-22"><span class="linenos">22</span></a><span class="sd">        robot : Robot</span>
+</span><span id="Mocap.__init__-23"><a href="#Mocap.__init__-23"><span class="linenos">23</span></a><span class="sd">            Robot instance with model and data attributes.</span>
+</span><span id="Mocap.__init__-24"><a href="#Mocap.__init__-24"><span class="linenos">24</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="Mocap.__init__-25"><a href="#Mocap.__init__-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">data</span>
+</span><span id="Mocap.__init__-26"><a href="#Mocap.__init__-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">model</span>
+</span><span id="Mocap.__init__-27"><a href="#Mocap.__init__-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">robot</span> <span class="o">=</span> <span class="n">robot</span>
+</span><span id="Mocap.__init__-28"><a href="#Mocap.__init__-28"><span class="linenos">28</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="n">mocap_name</span>
+</span><span id="Mocap.__init__-29"><a href="#Mocap.__init__-29"><span class="linenos">29</span></a>
+</span><span id="Mocap.__init__-30"><a href="#Mocap.__init__-30"><span class="linenos">30</span></a>        <span class="k">if</span> <span class="s2">&quot;tcp&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">site_names</span><span class="p">:</span>
+</span><span id="Mocap.__init__-31"><a href="#Mocap.__init__-31"><span class="linenos">31</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">tcp_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">tcp_id</span>
+</span><span id="Mocap.__init__-32"><a href="#Mocap.__init__-32"><span class="linenos">32</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">()</span>
+</span><span id="Mocap.__init__-33"><a href="#Mocap.__init__-33"><span class="linenos">33</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_mocap</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_world_tcp</span>
 </span></pre></div>
 
 
@@ -285,28 +275,6 @@ robot : Robot
     
 
                             </div>
-                            <div id="Mocap.tcp_id" class="classattr">
-                                <div class="attr variable">
-            <span class="name">tcp_id</span>
-
-        
-    </div>
-    <a class="headerlink" href="#Mocap.tcp_id"></a>
-    
-    
-
-                            </div>
-                            <div id="Mocap.T_target" class="classattr">
-                                <div class="attr variable">
-            <span class="name">T_target</span>
-
-        
-    </div>
-    <a class="headerlink" href="#Mocap.T_target"></a>
-    
-    
-
-                            </div>
                             <div id="Mocap.name" class="classattr">
                                         <input id="Mocap.name-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr variable">
@@ -316,9 +284,9 @@ robot : Robot
 
     </div>
     <a class="headerlink" href="#Mocap.name"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap.name-37"><a href="#Mocap.name-37"><span class="linenos">37</span></a>    <span class="nd">@property</span>
-</span><span id="Mocap.name-38"><a href="#Mocap.name-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="Mocap.name-39"><a href="#Mocap.name-39"><span class="linenos">39</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap.name-35"><a href="#Mocap.name-35"><span class="linenos">35</span></a>    <span class="nd">@property</span>
+</span><span id="Mocap.name-36"><a href="#Mocap.name-36"><span class="linenos">36</span></a>    <span class="k">def</span> <span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="Mocap.name-37"><a href="#Mocap.name-37"><span class="linenos">37</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span>
 </span></pre></div>
 
 
@@ -336,12 +304,12 @@ robot : Robot
 
     </div>
     <a class="headerlink" href="#Mocap.step"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap.step-41"><a href="#Mocap.step-41"><span class="linenos">41</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="Mocap.step-42"><a href="#Mocap.step-42"><span class="linenos">42</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="Mocap.step-43"><a href="#Mocap.step-43"><span class="linenos">43</span></a><span class="sd">        Perform a single step of the Mocap controller, updating the robot pose based on mocap data.</span>
-</span><span id="Mocap.step-44"><a href="#Mocap.step-44"><span class="linenos">44</span></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="Mocap.step-45"><a href="#Mocap.step-45"><span class="linenos">45</span></a>        <span class="n">T_mocap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
-</span><span id="Mocap.step-46"><a href="#Mocap.step-46"><span class="linenos">46</span></a>        <span class="n">set_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">,</span> <span class="n">T_mocap</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="Mocap.step-39"><a href="#Mocap.step-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="Mocap.step-40"><a href="#Mocap.step-40"><span class="linenos">40</span></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="Mocap.step-41"><a href="#Mocap.step-41"><span class="linenos">41</span></a><span class="sd">        Perform a single step of the Mocap controller, updating the robot pose based on mocap data.</span>
+</span><span id="Mocap.step-42"><a href="#Mocap.step-42"><span class="linenos">42</span></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="Mocap.step-43"><a href="#Mocap.step-43"><span class="linenos">43</span></a>        <span class="n">T_mocap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_target</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_T_mocap_tcp</span><span class="o">.</span><span class="n">inv</span><span class="p">()</span>
+</span><span id="Mocap.step-44"><a href="#Mocap.step-44"><span class="linenos">44</span></a>        <span class="n">set_mocap_pose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">,</span> <span class="n">T_mocap</span><span class="p">)</span>
 </span></pre></div>
 
 

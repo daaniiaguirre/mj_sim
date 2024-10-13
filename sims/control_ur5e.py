@@ -1,23 +1,21 @@
 import argparse
 import logging
-import queue
 import sys
-import time
 from threading import Lock
 
 import glfw
 import mujoco as mj
-import mujoco.viewer
 import spatialmath as sm
 
 from robots.ur_robot import URRobot
+from sims import BaseSim
 from utils.helpers import Bool
 
 # from sensors.camera import Camera
 from utils.mj import attach, get_mj_data, get_mj_model
 
 
-class MjSim:
+class MjSim(BaseSim):
     def __init__(self, args) -> None:
         """
         Initialize the MjSim class with the given arguments.
@@ -39,15 +37,12 @@ class MjSim:
         self._scene_path = self._args.scene_path
         self._model = get_mj_model(scene_path=self._scene_path)
         self._data = get_mj_data(self._model)
-        self.frequency = 500.0
-        self.dt = 1 / self.frequency
-        self._model.opt.timestep = self.dt
 
         # lock to set state
         self._lock = Lock()
 
         # UR5e robot interface
-        self.ur5e = URRobot(args, self._data, self._model, robot_type=URRobot.Type.UR5e)
+        self.ur5e = URRobot(self._data, self._model, robot_type=URRobot.Type.UR5e)
 
         # camera in scene
         # self.cam = Camera(self._args, self._model, self._data, "cam")
@@ -60,7 +55,15 @@ class MjSim:
             self.ur5e.T_world_base @ self.ur5e.get_ee_pose(),
         )
 
-    def keyboard_callback(self, key) -> None:
+    @property
+    def data(self) -> mj.MjData:
+        return self._data
+
+    @property
+    def model(self) -> mj.MjModel:
+        return self._model
+
+    def keyboard_callback(self, key: int) -> None:
         """
         Handle keyboard input during the simulation.
 
@@ -77,14 +80,14 @@ class MjSim:
         ----------
         None
         """
-        if key == glfw.KEY_SPACE:
+        if key is glfw.KEY_SPACE:
             print("Hello, MuJoCo engineer!")
             self.ur5e.move_l(self.ur5e.get_ee_pose() @ sm.SE3.Tz(0.2))
 
-        elif key == glfw.KEY_PERIOD:
+        elif key is glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
 
-        elif key == glfw.KEY_COMMA:
+        elif key is glfw.KEY_COMMA:
             print("Shoot! I just took a picture")
             self.cam.shoot()
 
@@ -103,58 +106,6 @@ class MjSim:
 
         if not self._args.manual_ctrl:
             self.ur5e.step()
-
-    def run(self) -> None:
-        """
-        Run the main simulation loop with the MuJoCo viewer.
-
-        This method starts the MuJoCo viewer, manages keyboard events, synchronizes the viewer
-        with the simulation, and controls the timing of each simulation step. It also renders
-        the camera view if the camera is enabled.
-
-        Returns
-        ----------
-        None
-        """
-
-        if self._args.headless:
-            print("Running MuJoCo Headless...")
-            while True:
-                mj.mj_step(self._model, self._data)
-                self.control_loop()
-
-        # in order to enable camera rendering in main thread, queue the key events
-        key_queue = queue.Queue()
-
-        with mj.viewer.launch_passive(
-            model=self._model,
-            data=self._data,
-            key_callback=lambda key: key_queue.put(key),
-        ) as viewer:
-            if hasattr(self, "cam"):
-                self.cam._renderer.render()
-
-            # toggle site frame visualization.
-            if self._args.show_site_frames:
-                viewer.opt.frame = mj.mjtFrame.mjFRAME_SITE
-
-            while viewer.is_running():
-                step_start = time.time()
-
-                while not key_queue.empty():
-                    self.keyboard_callback(key_queue.get())
-
-                # step simulation one time step
-                mj.mj_step(self._model, self._data)
-
-                # call control loop
-                self.control_loop()
-
-                viewer.sync()
-
-                time_until_next_step = self.dt - (time.time() - step_start)
-                if time_until_next_step > 0:
-                    time.sleep(time_until_next_step)
 
 
 _logger = logging.getLogger("mj_sim")

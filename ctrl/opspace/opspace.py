@@ -8,10 +8,10 @@ from robots.base_robot import BaseRobot
 
 
 class OpSpace(BaseController):
-    def __init__(self, args, robot: BaseRobot) -> None:
-        self._args = args
-        self._data = robot._data
-        self._model = robot._model
+    def __init__(self, robot: BaseRobot, gravity_comp: bool = True) -> None:
+        self._data = robot.data
+        self._model = robot.model
+        self.gravity_comp = gravity_comp
 
         # Cartesian impedance control gains.
         self.impedance_pos = np.asarray([10000.0, 10000.0, 10000.0])  # [N/m]
@@ -98,7 +98,7 @@ class OpSpace(BaseController):
             tau += (np.eye(self.robot.info.n_joints) - self.robot.J.T @ Jbar.T) @ ddq
 
         # Add gravity compensation.
-        if self._args.gravity_comp:
+        if self.gravity_comp:
             tau += self.robot.c
 
         # Set the control signal and step the simulation.

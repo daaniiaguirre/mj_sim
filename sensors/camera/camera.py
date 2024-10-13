@@ -1,35 +1,43 @@
 import os
 from datetime import datetime
+from typing import Tuple
 
 import cv2
 import mujoco as mj
 import numpy as np
 import spatialmath as sm
 
-from utils.rtb import make_tf
+from utils.mj import cam_name2id, get_cam_pose
+from utils.sm import make_tf
 from utils.vis import pcwrite
 
 
 class Camera:
-    def __init__(self, args, model, data, cam_name: str = "", save_dir="data/img/"):
+    def __init__(
+        self,
+        model,
+        data,
+        cam_name: str = "",
+        save_dir="data/img/",
+        width: int = 640,
+        height: int = 480,
+    ):
         """Initialize Camera instance.
 
         Args:
-        - args: Arguments containing camera width and height.
         - model: Mujoco model.
         - data: Mujoco data.
         - cam_name: Name of the camera.
         - save_dir: Directory to save captured images.
         """
-        self._args = args
         self._cam_name = cam_name
         self._model = model
         self._data = data
         self._save_dir = save_dir + self._cam_name + "/"
 
-        self._width = self._args.cam_width
-        self._height = self._args.cam_height
-        self._cam_id = self._data.cam(self._cam_name).id
+        self._width = width
+        self._height = height
+        self._cam_id = cam_name2id(self._cam_name)
 
         self._renderer = mj.Renderer(self._model, self._height, self._width)
         self._camera = mj.MjvCamera()
@@ -123,6 +131,7 @@ class Camera:
         Returns:
         np.ndarray: The 4x4 homogeneous transformation matrix representing the camera's pose.
         """
+        return get_cam_pose(self._data, self._model, self.name)
         pos = self._data.cam(self._cam_id).xpos
         rot = self._data.cam(self._cam_id).xmat.reshape(3, 3)
 
@@ -239,21 +248,26 @@ class Camera:
 
         return points_camera
 
-    def shoot(self, autosave: bool = False) -> None:
+    def capture(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
-        Captures a new rgb image, depth image and point cloud from the camera.
-        Args:
-        - autosave: If the camera rgb image, depth image and point cloud should be saved.
+        Capture a new RGB image, depth image, point cloud, and segmentation image from the camera.
 
-        Returns:
-        - None.
+        This method captures the current view from the camera in the simulation, returning an RGB image,
+        a depth image, a point cloud, and a segmentation image. The RGB image contains color information,
+        the depth image captures the distance to objects, the point cloud provides 3D spatial data, and the
+        segmentation image contains object labels for each pixel.
+
+        Returns
+        -------
+        Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
+            A tuple containing:
+            - RGB image (np.ndarray): The captured color image.
+            - Depth image (np.ndarray): The captured depth information.
+            - Point cloud (np.ndarray): The 3D point cloud from the camera's perspective.
+            - Segmentation image (np.ndarray): The image containing object segmentation labels.
         """
-        self._image = self.image
-        self._depth_image = self.depth_image
-        self._point_cloud = self.point_cloud
-        self._seg_image = self.seg_image
-        if autosave:
-            self.save()
+        return self.image, self.depth_image, self.point_cloud, self.seg_image
+        return self._image, self._depth_image, self._point_cloud, self._seg_image
 
     def save(self, img_name: str = "") -> None:
         """Saves the captured image and depth information.

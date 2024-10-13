@@ -6,6 +6,7 @@ from spatialmath import SE3
 
 from utils.mj import (
     JointType,
+    ObjType,
     actuator_id2name,
     actuator_name2id,
     apply_wrench,
@@ -33,6 +34,7 @@ from utils.mj import (
     get_body_parent_id,
     get_body_parent_name,
     get_body_pose,
+    get_body_sites,
     get_cam_ids,
     get_cam_names,
     get_cam_pose,
@@ -65,12 +67,18 @@ from utils.mj import (
     get_model_actuator_names,
     get_model_body_ids,
     get_model_body_names,
+    get_model_camera_ids,
+    get_model_camera_names,
     get_model_geom_ids,
     get_model_geom_names,
     get_model_joint_dof_indxs,
     get_model_joint_ids,
     get_model_joint_names,
     get_model_joint_qpos_indxs,
+    get_model_sensor_ids,
+    get_model_sensor_names,
+    get_model_site_ids,
+    get_model_site_names,
     get_number_of_activation_states,
     get_number_of_actuators,
     get_number_of_bodies,
@@ -85,6 +93,8 @@ from utils.mj import (
     get_sensor_data,
     get_sensor_ids,
     get_sensor_names,
+    get_sensor_obj_id,
+    get_sensor_obj_type,
     get_site_ids,
     get_site_names,
     get_site_pose,
@@ -205,7 +215,7 @@ def test_get_number_of_sites(setup_scene):
     m, _ = setup_scene
     num_sites = get_number_of_sites(m)
     assert isinstance(num_sites, int)
-    assert num_sites == 1
+    assert num_sites == 2
 
 
 def test_get_number_of_cameras(setup_scene):
@@ -393,13 +403,13 @@ def test_get_site_names(setup_scene):
     m, d = setup_scene
     site_names = get_site_names(m)
     assert isinstance(site_names, list)
-    assert site_names == ["tcp"]
+    assert site_names == ["tcp", "test"]
 
 
 def test_get_site_ids(setup_scene):
     m, d = setup_scene
     site_ids = get_site_ids(m)
-    assert site_ids == [0]
+    assert site_ids == [0, 1]
 
 
 def test_get_geom_names(setup_scene):
@@ -529,7 +539,6 @@ def test_get_geom_pose(setup_scene):
 
 def test_get_cam_pose(setup_scene):
     m, d = setup_scene
-    mj.mj_step(m, d)
     cam_name = "cam"
     cam_pose = get_cam_pose(d, m, cam_name)
     goal = SE3(
@@ -978,7 +987,6 @@ def test_set_mocap_pose(setup_scene):
 
 def test_get_site_pose(setup_scene):
     m, d = setup_scene
-    mj.mj_step(m, d)
     site_name = "tcp"
     site_pose = get_site_pose(d, m, site_name)
     expected_pose = sm.SE3(
@@ -1030,10 +1038,9 @@ def test_get_bodies_in_contact(setup_scene):
 
 def test_get_joint_pos(setup_scene):
     m, d = setup_scene
-    mj.mj_step(m, d)
-    joint_name = "elbow"
+    joint_name = "shoulder_pan"
     joint_pos = get_joint_pos(d, m, joint_name)
-    expected_pos = np.array([-0.16650131, 0.20368059, 0.24855046])
+    expected_pos = np.array([0.22224516, 0.37556606, 0.25090961])
     assert np.allclose(joint_pos, expected_pos)
 
 
@@ -1095,3 +1102,78 @@ def test_set_gravity(setup_scene):
     assert get_body_gravity(m, body_name)
     set_body_gravity(m, "flange_tool", enable=False)
     assert not get_body_gravity(m, body_name)
+
+
+def test_get_body_sites(setup_scene):
+    m, d = setup_scene
+    body_name = "flange"
+    site_ids = get_body_sites(m, body_name)
+    assert site_ids == [0]
+
+
+def test_get_camera_ids(setup_scene):
+    m, d = setup_scene
+    all_cam_ids = get_cam_ids(m)
+    assert all_cam_ids == [0]
+
+
+def test_get_camera_names(setup_scene):
+    m, d = setup_scene
+    all_cam_names = get_cam_names(m)
+    assert all_cam_names == ["cam"]
+
+
+def test_get_model_camera_ids(setup_scene):
+    m, d = setup_scene
+    model_name = "ur5e"
+    model_camera_ids = get_model_camera_ids(m, model_name)
+    assert model_camera_ids == []
+
+
+def test_get_model_camera_names(setup_scene):
+    m, d = setup_scene
+    model_name = "ur5e"
+    model_camera_names = get_model_camera_names(m, model_name)
+    assert model_camera_names == []
+
+
+def test_get_model_site_ids(setup_scene):
+    m, d = setup_scene
+    model_name = "ur5e"
+    model_site_ids = get_model_site_ids(m, model_name)
+    assert model_site_ids == [0]
+
+
+def test_get_model_site_names(setup_scene):
+    m, d = setup_scene
+    model_name = "ur5e"
+    model_site_names = get_model_site_names(m, model_name)
+    assert model_site_names == ["tcp"]
+
+
+def test_get_model_sensor_ids(setup_scene):
+    m, d = setup_scene
+    model_name = "ur5e"
+    model_sensor_ids = get_model_sensor_ids(m, model_name)
+    assert model_sensor_ids == [0, 1]
+
+
+def test_get_model_sensor_names(setup_scene):
+    m, d = setup_scene
+    model_name = "ur5e"
+    model_sensor_names = get_model_sensor_names(m, model_name)
+    assert model_sensor_names == ["force", "torque"]
+
+
+def test_get_sensor_obj_id(setup_scene):
+    m, d = setup_scene
+    sensor_name = "force"
+    obj_id = get_sensor_obj_id(m, sensor_name)
+    assert obj_id == sensor_name2id(m, sensor_name)
+
+
+def test_get_sensor_obj_type(setup_scene):
+    m, d = setup_scene
+    sensor_name = "force"
+    obj_type = get_sensor_obj_type(m, sensor_name)
+    assert obj_type == ObjType.SITE

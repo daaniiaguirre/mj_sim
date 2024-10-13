@@ -13,27 +13,117 @@ from utils.mj import (
     get_joint_dq,
     get_joint_q,
     get_number_of_dof,
+    set_actuator_ctrl,
     site_name2id,
 )
 
 
 class BaseRobot(ABC):
-    pass
+    """
+    Base class for robot simulation in MuJoCo.
+
+    This class provides a framework for simulating robots in MuJoCo environments. It defines
+    key properties and methods that should be implemented in child classes, including access
+    to the robot's model, data, and control mechanisms.
+    """
 
     @property
     @abstractmethod
     def name(self) -> str:
         """
-        Name of the robot.
+        Get the name of the robot.
+
+        This property returns the name of the robot as a string. The name is typically a unique identifier
+        used to distinguish between different robots in the simulation environment.
+
+        Returns
+        -------
+        str
+            The name of the robot as a string.
         """
         raise NotImplementedError("property 'name' must be implemented in robot.")
 
     @property
     @abstractmethod
+    def data(self) -> mj.MjData:
+        """
+        Access the current simulation data.
+
+        This property provides access to an instance of the `MjData` class, which contains the dynamic
+        simulation state. This includes quantities such as joint positions, velocities,
+        actuator forces, and sensory information. The `MjData` object is updated at each simulation step
+        and can be used to inspect the real-time state of the robot during the simulation.
+
+        Returns
+        -------
+        mj.MjData
+            An object representing the current dynamic state of the simulation.
+        """
+        raise NotImplementedError("property 'data' must be implemented in robot.")
+
+    @property
+    @abstractmethod
+    def model(self) -> mj.MjModel:
+        """
+        Access the model of the MuJoCo simulation.
+
+        This property returns an instance of the `MjModel` class, which describes the physical and
+        mechanical properties of the simulation. The `MjModel` object contains static information about the
+        robot such as its kinematic tree, inertial properties, joint and actuator definitions, and geometry
+        configurations. It is used to define the robot's structure and behavior within the simulation.
+
+        Returns
+        -------
+        mj.MjModel
+            An object representing the static model of the robot and overall MuJoCo simulation.
+        """
+        raise NotImplementedError("property 'model' must be implemented in robot.")
+
+    @property
+    @abstractmethod
     def info(self) -> RobotInfo:
+        """
+        Get detailed information about the robot.
+
+        This property returns an instance of the `RobotInfo` class, which provides comprehensive
+        details about the robot's structure and components. This includes information on the robot's
+        bodies, joints, actuators, and geometries, among other attributes. The `RobotInfo` instance
+        can be used to access various properties such as the number of joints, actuator limits, joint
+        limits, and more.
+
+        Returns
+        -------
+        RobotInfo
+            An object containing detailed information about the robot's configuration and components.
+        """
         raise NotImplementedError(
             "property 'info' of type RobotInfo must be implemented in robot."
         )
+
+    @abstractmethod
+    def step(self) -> None:
+        """
+        Perform a step in the controller.
+
+        This method calls the `step()` method of the controller object and
+        before doing so it checks if there are any tasks to be performed in
+        the robot task queue
+        """
+        raise NotImplementedError("method 'step' must be implemented in robot.")
+
+    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
+        """
+        This function sends the control signal to the simulated robot.
+
+        Args
+        ----------
+                x (Union[list, np.ndarray]): control signal
+        """
+        assert len(x) == self.info.n_actuators
+        [
+            set_actuator_ctrl(self.data, self.model, an, x[i])
+            for i, an in enumerate(self.info.actuator_names)
+        ]
 
     @property
     def T_world_base(self) -> sm.SE3:
@@ -150,28 +240,6 @@ class BaseRobot(ABC):
             self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
 
         return self._Mx
-
-    @abstractmethod
-    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        """
-        This function sends the control signal to the simulated robot.
-
-        Args
-        ----------
-                x (Union[list, np.ndarray]): control signal
-        """
-        raise NotImplementedError("method 'set_ctrl' must be implemented in robot.")
-
-    @abstractmethod
-    def step(self) -> None:
-        """
-        Perform a step in the controller.
-
-        This method calls the `step()` method of the controller object and
-        before doing so it checks if there are any tasks to be performed in
-        the robot task queue
-        """
-        raise NotImplementedError("method 'step' must be implemented in robot.")
 
     @property
     def q(self) -> np.ndarray:

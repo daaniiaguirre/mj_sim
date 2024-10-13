@@ -5,14 +5,14 @@ import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
 from robots import BaseRobot
-from utils.mj import get_joint_dim, site_name2id
+from utils.mj import get_joint_dim, set_body_gravity, site_name2id
 
 
 class DiffIk(BaseController):
-    def __init__(self, args, robot: BaseRobot) -> None:
-        self._args = args
-        self._data = robot._data
-        self._model = robot._model
+    def __init__(self, robot: BaseRobot, gravity_comp: bool = True) -> None:
+        self._data = robot.data
+        self._model = robot.model
+        self.gravity_comp = gravity_comp
 
         # Integration timestep in seconds. This corresponds to the amount of time the joint
         # velocities will be integrated for to obtain the desired joint positions.
@@ -23,9 +23,11 @@ class DiffIk(BaseController):
         self.damping: float = 1e-4
 
         # Whether to enable gravity compensation.
-        if self._args.gravity_comp:
-            body_ids = robot.info._body_ids
-            self._model.body_gravcomp[body_ids] = 1.0
+        if self.gravity_comp:
+            [
+                set_body_gravity(self._model, bid, enable=False)
+                for bid in robot.info._body_ids
+            ]
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.
         self.max_angvel = 0.0

@@ -1,24 +1,25 @@
-import numpy as np
-import spatialmath.base as smb
-import spatialmath as sm
-
-from utils.rtb import (
-    make_tf,
-    is_R_valid,
-    is_ori_valid,
-    make_R_valid,
-    csvread,
-    trapezoidal_times,
-    ctraj,
-    jtraj,
-    cubic_interpolation,
-    save_traj,
-    load_traj,
-)
-import pytest
-import pandas as pd
-import tempfile
 import os
+import tempfile
+
+import numpy as np
+import pandas as pd
+import pytest
+import spatialmath as sm
+import spatialmath.base as smb
+
+from utils.sm import (
+    csvread,
+    ctraj,
+    cubic_interpolation,
+    is_ori_valid,
+    is_R_valid,
+    jtraj,
+    load_traj,
+    make_R_valid,
+    make_tf,
+    save_traj,
+    trapezoidal_times,
+)
 
 
 # Test make_tf

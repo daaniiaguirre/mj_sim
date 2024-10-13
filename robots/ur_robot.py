@@ -21,11 +21,10 @@ from utils.mj import (
     get_actuator_ctrl,
     get_sensor_data,
     get_site_pose,
-    set_actuator_ctrl,
     set_joint_q,
     site_name2id,
 )
-from utils.rtb import ctraj, jtraj, make_tf
+from utils.sm import ctraj, jtraj, make_tf
 
 
 class URRobot(BaseRobot):
@@ -34,8 +33,7 @@ class URRobot(BaseRobot):
         UR5e = "ur5e"
         UR10e = "ur10e"
 
-    def __init__(self, args, data, model, robot_type: Type = Type.UR5e) -> None:
-        self._args = args
+    def __init__(self, data, model, robot_type: Type = Type.UR5e) -> None:
         self._data = data
         self._model = model
         self._robot_type = robot_type.value
@@ -47,8 +45,8 @@ class URRobot(BaseRobot):
         self._info = RobotInfo(self._data, self._model, self.name)
 
         self.tcp_id = site_name2id(self._model, "tcp")
-        self.controller = DiffIk(args, self)
-        self.controller = OpSpace(args, self)
+        self.controller = DiffIk(self)
+        self.controller = OpSpace(self)
         self.init()
 
     def init(self):
@@ -75,64 +73,18 @@ class URRobot(BaseRobot):
 
     @property
     def info(self) -> RobotInfo:
-        """
-        Get detailed information about the robot.
-
-        This property returns an instance of the `RobotInfo` class, which provides
-        comprehensive details about the robot's structure and components. This includes
-        information on the robot's bodies, joints, actuators, and geometries, among other
-        attributes. The `RobotInfo` instance can be used to access various properties such
-        as the number of joints, actuator limits, joint limits, and more.
-
-        Returns
-        -------
-        RobotInfo
-            An object containing detailed information about the robot's configuration and components.
-        """
         return self._info
 
     @property
-    def args(self):
-        """
-        Get the arguments for the UR robot.
-
-        Returns
-        ----------
-                Arguments for the UR robot.
-        """
-        return self._args
-
-    @property
     def data(self) -> mj.MjData:
-        """
-        Get the MuJoCo data object.
-
-        Returns
-        ----------
-                MuJoCo data object.
-        """
         return self._data
 
     @property
     def model(self) -> mj.MjModel:
-        """
-        Get the MuJoCo model object.
-
-        Returns
-        ----------
-                MuJoCo model object.
-        """
         return self._model
 
     @property
     def name(self) -> str:
-        """
-        Get the name of the UR robot.
-
-        Returns
-        ----------
-                Name of the UR robot.
-        """
         return self._robot_type
 
     @property
@@ -553,18 +505,6 @@ class URRobot(BaseRobot):
             self._task_queue.append(task_pose)
 
         return success
-
-    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        """This function is not meant to be called from anywhere else than in the manipulators controller.
-
-        Args
-        ----------
-                x (Union[list, np.ndarray]): control signal
-        """
-        [
-            set_actuator_ctrl(self._data, self._model, an, x[i])
-            for i, an in enumerate(self.info._actuator_names)
-        ]
 
     def move_traj(self, T: Union[sm.SE3, List]) -> None:
         """

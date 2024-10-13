@@ -46,6 +46,7 @@
 
 		<body name="mocap" mocap="true" pos="2 2 2">
 			<geom name="mocap" type="sphere" size="0.001" />
+			<site name="test" />
 		</body>
 
 		<body name="o1" pos="0 0 2">
