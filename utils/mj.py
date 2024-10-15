@@ -3760,7 +3760,10 @@ def get_site_pose(
 
 
 def get_contact_states(
-    data: mj.MjData, model: mj.MjModel, geom_name1: str = None, geom_name2: str = None
+    data: mj.MjData,
+    model: mj.MjModel,
+    geom_name1: Union[int, str] = None,
+    geom_name2: Union[int, str] = None,
 ) -> List[ContactState]:
     """
     Retrieves the contact states for specified geometries in the MuJoCo simulation.
@@ -3796,6 +3799,17 @@ def get_contact_states(
     ValueError
         If the provided geometry names do not exist in the model.
     """
+
+    geom_name1 = (
+        geom_name1
+        if isinstance(geom_name1, (int, type(None)))
+        else geom_name2id(model, geom_name1)
+    )
+    geom_name2 = (
+        geom_name2
+        if isinstance(geom_name2, (int, type(None)))
+        else geom_name2id(model, geom_name2)
+    )
 
     # Get all contact states
     contact_states: List[ContactState] = []

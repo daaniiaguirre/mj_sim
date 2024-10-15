@@ -1,10 +1,18 @@
 import glfw
 import mujoco as mj
+import numpy as np
+import spatialmath as sm
 
 from ctrl.mocap import Mocap
 from robots import ShadowHand
 from sims import BaseSim
-from utils.mj import attach, get_mj_data, get_mj_model
+from utils.mj import (
+    attach,
+    get_geom_pose,
+    get_mj_data,
+    get_mj_model,
+)
+from utils.sm import make_tf
 
 
 class MjSim(BaseSim):
@@ -15,9 +23,16 @@ class MjSim(BaseSim):
 
         self.sh = ShadowHand(self._data, self._model)
 
-        attach(self._data, self._model, "attach", self.sh.name, self.sh.T_world_base)
+        attach(
+            self._data,
+            self._model,
+            "attach",
+            self.sh.name,
+            self.sh.T_world_base,
+            eq_solref=np.array([0.01, 2]),
+        )
 
-        self.controller = Mocap(self.sh)
+        self.mocap = Mocap(self.sh)
 
     @property
     def data(self) -> mj.MjData:
@@ -30,9 +45,14 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("moving...")
+            T_target = get_geom_pose(self._data, self._model, "prop") @ sm.SE3.Tz(0.3)
+            T = make_tf(
+                pos=T_target.t, ori=self.sh.get_ee_pose() @ sm.SE3.Rx(90, "deg")
+            )
+            self.mocap.move_l(T, velocity=0.2)
 
     def control_loop(self):
-        self.controller.step()
+        self.mocap.step()
 
 
 if __name__ == "__main__":
