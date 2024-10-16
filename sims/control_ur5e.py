@@ -12,7 +12,11 @@ from sims import BaseSim
 from utils.helpers import Bool
 
 # from sensors.camera import Camera
-from utils.mj import attach, get_mj_data, get_mj_model
+from utils.mj import (
+    attach,
+    get_mj_data,
+    get_mj_model,
+)
 
 
 class MjSim(BaseSim):

@@ -418,9 +418,9 @@ def test_get_geom_names(setup_scene):
     assert isinstance(geom_names, list)
     assert geom_names == [
         "floor",
-        "x-aixs",
-        "y-aixs",
-        "z-aixs",
+        "x-axis",
+        "y-axis",
+        "z-axis",
         "",
         "",
         "",
@@ -1006,7 +1006,7 @@ def test_get_contact_states(setup_scene):
     for _ in range(10):
         mj.mj_step(m, d)
     contact_states = get_contact_states(d, m)
-    assert contact_states == []
+    assert contact_states == (False, [])
 
 
 def test_apply_wrench(setup_scene):

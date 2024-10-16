@@ -47,7 +47,7 @@ class Mocap(BaseController):
         self.T_w_mocap = sm.SE3.Trans(0, 0, 0.1)
 
         self.test = True
-        self.revalibrate_T_mocap_tcp = False
+        self.recalibrate_T_mocap_tcp = False
 
     @property
     def name(self) -> str:
@@ -57,15 +57,14 @@ class Mocap(BaseController):
         """
         Perform a single step of the Mocap controller, updating the robot pose based on mocap data.
         """
-        # T_w_mocap = self.T_target
         if self._task_queue:
-            if self.revalibrate_T_mocap_tcp:
+            if self.recalibrate_T_mocap_tcp:
                 self._T_mocap_tcp = self._T_world_mocap.inv() @ self._T_world_tcp
-                self.revalibrate_T_mocap_tcp = False
+                self.recalibrate_T_mocap_tcp = False
             self.T_target = self._task_queue.popleft()
             self.T_w_mocap = self.T_target @ self._T_mocap_tcp.inv()
         else:
-            self.revalibrate_T_mocap_tcp = True
+            self.recalibrate_T_mocap_tcp = True
         set_mocap_pose(self._data, self._model, self._name, self.T_w_mocap)
 
     @property

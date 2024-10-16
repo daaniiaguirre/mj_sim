@@ -16,355 +16,6 @@ from mujoco.viewer import Handle
 from utils.sm import make_tf
 
 
-@dataclass
-class ContactState:
-    """
-    A class to represent the state of a contact in a MuJoCo simulation.
-
-    Attributes
-    ----------
-    H : np.ndarray
-        A 36-element cone Hessian, set by `mj_updateConstraint`.
-    dim : int
-        The contact space dimensionality: 1, 3, 4, or 6.
-    dist : float
-        The distance between the nearest points; negative values indicate penetration.
-    efc_address : int
-        The address in the constraint force Jacobian.
-    elem : np.ndarray
-        A 2-element array of integers representing element IDs; -1 for geom or flex vertex.
-    exclude : int
-        Exclusion flag for the contact: 0 (include), 1 (in gap), 2 (fused), 3 (no dofs).
-    flex : np.ndarray
-        A 2-element array of integers representing flex IDs; -1 for geom.
-    frame : np.ndarray
-        A 9-element array representing the contact frame. The normal is in [0-2] and points from geom[0] to geom[1].
-    friction : np.ndarray
-        A 5-element array representing friction parameters: tangent1, 2, spin, roll1, roll2.
-    geom : np.ndarray
-        A 2-element array of integers representing the IDs of the geometries in contact; -1 for flex.
-    geom1 : int
-        The first geometry index.
-    geom2 : int
-        The second geometry index.
-    includemargin : float
-        The inclusion margin for the contact; includes if dist < includemargin = margin - gap.
-    mu : float
-        The coefficient of friction.
-    pos : np.ndarray
-        A 3-element array representing the position of the contact point, typically the midpoint between geometries.
-    solimp : np.ndarray
-        A 5-element array for solver impedance parameters.
-    solref : np.ndarray
-        A 2-element array for solver reference parameters for the normal direction.
-    solreffriction : np.ndarray
-        A 2-element array for solver reference parameters related to friction directions.
-    vert : np.ndarray
-        A 2-element array of integers representing vertex IDs; -1 for geom or flex element.
-    index : int
-        The index of the contact in the simulation.
-    model : mj.MjModel
-        The MuJoCo model object.
-    data : mj.MjData
-        The MuJoCo data object.
-    wrench : np.ndarray
-        A 6-element array representing the wrench (force and torque) at the contact.
-
-    Methods
-    -------
-    _compute_wrench():
-        Computes the wrench for the contact based on the model, data, and contact index.
-
-    from_mjcontact(cls, mjcontact, model, data, index=-1):
-        Creates a ContactState instance from a given MjContact object.
-    """
-
-    H: np.ndarray = field(default_factory=lambda: np.zeros(36))
-    dim: int = 0
-    dist: float = 0.0
-    efc_address: int = 0
-    elem: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    exclude: int = 0
-    flex: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    frame: np.ndarray = field(default_factory=lambda: np.zeros(9))
-    friction: np.ndarray = field(default_factory=lambda: np.zeros(5))
-    geom: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    geom1: int = 0
-    geom2: int = 0
-    includemargin: float = 0.0
-    mu: float = 0.0
-    pos: np.ndarray = field(default_factory=lambda: np.zeros(3))
-    solimp: np.ndarray = field(default_factory=lambda: np.zeros(5))
-    solref: np.ndarray = field(default_factory=lambda: np.zeros(2))
-    solreffriction: np.ndarray = field(default_factory=lambda: np.zeros(2))
-    vert: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    index: int = -1
-    data: mj.MjData = None
-    model: mj.MjModel = None
-    wrench: np.ndarray = field(init=False)
-
-    def __post_init__(self):
-        self.wrench = self._compute_wrench()
-
-    def _compute_wrench(self):
-        c_array = np.zeros(6, dtype=np.float64)
-        if self.index >= 0 and self.model is not None and self.data is not None:
-            mj.mj_contactForce(self.model, self.data, self.index, c_array)
-        return c_array
-
-    @classmethod
-    def from_mjcontact(
-        cls, mjcontact, data: mj.MjData, model: mj.MjModel, index: int = -1
-    ):
-        return cls(
-            H=mjcontact.H,
-            dim=mjcontact.dim,
-            dist=mjcontact.dist,
-            efc_address=mjcontact.efc_address,
-            elem=mjcontact.elem,
-            exclude=mjcontact.exclude,
-            flex=mjcontact.flex,
-            frame=mjcontact.frame,
-            friction=mjcontact.friction,
-            geom=mjcontact.geom,
-            geom1=mjcontact.geom1,
-            geom2=mjcontact.geom2,
-            includemargin=mjcontact.includemargin,
-            mu=mjcontact.mu,
-            pos=mjcontact.pos,
-            solimp=mjcontact.solimp,
-            solref=mjcontact.solref,
-            solreffriction=mjcontact.solreffriction,
-            vert=mjcontact.vert,
-            index=index,
-            data=data,
-            model=model,
-        )
-
-
-class RobotInfo:
-    def __init__(self, data: mj.MjData, model: mj.MjModel, name: str):
-        """
-        Initialize the RobotInfo class with information from the MuJoCo model.
-
-        Parameters
-        ----------
-        data : mj.MjData
-            The MuJoCo data object containing the current state of the simulation.
-        model : mj.MjModel
-            The MuJoCo model object containing the simulation model.
-        name : str
-            The name of the robot to retrieve information for.
-
-        Raises
-        ------
-        ValueError
-            If the base body for the model does not exist.
-        """
-        self._data = data
-        self._model = model
-        self.name = name
-
-        # Retrieve and store model information
-        self._body_ids = get_model_body_ids(model, name)
-        self._body_names = get_model_body_names(model, name)
-
-        does_base_exist, self._base_body_name = get_base_body_name(data, model, name)
-        if not does_base_exist:
-            raise ValueError(
-                f"The base body for the model '{name}' does not exist. "
-                f"Ensure that the base body name contains both 'base' and the model's name '{name}'."
-            )
-
-        self._actuator_ids = get_model_actuator_ids(model, name)
-        self._actuator_names = [
-            actuator_id2name(model, aid) for aid in self._actuator_ids
-        ]
-
-        self._geom_ids = get_model_geom_ids(model, name)
-        self._geom_names = get_model_geom_names(model, name)
-
-        self._joint_indxs = get_model_joint_qpos_indxs(data, model, name)
-        self._dof_indxs = get_model_joint_dof_indxs(model, name)
-        self._joint_ids = get_model_joint_ids(model, name)
-
-        self._joint_names = get_model_joint_names(model, name)
-
-        self._site_ids = get_model_site_ids(model, name)
-        self._site_names = get_model_site_names(model, name)
-
-        # Retrieve and store sensor information
-        self._sensor_ids = get_model_sensor_ids(model, name)
-        self._sensor_names = get_model_sensor_names(model, name)
-
-        # Retrieve and store camera information
-        self._camera_ids = get_model_camera_ids(model, name)
-        self._camera_names = get_model_camera_names(model, name)
-
-    def print(self) -> None:
-        """
-        Print the robot's information in a formatted and indented list.
-
-        This method outputs the robot's detailed information, including base body name,
-        number of bodies, actuators, joints, geometries, joint limits, and actuator limits.
-        Each component's name and ID are listed with proper indentation to provide a clear,
-        organized view of the robot's structure and components.
-        """
-        print(f"Robot Name: {self.name}")
-        print(f"Base Body Name: {self.base_body_name}")
-        print(f"Number of Bodies: {len(self.body_names)}")
-        print(f"Number of Actuators: {self.n_actuators}")
-        print(f"Number of Joints: {self.n_joints}")
-        print(f"Number of Geometries: {len(self.geom_names)}\n")
-
-        print("Bodies:")
-        for i, body_name in enumerate(self.body_names):
-            print(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
-
-        print("\nActuators:")
-        for i, actuator_name in enumerate(self.actuator_names):
-            print(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
-
-        print("\nJoints:")
-        for i, joint_name in enumerate(self.joint_names):
-            print(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
-
-        print("\nJoint Limits (min, max):")
-        for i, (joint_name, limits) in enumerate(
-            zip(self.joint_names, self.joint_limits.T)
-        ):
-            print(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
-
-        print("\nActuator Limits (min, max):")
-        for i, (actuator_name, limits) in enumerate(
-            zip(self.actuator_names, self.actuator_limits.T)
-        ):
-            print(f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}")
-
-        print("\nGeometries:")
-        for i, geom_name in enumerate(self.geom_names):
-            print(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
-
-        print("\nSites:")
-        for i, site_name in enumerate(self.site_names):
-            print(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
-
-        print("\nSensors:")
-        for i, sensor_name in enumerate(self.sensor_names):
-            print(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
-
-        print("\nCameras:")
-        for i, camera_name in enumerate(self.camera_names):
-            print(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
-
-    @property
-    def body_ids(self):
-        """List of body IDs associated with the robot model."""
-        return self._body_ids
-
-    @property
-    def body_names(self):
-        """List of body names associated with the robot model."""
-        return self._body_names
-
-    @property
-    def base_body_name(self):
-        """Name of the base body of the robot model."""
-        return self._base_body_name
-
-    @property
-    def actuator_ids(self):
-        """List of actuator IDs associated with the robot model."""
-        return self._actuator_ids
-
-    @property
-    def actuator_names(self):
-        """List of actuator names associated with the robot model."""
-        return self._actuator_names
-
-    @property
-    def geom_ids(self):
-        """List of geometry IDs associated with the robot model."""
-        return self._geom_ids
-
-    @property
-    def geom_names(self):
-        """List of geometry names associated with the robot model."""
-        return self._geom_names
-
-    @property
-    def joint_indxs(self):
-        """List of indices for joint positions in the robot model."""
-        return self._joint_indxs
-
-    @property
-    def dof_indxs(self):
-        """List of indices for degrees of freedom in the robot model."""
-        return self._dof_indxs
-
-    @property
-    def joint_ids(self):
-        """List of joint IDs associated with the robot model."""
-        return self._joint_ids
-
-    @property
-    def joint_names(self):
-        """List of joint names associated with the robot model."""
-        return self._joint_names
-
-    @property
-    def n_actuators(self) -> int:
-        """Get the number of actuators."""
-        return len(self.actuator_names)
-
-    @property
-    def n_joints(self) -> int:
-        """Get the number of joints."""
-        return len(self.joint_names)
-
-    @property
-    def joint_limits(self) -> np.ndarray:
-        """Get the joint limits as a numpy array."""
-        return np.array([get_joint_range(self._model, jn) for jn in self.joint_names]).T
-
-    @property
-    def actuator_limits(self) -> np.ndarray:
-        """Get the actuator limits as a numpy array."""
-        return np.array(
-            [get_actuator_range(self._model, an) for an in self.actuator_names]
-        ).T
-
-    @property
-    def site_ids(self):
-        """List of site IDs associated with the robot model."""
-        return self._site_ids
-
-    @property
-    def site_names(self):
-        """List of site names associated with the robot model."""
-        return self._site_names
-
-    @property
-    def sensor_ids(self):
-        """List of sensor IDs associated with the robot model."""
-        return self._sensor_ids
-
-    @property
-    def sensor_names(self):
-        """List of sensor names associated with the robot model."""
-        return self._sensor_names
-
-    @property
-    def camera_ids(self):
-        """List of camera IDs associated with the robot model."""
-        return self._camera_ids
-
-    @property
-    def camera_names(self):
-        """List of camera names associated with the robot model."""
-        return self._camera_names
-
-
 class JointType(Enum):
     """
     Enumeration of joint types used in MuJoCo simulations.
@@ -513,6 +164,8 @@ class ObjType(Enum):
     TUPLE = 23  # tuple
     KEY = 24  # keyframe
     PLUGIN = 25  # plugin instance
+    NOOBJECT = 26  # number of object types
+    FRAME = 100  # frame
 
 
 def get_number_of_generalized_coordinates(model: mj.MjModel) -> int:
@@ -758,7 +411,9 @@ def get_actuator_names(model: mj.MjModel) -> List[str]:
     return [model.actuator(i).name for i in range(get_number_of_actuators(model))]
 
 
-def get_actuator_ctrl(data: mj.MjData, model: mj.MjModel, actuator_name: str) -> float:
+def get_actuator_ctrl(
+    data: mj.MjData, model: mj.MjModel, actuator_name: Union[int, str]
+) -> float:
     """
     Retrieves the control value for a specific actuator in the MuJoCo simulation.
 
@@ -769,8 +424,10 @@ def get_actuator_ctrl(data: mj.MjData, model: mj.MjModel, actuator_name: str) ->
     ----------
     data : mj.MjData
         The MuJoCo data object, which contains the state of the simulation.
-    actuator_name : str
-        The name of the actuator for which the control value is to be retrieved.
+    model : mj.MjModel
+        The MuJoCo model object, used to map actuator names to their corresponding indices.
+    actuator_name : Union[int, str]
+        The name (str) or id (int) of the actuator for which the control value is to be retrieved.
 
     Returns
     ----------
@@ -788,7 +445,7 @@ def get_actuator_ctrl(data: mj.MjData, model: mj.MjModel, actuator_name: str) ->
 def set_actuator_ctrl(
     data: mj.MjData,
     model: mj.MjModel,
-    actuator_name: str,
+    actuator_name: Union[int, str],
     ctrl: Union[np.ndarray, float],
 ) -> None:
     """
@@ -801,8 +458,10 @@ def set_actuator_ctrl(
     ----------
     data : mj.MjData
         The MuJoCo data object, which contains the state of the simulation.
-    actuator_name : str
-        The name of the actuator for which the control value is to be set.
+    model : mj.MjModel
+        The MuJoCo model object, used to map actuator names to their corresponding indices.
+    actuator_name : Union[int, str]
+        The name (str) or id (int) of the actuator for which the control value is to be set.
     ctrl : Union[np.ndarray, float]
         The control value(s) to be set for the actuator. This can be a single
         float or an array of values, depending on the actuator's configuration.
@@ -1590,7 +1249,9 @@ def get_joint_dq(
     return data.qvel[dq_indxs]
 
 
-def get_joint_ddq(data: mj.MjData, model: mj.MjModel, joint_name: str) -> np.ndarray:
+def get_joint_ddq(
+    data: mj.MjData, model: mj.MjModel, joint_name: Union[int, str]
+) -> np.ndarray:
     """
     Retrieves the acceleration of a joint in the MuJoCo simulation.
 
@@ -3759,84 +3420,6 @@ def get_site_pose(
         raise ValueError(f"The site '{site_name}' does not exist in the model.")
 
 
-def get_contact_states(
-    data: mj.MjData,
-    model: mj.MjModel,
-    geom_name1: Union[int, str] = None,
-    geom_name2: Union[int, str] = None,
-) -> List[ContactState]:
-    """
-    Retrieves the contact states for specified geometries in the MuJoCo simulation.
-
-    Parameters
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing the current state of the simulation.
-    model : mj.MjModel
-        The MuJoCo model object defining the simulation structure.
-    geom_name1 : str, optional
-        The name of the first geometry to check for contact. If provided, the function will filter the
-        contact states to include only those involving this geometry. Default is None.
-    geom_name2 : str, optional
-        The name of the second geometry to check for contact. If provided, the function will filter the
-        contact states to include only those involving this geometry. Default is None.
-
-    Returns
-    -------
-    List[ContactState]
-        A list of ContactState objects representing the states of the contacts. If specific geometry names
-        are provided, the list will be filtered to include only the contacts involving the specified geometries.
-
-    Notes
-    -----
-    - The function simulates forward dynamics to ensure that the contact states are up-to-date.
-    - If both `geom_name1` and `geom_name2` are provided, the function returns only the contacts involving both geometries.
-    - If only one geometry name is provided, the function returns all contacts involving that geometry.
-    - If no geometry names are provided, the function returns all contact states in the simulation.
-
-    Raises
-    ------
-    ValueError
-        If the provided geometry names do not exist in the model.
-    """
-
-    geom_name1 = (
-        geom_name1
-        if isinstance(geom_name1, (int, type(None)))
-        else geom_name2id(model, geom_name1)
-    )
-    geom_name2 = (
-        geom_name2
-        if isinstance(geom_name2, (int, type(None)))
-        else geom_name2id(model, geom_name2)
-    )
-
-    # Get all contact states
-    contact_states: List[ContactState] = []
-    for i in range(data.ncon):
-        contact = data.contact[i]
-        cs = ContactState.from_mjcontact(contact, data, model, i)
-        contact_states.append(cs)
-
-    # Filter contacts based on the provided geometry names
-    if geom_name1 is not None:
-        geom_id1 = geom_name2id(model, geom_name1)
-        contact_states = [
-            cs for cs in contact_states if cs.geom1 == geom_id1 or cs.geom2 == geom_id1
-        ]
-
-    if geom_name2 is not None:
-        geom_id2 = geom_name2id(model, geom_name2)
-        contact_states = [
-            cs
-            for cs in contact_states
-            if (cs.geom1 == geom_id2 or cs.geom2 == geom_id2)
-            and (geom_name1 is None or cs.geom1 == geom_id1 or cs.geom2 == geom_id1)
-        ]
-
-    return contact_states
-
-
 def apply_wrench(
     data: mj.MjData,
     model: mj.MjModel,
@@ -4354,3 +3937,460 @@ def get_body_gravity(
     is_gravity_enabled = gravcomp == 0.0  # 0.0 means gravity is enabled, so return True
 
     return is_gravity_enabled
+
+
+@dataclass
+class ContactState:
+    """
+    A class to represent the state of a contact in a MuJoCo simulation.
+
+    Attributes
+    ----------
+    H : np.ndarray
+        A 36-element cone Hessian, set by `mj_updateConstraint`.
+    dim : int
+        The contact space dimensionality: 1, 3, 4, or 6.
+    dist : float
+        The distance between the nearest points; negative values indicate penetration.
+    efc_address : int
+        The address in the constraint force Jacobian.
+    elem : np.ndarray
+        A 2-element array of integers representing element IDs; -1 for geom or flex vertex.
+    exclude : int
+        Exclusion flag for the contact: 0 (include), 1 (in gap), 2 (fused), 3 (no dofs).
+    flex : np.ndarray
+        A 2-element array of integers representing flex IDs; -1 for geom.
+    frame : np.ndarray
+        A 9-element array representing the contact frame. The normal is in [0-2] and points from geom[0] to geom[1].
+    friction : np.ndarray
+        A 5-element array representing friction parameters: tangent1, 2, spin, roll1, roll2.
+    geom : np.ndarray
+        A 2-element array of integers representing the IDs of the geometries in contact; -1 for flex.
+    geom1 : int
+        The first geometry index.
+    geom2 : int
+        The second geometry index.
+    includemargin : float
+        The inclusion margin for the contact; includes if dist < includemargin = margin - gap.
+    mu : float
+        The coefficient of friction.
+    pos : np.ndarray
+        A 3-element array representing the position of the contact point, typically the midpoint between geometries.
+    solimp : np.ndarray
+        A 5-element array for solver impedance parameters.
+    solref : np.ndarray
+        A 2-element array for solver reference parameters for the normal direction.
+    solreffriction : np.ndarray
+        A 2-element array for solver reference parameters related to friction directions.
+    vert : np.ndarray
+        A 2-element array of integers representing vertex IDs; -1 for geom or flex element.
+    index : int
+        The index of the contact in the simulation.
+    model : mj.MjModel
+        The MuJoCo model object.
+    data : mj.MjData
+        The MuJoCo data object.
+    wrench : np.ndarray
+        A 6-element array representing the wrench (force and torque) at the contact.
+
+    Methods
+    -------
+    _compute_wrench():
+        Computes the wrench for the contact based on the model, data, and contact index.
+
+    from_mjcontact(cls, mjcontact, model, data, index=-1):
+        Creates a ContactState instance from a given MjContact object.
+    """
+
+    data: mj.MjData = None
+    model: mj.MjModel = None
+    H: np.ndarray = field(default_factory=lambda: np.zeros(36))
+    dim: int = 0
+    dist: float = 0.0
+    efc_address: int = 0
+    elem: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
+    exclude: int = 0
+    flex: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
+    frame: np.ndarray = field(default_factory=lambda: np.zeros(9))
+    friction: np.ndarray = field(default_factory=lambda: np.zeros(5))
+    geom: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
+    geom1: int = 0
+    geom2: int = 0
+    geom_names: np.ndarray = field(
+        default_factory=lambda: np.array([-1, -1], dtype=int)
+    )
+    geom1_name: str = None
+    geom2_name: str = None
+    includemargin: float = 0.0
+    mu: float = 0.0
+    pos: np.ndarray = field(default_factory=lambda: np.zeros(3))
+    solimp: np.ndarray = field(default_factory=lambda: np.zeros(5))
+    solref: np.ndarray = field(default_factory=lambda: np.zeros(2))
+    solreffriction: np.ndarray = field(default_factory=lambda: np.zeros(2))
+    vert: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
+    index: int = -1
+    wrench: np.ndarray = field(init=False)
+
+    def __repr__(self):
+        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
+        return s
+
+    def __post_init__(self):
+        self.wrench = self._compute_wrench()
+        self.geom1_name = geom_id2name(self.model, self.geom1)
+        self.geom2_name = geom_id2name(self.model, self.geom2)
+        self.geom_names = np.array([self.geom1_name, self.geom2_name])
+
+    def _compute_wrench(self):
+        c_array = np.zeros(6, dtype=np.float64)
+        if self.index >= 0 and self.model is not None and self.data is not None:
+            mj.mj_contactForce(self.model, self.data, self.index, c_array)
+        return c_array
+
+    @classmethod
+    def from_mjcontact(
+        cls, mjcontact, data: mj.MjData, model: mj.MjModel, index: int = -1
+    ):
+        return cls(
+            H=mjcontact.H,
+            dim=mjcontact.dim,
+            dist=mjcontact.dist,
+            efc_address=mjcontact.efc_address,
+            elem=mjcontact.elem,
+            exclude=mjcontact.exclude,
+            flex=mjcontact.flex,
+            frame=mjcontact.frame,
+            friction=mjcontact.friction,
+            geom=mjcontact.geom,
+            geom1=mjcontact.geom1,
+            geom2=mjcontact.geom2,
+            includemargin=mjcontact.includemargin,
+            mu=mjcontact.mu,
+            pos=mjcontact.pos,
+            solimp=mjcontact.solimp,
+            solref=mjcontact.solref,
+            solreffriction=mjcontact.solreffriction,
+            vert=mjcontact.vert,
+            index=index,
+            data=data,
+            model=model,
+        )
+
+
+class RobotInfo:
+    def __init__(self, data: mj.MjData, model: mj.MjModel, name: str):
+        """
+        Initialize the RobotInfo class with information from the MuJoCo model.
+
+        Parameters
+        ----------
+        data : mj.MjData
+            The MuJoCo data object containing the current state of the simulation.
+        model : mj.MjModel
+            The MuJoCo model object containing the simulation model.
+        name : str
+            The name of the robot to retrieve information for.
+
+        Raises
+        ------
+        ValueError
+            If the base body for the model does not exist.
+        """
+        self._data = data
+        self._model = model
+        self.name = name
+
+        # Retrieve and store model information
+        self._body_ids = get_model_body_ids(model, name)
+        self._body_names = get_model_body_names(model, name)
+
+        does_base_exist, self._base_body_name = get_base_body_name(data, model, name)
+        if not does_base_exist:
+            raise ValueError(
+                f"The base body for the model '{name}' does not exist. "
+                f"Ensure that the base body name contains both 'base' and the model's name '{name}'."
+            )
+
+        self._actuator_ids = get_model_actuator_ids(model, name)
+        self._actuator_names = [
+            actuator_id2name(model, aid) for aid in self._actuator_ids
+        ]
+
+        self._geom_ids = get_model_geom_ids(model, name)
+        self._geom_names = get_model_geom_names(model, name)
+
+        self._joint_indxs = get_model_joint_qpos_indxs(data, model, name)
+        self._dof_indxs = get_model_joint_dof_indxs(model, name)
+        self._joint_ids = get_model_joint_ids(model, name)
+
+        self._joint_names = get_model_joint_names(model, name)
+
+        self._site_ids = get_model_site_ids(model, name)
+        self._site_names = get_model_site_names(model, name)
+
+        # Retrieve and store sensor information
+        self._sensor_ids = get_model_sensor_ids(model, name)
+        self._sensor_names = get_model_sensor_names(model, name)
+
+        # Retrieve and store camera information
+        self._camera_ids = get_model_camera_ids(model, name)
+        self._camera_names = get_model_camera_names(model, name)
+
+    def print(self) -> None:
+        """
+        Print the robot's information in a formatted and indented list.
+
+        This method outputs the robot's detailed information, including base body name,
+        number of bodies, actuators, joints, geometries, joint limits, and actuator limits.
+        Each component's name and ID are listed with proper indentation to provide a clear,
+        organized view of the robot's structure and components.
+        """
+        print(f"Robot Name: {self.name}")
+        print(f"Base Body Name: {self.base_body_name}")
+        print(f"Number of Bodies: {len(self.body_names)}")
+        print(f"Number of Actuators: {self.n_actuators}")
+        print(f"Number of Joints: {self.n_joints}")
+        print(f"Number of Geometries: {len(self.geom_names)}\n")
+
+        print("Bodies:")
+        for i, body_name in enumerate(self.body_names):
+            print(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
+
+        print("\nActuators:")
+        for i, actuator_name in enumerate(self.actuator_names):
+            print(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
+
+        print("\nJoints:")
+        for i, joint_name in enumerate(self.joint_names):
+            print(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
+
+        print("\nJoint Limits (min, max):")
+        for i, (joint_name, limits) in enumerate(
+            zip(self.joint_names, self.joint_limits.T)
+        ):
+            print(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+
+        print("\nActuator Limits (min, max):")
+        for i, (actuator_name, limits) in enumerate(
+            zip(self.actuator_names, self.actuator_limits.T)
+        ):
+            print(f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+
+        print("\nGeometries:")
+        for i, geom_name in enumerate(self.geom_names):
+            print(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
+
+        print("\nSites:")
+        for i, site_name in enumerate(self.site_names):
+            print(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
+
+        print("\nSensors:")
+        for i, sensor_name in enumerate(self.sensor_names):
+            print(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
+
+        print("\nCameras:")
+        for i, camera_name in enumerate(self.camera_names):
+            print(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
+
+    @property
+    def body_ids(self):
+        """List of body IDs associated with the robot model."""
+        return self._body_ids
+
+    @property
+    def body_names(self):
+        """List of body names associated with the robot model."""
+        return self._body_names
+
+    @property
+    def base_body_name(self):
+        """Name of the base body of the robot model."""
+        return self._base_body_name
+
+    @property
+    def actuator_ids(self):
+        """List of actuator IDs associated with the robot model."""
+        return self._actuator_ids
+
+    @property
+    def actuator_names(self):
+        """List of actuator names associated with the robot model."""
+        return self._actuator_names
+
+    @property
+    def geom_ids(self):
+        """List of geometry IDs associated with the robot model."""
+        return self._geom_ids
+
+    @property
+    def geom_names(self):
+        """List of geometry names associated with the robot model."""
+        return self._geom_names
+
+    @property
+    def joint_indxs(self):
+        """List of indices for joint positions in the robot model."""
+        return self._joint_indxs
+
+    @property
+    def dof_indxs(self):
+        """List of indices for degrees of freedom in the robot model."""
+        return self._dof_indxs
+
+    @property
+    def joint_ids(self):
+        """List of joint IDs associated with the robot model."""
+        return self._joint_ids
+
+    @property
+    def joint_names(self):
+        """List of joint names associated with the robot model."""
+        return self._joint_names
+
+    @property
+    def n_actuators(self) -> int:
+        """Get the number of actuators."""
+        return len(self.actuator_names)
+
+    @property
+    def n_joints(self) -> int:
+        """Get the number of joints."""
+        return len(self.joint_names)
+
+    @property
+    def joint_limits(self) -> np.ndarray:
+        """Get the joint limits as a numpy array."""
+        return np.array([get_joint_range(self._model, jn) for jn in self.joint_names]).T
+
+    @property
+    def actuator_limits(self) -> np.ndarray:
+        """Get the actuator limits as a numpy array."""
+        return np.array(
+            [get_actuator_range(self._model, an) for an in self.actuator_names]
+        ).T
+
+    @property
+    def site_ids(self):
+        """List of site IDs associated with the robot model."""
+        return self._site_ids
+
+    @property
+    def site_names(self):
+        """List of site names associated with the robot model."""
+        return self._site_names
+
+    @property
+    def sensor_ids(self):
+        """List of sensor IDs associated with the robot model."""
+        return self._sensor_ids
+
+    @property
+    def sensor_names(self):
+        """List of sensor names associated with the robot model."""
+        return self._sensor_names
+
+    @property
+    def camera_ids(self):
+        """List of camera IDs associated with the robot model."""
+        return self._camera_ids
+
+    @property
+    def camera_names(self):
+        """List of camera names associated with the robot model."""
+        return self._camera_names
+
+
+def get_contact_states(
+    data: mj.MjData,
+    model: mj.MjModel,
+    geom_names1: Union[int, str, List[Union[int, str]], np.ndarray] = None,
+    geom_names2: Union[int, str, List[Union[int, str]], np.ndarray] = None,
+) -> Tuple[bool, List[ContactState]]:
+    """
+    Retrieves the contact states for specified geometries in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current state of the simulation, including contact information.
+    model : mj.MjModel
+        The MuJoCo model object, which defines the structure of the simulation including geometries.
+    geom_names1 : Union[int, str, List[int], List[str], np.ndarray], optional
+        The name or ID of the first geometry (or a list/array of them) to check for contact.
+        If provided, the function filters the contact states to include only those involving this geometry.
+        Default is None.
+    geom_names2 : Union[int, str, List[int], List[str], np.ndarray], optional
+        The name or ID of the second geometry (or a list/array of them) to check for contact.
+        If provided, the function filters the contact states to include only those involving both specified geometries.
+        Default is None.
+
+    Returns
+    -------
+    Tuple[bool, List[ContactState]]
+        - A boolean indicating whether any contact was found (`True` if there are contact states, `False` otherwise).
+        - A list of ContactState objects representing the states of the contacts in the simulation.
+
+    Notes
+    -----
+    - If both `geom_names1` and `geom_names2` are provided, the function returns only the contacts involving both geometries.
+    - If only one geometry (either name or ID or list of them) is provided, the function returns all contacts involving that geometry.
+    - If no geometry names or IDs are provided, the function returns all contact states in the simulation.
+
+    Examples
+    --------
+    # Example 1: Get all contact states in the simulation
+    in_contact, contact_states = get_contact_states(data, model)
+
+    # Example 2: Get contact states involving a specific geometry by name
+    in_contact, contact_states = get_contact_states(data, model, geom_names1='geom1')
+
+    # Example 3: Get contact states involving two specific geometries by IDs
+    in_contact, contact_states = get_contact_states(data, model, geom_names1=3, geom_names2=5)
+
+    # Example 4: Get contact states involving any of multiple geometries
+    in_contact, contact_states = get_contact_states(data, model, geom_names1=['geom1', 'geom2'])
+
+    # Example 5: Get contact states involving pairs of geometries from two lists
+    in_contact, contact_states = get_contact_states(data, model, geom_names1=[3, 5], geom_names2=['geom6', 'geom7'])
+    """
+
+    def get_geom_ids(geom_names):
+        """Helper function to convert names/IDs to a list of geometry IDs."""
+        if geom_names is None:
+            return None
+        if isinstance(geom_names, (int, str)):
+            geom_names = [geom_names]  # Convert single value to list
+        return [
+            geom if isinstance(geom, int) else geom_name2id(model, geom)
+            for geom in geom_names
+        ]
+
+    geom_ids1 = get_geom_ids(geom_names1)
+    geom_ids2 = get_geom_ids(geom_names2)
+
+    # Get all contact states
+    contact_states: List[ContactState] = []
+    for i in range(data.ncon):
+        contact = data.contact[i]
+        cs = ContactState.from_mjcontact(contact, data, model, i)
+        contact_states.append(cs)
+
+    # Filter contacts based on the provided geometry names or IDs
+    if geom_ids1 is not None:
+        contact_states = [
+            cs
+            for cs in contact_states
+            if cs.geom1 in geom_ids1 or cs.geom2 in geom_ids1
+        ]
+
+    if geom_ids2 is not None:
+        contact_states = [
+            cs
+            for cs in contact_states
+            if (cs.geom1 in geom_ids2 or cs.geom2 in geom_ids2)
+            and (geom_ids1 is None or cs.geom1 in geom_ids1 or cs.geom2 in geom_ids1)
+        ]
+
+    in_contact = len(contact_states) != 0
+
+    return in_contact, contact_states
