@@ -14,7 +14,9 @@ class ShadowHand(BaseRobot):
         RIGHT = "rh"
         LEFT = "lh"
 
-    def __init__(self, data, model, type: Type = Type.RIGHT, args=None) -> None:
+    def __init__(
+        self, data: mj.MjData, model: mj.MjModel, type: Type = Type.RIGHT, args=None
+    ) -> None:
         self._args = args
         self._data = data
         self._model = model
@@ -25,8 +27,6 @@ class ShadowHand(BaseRobot):
         self._task_queue = deque()
 
         self.tcp_id = site_name2id(self._model, "tcp")
-
-        self.info.print()
 
     @property
     def data(self) -> mj.MjData:

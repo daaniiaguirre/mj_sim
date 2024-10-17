@@ -31,7 +31,7 @@
             fromto="0 0 0 0 0 1" size="0.01" rgba="0 0 1 1" />
 
 
-        <body name="mocap" mocap="true" pos="0 0 0.1">
+        <body name="mocap_base" mocap="true" pos="0 0 0.1">
             <geom name="mocap" type="cylinder" size="0.05 0.01" />
         </body>
     
@@ -43,12 +43,12 @@
     </worldbody>
 
     <equality>
-        <weld name="attach" body1="mocap" body2="rh_forearm_base" active="false" solref="0.00001 2" />
+        <weld name="attach" body1="mocap_base" body2="rh_forearm_base" active="false" solref="0.00001 2" />
     </equality>
 
 
     <contact>
-        <exclude body1="mocap" body2="rh_forearm_base" />
+        <exclude body1="mocap_base" body2="rh_forearm_base" />
     </contact>
 
 </mujoco>

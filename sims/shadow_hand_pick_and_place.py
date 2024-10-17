@@ -3,8 +3,7 @@ import mujoco as mj
 import numpy as np
 import spatialmath as sm
 
-from ctrl.mocap import Mocap
-from robots import ShadowHand
+from robots import Mocap, ShadowHand
 from sims import BaseSim
 from utils.mj import (
     attach,
@@ -23,6 +22,8 @@ class MjSim(BaseSim):
 
         self.sh = ShadowHand(self._data, self._model)
 
+        self.sh.info.print()
+
         attach(
             self._data,
             self._model,
@@ -32,7 +33,9 @@ class MjSim(BaseSim):
             eq_solref=np.array([0.01, 2]),
         )
 
-        self.mocap = Mocap(self.sh)
+        self.mocap = Mocap(self.data, self.model)
+
+        self.mocap.info.print()
 
     @property
     def data(self) -> mj.MjData:

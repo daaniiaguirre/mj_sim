@@ -1,21 +1,23 @@
 from collections import deque
 from typing import Union
 
+import mujoco as mj
 import numpy as np
 import spatialmath as sm
 
-from ctrl.base_ctrl import BaseController
 from robots import BaseRobot
-from utils.mj import get_mocap_pose, get_site_pose, set_mocap_pose, site_name2id
+from utils.mj import RobotInfo, get_mocap_pose, set_mocap_pose
 from utils.sm import ctraj
 
 
-class Mocap(BaseController):
+class Mocap(BaseRobot):
     """
     A controller class for handling motion capture (Mocap) data and robot transformations.
     """
 
-    def __init__(self, robot: BaseRobot, mocap_name: str = "mocap") -> None:
+    def __init__(
+        self, data: mj.MjData, model: mj.MjModel, mocap_name: str = "mocap_base"
+    ) -> None:
         """
         Initialize the Mocap controller.
 
@@ -26,58 +28,39 @@ class Mocap(BaseController):
         robot : Robot
             Robot instance with model and data attributes.
         """
-        self._data = robot.data
-        self._model = robot.model
-        self.robot = robot
+        self._data = data
+        self._model = model
         self._name = mocap_name
 
-        if "tcp" in self.robot.info.site_names:
-            self.tcp_id = [
-                site_name2id(self._model, sn)
-                for sn in self.robot.info.site_names
-                if "tcp" in sn.lower()
-            ][0]
-            self.T_target = get_site_pose(self._data, self._model, self.tcp_id)
-            self._T_mocap_tcp = self._T_world_mocap.inv() @ self._T_world_tcp
-        else:
-            self.T_target = get_mocap_pose(self._data, self._model, self._name)
-            self._T_mocap_tcp = sm.SE3(np.eye(4))
+        self._info = RobotInfo(self._data, self._model, self._name)
 
         self._task_queue = deque()
-        self.T_w_mocap = sm.SE3.Trans(0, 0, 0.1)
 
-        self.test = True
-        self.recalibrate_T_mocap_tcp = False
+        self.T_target = self._T_world_mocap
 
     @property
     def name(self) -> str:
         return self._name
+
+    @property
+    def data(self) -> mj.MjData:
+        self._data
+
+    @property
+    def model(self) -> mj.MjModel:
+        self._model
+
+    @property
+    def info(self) -> RobotInfo:
+        return self._info
 
     def step(self) -> None:
         """
         Perform a single step of the Mocap controller, updating the robot pose based on mocap data.
         """
         if self._task_queue:
-            if self.recalibrate_T_mocap_tcp:
-                self._T_mocap_tcp = self._T_world_mocap.inv() @ self._T_world_tcp
-                self.recalibrate_T_mocap_tcp = False
             self.T_target = self._task_queue.popleft()
-            self.T_w_mocap = self.T_target @ self._T_mocap_tcp.inv()
-        else:
-            self.recalibrate_T_mocap_tcp = True
-        set_mocap_pose(self._data, self._model, self._name, self.T_w_mocap)
-
-    @property
-    def _T_world_tcp(self) -> sm.SE3:
-        """
-        Get the transformation matrix from the world frame to the TCP (Tool Center Point).
-
-        Returns
-        -------
-        sm.SE3
-            Transformation matrix from world to TCP.
-        """
-        return get_site_pose(self._data, self._model, self.tcp_id)
+        set_mocap_pose(self._data, self._model, self._name, self.T_target)
 
     @property
     def _T_world_mocap(self) -> sm.SE3:
@@ -113,7 +96,7 @@ class Mocap(BaseController):
         success = True
 
         # get the tcp pose in base frame
-        T0 = self.robot.get_ee_pose()
+        T0 = self._T_world_mocap
         # T0 = self._T_world_mocap
         T1 = T
 
