@@ -3,7 +3,6 @@ import warnings
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from enum import Enum
-from threading import Lock
 from typing import Callable, List, Optional, Tuple, Union
 from xml.dom import minidom
 
@@ -166,6 +165,47 @@ class ObjType(Enum):
     PLUGIN = 25  # plugin instance
     NOOBJECT = 26  # number of object types
     FRAME = 100  # frame
+
+
+def get_time(data: mj.MjData) -> float:
+    """
+    Retrieves the current simulation time from the MuJoCo data object.
+
+    This function returns the time elapsed since the start of the MuJoCo simulation,
+    which is essential for tasks like time-dependent control or logging.
+
+    Parameters
+    ----------
+    data : mj.MjData
+        The MuJoCo data object from which to retrieve the current simulation time.
+
+    Returns
+    ----------
+    float
+        The current simulation time in seconds.
+    """
+    return data.time
+
+
+def get_timestep(model: mj.MjModel) -> float:
+    """
+    Retrieves the simulation timestep from the MuJoCo model object.
+
+    The timestep defines the duration between consecutive simulation steps,
+    influencing the accuracy and speed of the simulation. This function
+    provides access to the value set in the model's options.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object from which to retrieve the timestep.
+
+    Returns
+    ----------
+    float
+        The simulation timestep in seconds.
+    """
+    return model.opt.timestep
 
 
 def get_number_of_generalized_coordinates(model: mj.MjModel) -> int:
@@ -2409,7 +2449,6 @@ def load_mj_state(
     model: mj.MjModel,
     data: mj.MjData,
     state_name: str,
-    lock: Lock,
     return_xml: bool = False,
     file_path: Optional[str] = None,
     log: bool = True,
@@ -2426,8 +2465,6 @@ def load_mj_state(
         The MuJoCo data object to load the state into.
     state_name : str
         The name of the keyframe state to load.
-    lock : Lock
-        A threading lock to ensure thread safety during state loading.
     return_xml : bool, optional
         If True, return the XML content as a string instead of loading it into the model. Defaults to False.
     file_path : str, optional
@@ -2452,38 +2489,37 @@ def load_mj_state(
     if file_path is None:
         file_path = "states/states.xml"
 
-    with lock:
-        if return_xml:
-            # Load XML content from file and return as string
-            if os.path.exists(file_path):
-                with open(file_path, "r") as file:
-                    xml_content = file.read()
-                return xml_content
-            else:
-                print(f"File {file_path} not found.")
-                return None
-
-        # Proceed with loading state from file
+    if return_xml:
+        # Load XML content from file and return as string
         if os.path.exists(file_path):
-            tree = ET.parse(file_path)
-            root = tree.getroot()
-
-            keyframe_element = root.find(".//keyframe")
-            if keyframe_element is not None:
-                try:
-                    state_id = model.keyframe(state_name).id
-                except Exception as e:
-                    raise ValueError(
-                        f'"{state_name}" does not seem to be available as a state, have you remembered to include the keyframes in your scene file? ERROR({e})'
-                    )
-
-                mj.mj_resetDataKeyframe(model, data, state_id)
-                if log:
-                    print(f'Loaded : "{state_name}" keyframe')
+            with open(file_path, "r") as file:
+                xml_content = file.read()
+            return xml_content
         else:
             print(f"File {file_path} not found.")
-        if step:
-            mj.mj_step(model, data)
+            return None
+
+    # Proceed with loading state from file
+    if os.path.exists(file_path):
+        tree = ET.parse(file_path)
+        root = tree.getroot()
+
+        keyframe_element = root.find(".//keyframe")
+        if keyframe_element is not None:
+            try:
+                state_id = model.keyframe(state_name).id
+            except Exception as e:
+                raise ValueError(
+                    f'"{state_name}" does not seem to be available as a state, have you remembered to include the keyframes in your scene file? ERROR({e})'
+                )
+
+            mj.mj_resetDataKeyframe(model, data, state_id)
+            if log:
+                print(f'Loaded : "{state_name}" keyframe')
+    else:
+        print(f"File {file_path} not found.")
+    if step:
+        mj.mj_step(model, data)
 
 
 def save_mj_state(

@@ -22,6 +22,8 @@ class MjSim(BaseSim):
             self.ur5e.T_world_base @ self.ur5e.get_ee_pose(),
         )
 
+        print(self._model.body("BolzenGross"))
+
     @property
     def data(self) -> mj.MjData:
         return self._data
@@ -35,6 +37,7 @@ class MjSim(BaseSim):
             print("moving...")
 
     def control_loop(self):
+        print(self._data.body("BolzenGross").xpos)
         self.ur5e.step()
 
 

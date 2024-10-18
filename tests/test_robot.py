@@ -1,6 +1,8 @@
+import numpy as np
 import pytest
 
-from utils.mj import get_mj_data, get_mj_model
+from robots import URRobot
+from utils.mj import get_actuator_ctrl, get_mj_data, get_mj_model
 
 
 @pytest.fixture
@@ -11,22 +13,71 @@ def setup_scene():
     return m, d
 
 
-# def test_robot(setup_scene):
-#     m, d = setup_scene
+def test_robot_q(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert len(robot.q) == 6
 
-#     parser = argparse.ArgumentParser(description="test.")
 
-#     args = parser.parse_args()
+def test_robot_dq(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert len(robot.dq) == 6
 
-#     robot = URRobot(args, d, m, URRobot.Type.UR5e)
 
-#     q_home = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
-#     [set_joint_q(d, m, jn, q_home[i]) for jn, i in enumerate(q_home)]
+def test_robot_ddq(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert len(robot.ddq) == 6
 
-#     T_base_ee = robot.fk(q_home)
-#     q, success = robot.ik(T_base_ee)
-#     print(q)
-#     T0 = robot.fk(q_home)
-#     T1 = robot.fk(q)
 
-#     assert np.isclose(T0.A, T1.A)
+def test_robot_ctrl(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert len(robot.q) == 6
+
+
+def test_robot_c(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert len(robot.c) == 6
+
+
+def test_robot_Mq(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert robot.Mq.shape == np.zeros(shape=(6, 6)).shape
+
+
+def test_robot_Mx(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert robot.Mx.shape == np.zeros(shape=(6, 6)).shape
+
+
+def test_robot_Jp(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert robot.Jp.shape == np.zeros(shape=(3, 6)).shape
+
+
+def test_robot_Jo(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert robot.Jo.shape == np.zeros(shape=(3, 6)).shape
+
+
+def test_robot_J(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    assert robot.J.shape == np.zeros(shape=(6, 6)).shape
+
+
+def test_robot_set_ctrl(setup_scene):
+    m, d = setup_scene
+    robot = URRobot(d, m)
+    robot.set_ctrl(np.ones(robot.info.n_actuators))
+    assert np.allclose(
+        [get_actuator_ctrl(d, m, aid) for aid in robot.info.actuator_ids],
+        np.ones(robot.info.n_actuators),
+    )

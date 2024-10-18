@@ -267,7 +267,6 @@ class Camera:
             - Segmentation image (np.ndarray): The image containing object segmentation labels.
         """
         return self.image, self.depth_image, self.point_cloud, self.seg_image
-        return self._image, self._depth_image, self._point_cloud, self._seg_image
 
     def save(self, img_name: str = "") -> None:
         """Saves the captured image and depth information.

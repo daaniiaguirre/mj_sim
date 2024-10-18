@@ -8,7 +8,7 @@
     <include file="../assets/robotiq_2f85/2f85.xml" />
     <include file="../assets/universal_robots_ur5e/mounting_plate.xml" />
     <include file="../assets/universal_robots_ur5e/flexcell_top.xml" />
-
+    <include file="../assets/cranfield_assembly_benchmark/cranfield_assembly_benchmark.xml" />
 
     <statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 

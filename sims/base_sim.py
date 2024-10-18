@@ -159,7 +159,7 @@ class BaseSim(ABC):
                 # step simulation one time step
                 mj.mj_step(self._model, self._data)
 
-                # call control loop
+                # call control loop -> step -> robot -> task queue
                 self.control_loop()
 
                 viewer.sync()

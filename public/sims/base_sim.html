@@ -234,7 +234,7 @@
 </span><span id="L-159"><a href="#L-159"><span class="linenos">159</span></a>                <span class="c1"># step simulation one time step</span>
 </span><span id="L-160"><a href="#L-160"><span class="linenos">160</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
 </span><span id="L-161"><a href="#L-161"><span class="linenos">161</span></a>
-</span><span id="L-162"><a href="#L-162"><span class="linenos">162</span></a>                <span class="c1"># call control loop</span>
+</span><span id="L-162"><a href="#L-162"><span class="linenos">162</span></a>                <span class="c1"># call control loop -&gt; step -&gt; robot -&gt; task queue</span>
 </span><span id="L-163"><a href="#L-163"><span class="linenos">163</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
 </span><span id="L-164"><a href="#L-164"><span class="linenos">164</span></a>
 </span><span id="L-165"><a href="#L-165"><span class="linenos">165</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
@@ -412,7 +412,7 @@
 </span><span id="BaseSim-160"><a href="#BaseSim-160"><span class="linenos">160</span></a>                <span class="c1"># step simulation one time step</span>
 </span><span id="BaseSim-161"><a href="#BaseSim-161"><span class="linenos">161</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
 </span><span id="BaseSim-162"><a href="#BaseSim-162"><span class="linenos">162</span></a>
-</span><span id="BaseSim-163"><a href="#BaseSim-163"><span class="linenos">163</span></a>                <span class="c1"># call control loop</span>
+</span><span id="BaseSim-163"><a href="#BaseSim-163"><span class="linenos">163</span></a>                <span class="c1"># call control loop -&gt; step -&gt; robot -&gt; task queue</span>
 </span><span id="BaseSim-164"><a href="#BaseSim-164"><span class="linenos">164</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
 </span><span id="BaseSim-165"><a href="#BaseSim-165"><span class="linenos">165</span></a>
 </span><span id="BaseSim-166"><a href="#BaseSim-166"><span class="linenos">166</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>
@@ -701,7 +701,7 @@ or start/stopping processes).</p>
 </span><span id="BaseSim.run-160"><a href="#BaseSim.run-160"><span class="linenos">160</span></a>                <span class="c1"># step simulation one time step</span>
 </span><span id="BaseSim.run-161"><a href="#BaseSim.run-161"><span class="linenos">161</span></a>                <span class="n">mj</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">)</span>
 </span><span id="BaseSim.run-162"><a href="#BaseSim.run-162"><span class="linenos">162</span></a>
-</span><span id="BaseSim.run-163"><a href="#BaseSim.run-163"><span class="linenos">163</span></a>                <span class="c1"># call control loop</span>
+</span><span id="BaseSim.run-163"><a href="#BaseSim.run-163"><span class="linenos">163</span></a>                <span class="c1"># call control loop -&gt; step -&gt; robot -&gt; task queue</span>
 </span><span id="BaseSim.run-164"><a href="#BaseSim.run-164"><span class="linenos">164</span></a>                <span class="bp">self</span><span class="o">.</span><span class="n">control_loop</span><span class="p">()</span>
 </span><span id="BaseSim.run-165"><a href="#BaseSim.run-165"><span class="linenos">165</span></a>
 </span><span id="BaseSim.run-166"><a href="#BaseSim.run-166"><span class="linenos">166</span></a>                <span class="n">viewer</span><span class="o">.</span><span class="n">sync</span><span class="p">()</span>

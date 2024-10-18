@@ -9,7 +9,6 @@ from utils.mj import (
     attach,
     get_geom_pose,
     get_mj_data,
-    get_mj_model,
 )
 from utils.sm import make_tf
 
@@ -17,7 +16,9 @@ from utils.sm import make_tf
 class MjSim(BaseSim):
     def __init__(self, scene_path: str = ""):
         super().__init__()
-        self._model = get_mj_model(scene_path=scene_path)
+        self._specs = mj.MjSpec.from_file(scene_path)
+        self._model = self._specs.compile()
+        # self._model = get_mj_model(scene_path=scene_path)
         self._data = get_mj_data(self._model)
 
         self.sh = ShadowHand(self._data, self._model)
@@ -53,6 +54,9 @@ class MjSim(BaseSim):
                 pos=T_target.t, ori=self.sh.get_ee_pose() @ sm.SE3.Rx(90, "deg")
             )
             self.mocap.move_l(T, velocity=0.2)
+
+        if key is glfw.KEY_PERIOD:
+            self.spawn()
 
     def control_loop(self):
         self.mocap.step()

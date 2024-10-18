@@ -500,7 +500,7 @@ class GelSightMini(Camera):
         )
         return elastomer_depth_inv
 
-    def shoot(self) -> None:
+    def capture(self) -> None:
         """
         Captures a new rgb image, depth image and point cloud from the camera.
 
@@ -509,8 +509,13 @@ class GelSightMini(Camera):
         - None.
         """
 
-        self.cam.shoot()
-        self.save()
+        return (
+            self.image,
+            self.depth_image,
+            self.point_cloud,
+            self.seg_image,
+            self.tactile_depth_image,
+        )
 
     def save(self, img_name: str = "") -> None:
         """Saves the captured image and depth information.
@@ -522,7 +527,6 @@ class GelSightMini(Camera):
         print(f"saving rgb image, depth image and point cloud to {self.save_dir}")
         if img_name == "":
             timestamp = datetime.now()
-            print(self._save_dir + f"{timestamp}_tac_rgb.png")
             cv2.imwrite(
                 self._save_dir + f"{timestamp}_tac_rgb.png",
                 cv2.cvtColor(self.tactile_image, cv2.COLOR_RGB2BGR),
