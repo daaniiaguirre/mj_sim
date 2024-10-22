@@ -100,31 +100,28 @@
 </span><span id="L-22"><a href="#L-22"><span class="linenos">22</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">T_world_base</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">(),</span>
 </span><span id="L-23"><a href="#L-23"><span class="linenos">23</span></a>        <span class="p">)</span>
 </span><span id="L-24"><a href="#L-24"><span class="linenos">24</span></a>
-</span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a>        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;BolzenGross&quot;</span><span class="p">))</span>
-</span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a>
-</span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a>    <span class="nd">@property</span>
-</span><span id="L-28"><a href="#L-28"><span class="linenos">28</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
-</span><span id="L-29"><a href="#L-29"><span class="linenos">29</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
-</span><span id="L-30"><a href="#L-30"><span class="linenos">30</span></a>
-</span><span id="L-31"><a href="#L-31"><span class="linenos">31</span></a>    <span class="nd">@property</span>
-</span><span id="L-32"><a href="#L-32"><span class="linenos">32</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
-</span><span id="L-33"><a href="#L-33"><span class="linenos">33</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
-</span><span id="L-34"><a href="#L-34"><span class="linenos">34</span></a>
-</span><span id="L-35"><a href="#L-35"><span class="linenos">35</span></a>    <span class="k">def</span> <span class="nf">keyboard_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-</span><span id="L-36"><a href="#L-36"><span class="linenos">36</span></a>        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="n">glfw</span><span class="o">.</span><span class="n">KEY_SPACE</span><span class="p">:</span>
-</span><span id="L-37"><a href="#L-37"><span class="linenos">37</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;moving...&quot;</span><span class="p">)</span>
-</span><span id="L-38"><a href="#L-38"><span class="linenos">38</span></a>
-</span><span id="L-39"><a href="#L-39"><span class="linenos">39</span></a>    <span class="k">def</span> <span class="nf">control_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="L-40"><a href="#L-40"><span class="linenos">40</span></a>        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;BolzenGross&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xpos</span><span class="p">)</span>
-</span><span id="L-41"><a href="#L-41"><span class="linenos">41</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-</span><span id="L-42"><a href="#L-42"><span class="linenos">42</span></a>
+</span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a>    <span class="nd">@property</span>
+</span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
+</span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
+</span><span id="L-28"><a href="#L-28"><span class="linenos">28</span></a>
+</span><span id="L-29"><a href="#L-29"><span class="linenos">29</span></a>    <span class="nd">@property</span>
+</span><span id="L-30"><a href="#L-30"><span class="linenos">30</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
+</span><span id="L-31"><a href="#L-31"><span class="linenos">31</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
+</span><span id="L-32"><a href="#L-32"><span class="linenos">32</span></a>
+</span><span id="L-33"><a href="#L-33"><span class="linenos">33</span></a>    <span class="k">def</span> <span class="nf">keyboard_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+</span><span id="L-34"><a href="#L-34"><span class="linenos">34</span></a>        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="n">glfw</span><span class="o">.</span><span class="n">KEY_SPACE</span><span class="p">:</span>
+</span><span id="L-35"><a href="#L-35"><span class="linenos">35</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;moving...&quot;</span><span class="p">)</span>
+</span><span id="L-36"><a href="#L-36"><span class="linenos">36</span></a>
+</span><span id="L-37"><a href="#L-37"><span class="linenos">37</span></a>    <span class="k">def</span> <span class="nf">control_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="L-38"><a href="#L-38"><span class="linenos">38</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</span><span id="L-39"><a href="#L-39"><span class="linenos">39</span></a>
+</span><span id="L-40"><a href="#L-40"><span class="linenos">40</span></a>
+</span><span id="L-41"><a href="#L-41"><span class="linenos">41</span></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+</span><span id="L-42"><a href="#L-42"><span class="linenos">42</span></a>    <span class="n">scene_path</span> <span class="o">=</span> <span class="s2">&quot;scenes/disassembly.xml&quot;</span>
 </span><span id="L-43"><a href="#L-43"><span class="linenos">43</span></a>
-</span><span id="L-44"><a href="#L-44"><span class="linenos">44</span></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
-</span><span id="L-45"><a href="#L-45"><span class="linenos">45</span></a>    <span class="n">scene_path</span> <span class="o">=</span> <span class="s2">&quot;scenes/disassembly.xml&quot;</span>
-</span><span id="L-46"><a href="#L-46"><span class="linenos">46</span></a>
-</span><span id="L-47"><a href="#L-47"><span class="linenos">47</span></a>    <span class="n">sim</span> <span class="o">=</span> <span class="n">MjSim</span><span class="p">(</span><span class="n">scene_path</span><span class="o">=</span><span class="n">scene_path</span><span class="p">)</span>
-</span><span id="L-48"><a href="#L-48"><span class="linenos">48</span></a>
-</span><span id="L-49"><a href="#L-49"><span class="linenos">49</span></a>    <span class="n">sim</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span><span id="L-44"><a href="#L-44"><span class="linenos">44</span></a>    <span class="n">sim</span> <span class="o">=</span> <span class="n">MjSim</span><span class="p">(</span><span class="n">scene_path</span><span class="o">=</span><span class="n">scene_path</span><span class="p">)</span>
+</span><span id="L-45"><a href="#L-45"><span class="linenos">45</span></a>
+</span><span id="L-46"><a href="#L-46"><span class="linenos">46</span></a>    <span class="n">sim</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
 </span></pre></div>
 
 
@@ -156,23 +153,20 @@
 </span><span id="MjSim-23"><a href="#MjSim-23"><span class="linenos">23</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">T_world_base</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">(),</span>
 </span><span id="MjSim-24"><a href="#MjSim-24"><span class="linenos">24</span></a>        <span class="p">)</span>
 </span><span id="MjSim-25"><a href="#MjSim-25"><span class="linenos">25</span></a>
-</span><span id="MjSim-26"><a href="#MjSim-26"><span class="linenos">26</span></a>        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;BolzenGross&quot;</span><span class="p">))</span>
-</span><span id="MjSim-27"><a href="#MjSim-27"><span class="linenos">27</span></a>
-</span><span id="MjSim-28"><a href="#MjSim-28"><span class="linenos">28</span></a>    <span class="nd">@property</span>
-</span><span id="MjSim-29"><a href="#MjSim-29"><span class="linenos">29</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
-</span><span id="MjSim-30"><a href="#MjSim-30"><span class="linenos">30</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
-</span><span id="MjSim-31"><a href="#MjSim-31"><span class="linenos">31</span></a>
-</span><span id="MjSim-32"><a href="#MjSim-32"><span class="linenos">32</span></a>    <span class="nd">@property</span>
-</span><span id="MjSim-33"><a href="#MjSim-33"><span class="linenos">33</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
-</span><span id="MjSim-34"><a href="#MjSim-34"><span class="linenos">34</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
-</span><span id="MjSim-35"><a href="#MjSim-35"><span class="linenos">35</span></a>
-</span><span id="MjSim-36"><a href="#MjSim-36"><span class="linenos">36</span></a>    <span class="k">def</span> <span class="nf">keyboard_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-</span><span id="MjSim-37"><a href="#MjSim-37"><span class="linenos">37</span></a>        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="n">glfw</span><span class="o">.</span><span class="n">KEY_SPACE</span><span class="p">:</span>
-</span><span id="MjSim-38"><a href="#MjSim-38"><span class="linenos">38</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;moving...&quot;</span><span class="p">)</span>
-</span><span id="MjSim-39"><a href="#MjSim-39"><span class="linenos">39</span></a>
-</span><span id="MjSim-40"><a href="#MjSim-40"><span class="linenos">40</span></a>    <span class="k">def</span> <span class="nf">control_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="MjSim-41"><a href="#MjSim-41"><span class="linenos">41</span></a>        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;BolzenGross&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xpos</span><span class="p">)</span>
-</span><span id="MjSim-42"><a href="#MjSim-42"><span class="linenos">42</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</span><span id="MjSim-26"><a href="#MjSim-26"><span class="linenos">26</span></a>    <span class="nd">@property</span>
+</span><span id="MjSim-27"><a href="#MjSim-27"><span class="linenos">27</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
+</span><span id="MjSim-28"><a href="#MjSim-28"><span class="linenos">28</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
+</span><span id="MjSim-29"><a href="#MjSim-29"><span class="linenos">29</span></a>
+</span><span id="MjSim-30"><a href="#MjSim-30"><span class="linenos">30</span></a>    <span class="nd">@property</span>
+</span><span id="MjSim-31"><a href="#MjSim-31"><span class="linenos">31</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
+</span><span id="MjSim-32"><a href="#MjSim-32"><span class="linenos">32</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
+</span><span id="MjSim-33"><a href="#MjSim-33"><span class="linenos">33</span></a>
+</span><span id="MjSim-34"><a href="#MjSim-34"><span class="linenos">34</span></a>    <span class="k">def</span> <span class="nf">keyboard_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+</span><span id="MjSim-35"><a href="#MjSim-35"><span class="linenos">35</span></a>        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="n">glfw</span><span class="o">.</span><span class="n">KEY_SPACE</span><span class="p">:</span>
+</span><span id="MjSim-36"><a href="#MjSim-36"><span class="linenos">36</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;moving...&quot;</span><span class="p">)</span>
+</span><span id="MjSim-37"><a href="#MjSim-37"><span class="linenos">37</span></a>
+</span><span id="MjSim-38"><a href="#MjSim-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">control_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="MjSim-39"><a href="#MjSim-39"><span class="linenos">39</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
 </span></pre></div>
 
 
@@ -216,8 +210,6 @@ loop or keyboard callback, are not implemented in a subclass.</p>
 </span><span id="MjSim.__init__-22"><a href="#MjSim.__init__-22"><span class="linenos">22</span></a>            <span class="s2">&quot;2f85&quot;</span><span class="p">,</span>
 </span><span id="MjSim.__init__-23"><a href="#MjSim.__init__-23"><span class="linenos">23</span></a>            <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">T_world_base</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">get_ee_pose</span><span class="p">(),</span>
 </span><span id="MjSim.__init__-24"><a href="#MjSim.__init__-24"><span class="linenos">24</span></a>        <span class="p">)</span>
-</span><span id="MjSim.__init__-25"><a href="#MjSim.__init__-25"><span class="linenos">25</span></a>
-</span><span id="MjSim.__init__-26"><a href="#MjSim.__init__-26"><span class="linenos">26</span></a>        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;BolzenGross&quot;</span><span class="p">))</span>
 </span></pre></div>
 
 
@@ -244,9 +236,9 @@ loop or keyboard callback, are not implemented in a subclass.</p>
 
     </div>
     <a class="headerlink" href="#MjSim.data"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.data-28"><a href="#MjSim.data-28"><span class="linenos">28</span></a>    <span class="nd">@property</span>
-</span><span id="MjSim.data-29"><a href="#MjSim.data-29"><span class="linenos">29</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
-</span><span id="MjSim.data-30"><a href="#MjSim.data-30"><span class="linenos">30</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.data-26"><a href="#MjSim.data-26"><span class="linenos">26</span></a>    <span class="nd">@property</span>
+</span><span id="MjSim.data-27"><a href="#MjSim.data-27"><span class="linenos">27</span></a>    <span class="k">def</span> <span class="nf">data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">:</span>
+</span><span id="MjSim.data-28"><a href="#MjSim.data-28"><span class="linenos">28</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
 </span></pre></div>
 
 
@@ -274,9 +266,9 @@ and can be used to inspect the real-time state of said simulation.</p>
 
     </div>
     <a class="headerlink" href="#MjSim.model"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.model-32"><a href="#MjSim.model-32"><span class="linenos">32</span></a>    <span class="nd">@property</span>
-</span><span id="MjSim.model-33"><a href="#MjSim.model-33"><span class="linenos">33</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
-</span><span id="MjSim.model-34"><a href="#MjSim.model-34"><span class="linenos">34</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.model-30"><a href="#MjSim.model-30"><span class="linenos">30</span></a>    <span class="nd">@property</span>
+</span><span id="MjSim.model-31"><a href="#MjSim.model-31"><span class="linenos">31</span></a>    <span class="k">def</span> <span class="nf">model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">:</span>
+</span><span id="MjSim.model-32"><a href="#MjSim.model-32"><span class="linenos">32</span></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span>
 </span></pre></div>
 
 
@@ -306,9 +298,9 @@ configurations. It is used to define the system's structure and behavior within 
 
     </div>
     <a class="headerlink" href="#MjSim.keyboard_callback"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.keyboard_callback-36"><a href="#MjSim.keyboard_callback-36"><span class="linenos">36</span></a>    <span class="k">def</span> <span class="nf">keyboard_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-</span><span id="MjSim.keyboard_callback-37"><a href="#MjSim.keyboard_callback-37"><span class="linenos">37</span></a>        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="n">glfw</span><span class="o">.</span><span class="n">KEY_SPACE</span><span class="p">:</span>
-</span><span id="MjSim.keyboard_callback-38"><a href="#MjSim.keyboard_callback-38"><span class="linenos">38</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;moving...&quot;</span><span class="p">)</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.keyboard_callback-34"><a href="#MjSim.keyboard_callback-34"><span class="linenos">34</span></a>    <span class="k">def</span> <span class="nf">keyboard_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+</span><span id="MjSim.keyboard_callback-35"><a href="#MjSim.keyboard_callback-35"><span class="linenos">35</span></a>        <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="n">glfw</span><span class="o">.</span><span class="n">KEY_SPACE</span><span class="p">:</span>
+</span><span id="MjSim.keyboard_callback-36"><a href="#MjSim.keyboard_callback-36"><span class="linenos">36</span></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;moving...&quot;</span><span class="p">)</span>
 </span></pre></div>
 
 
@@ -345,9 +337,8 @@ or start/stopping processes).</p>
 
     </div>
     <a class="headerlink" href="#MjSim.control_loop"></a>
-            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.control_loop-40"><a href="#MjSim.control_loop-40"><span class="linenos">40</span></a>    <span class="k">def</span> <span class="nf">control_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="MjSim.control_loop-41"><a href="#MjSim.control_loop-41"><span class="linenos">41</span></a>        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;BolzenGross&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xpos</span><span class="p">)</span>
-</span><span id="MjSim.control_loop-42"><a href="#MjSim.control_loop-42"><span class="linenos">42</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+            <div class="pdoc-code codehilite"><pre><span></span><span id="MjSim.control_loop-38"><a href="#MjSim.control_loop-38"><span class="linenos">38</span></a>    <span class="k">def</span> <span class="nf">control_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="MjSim.control_loop-39"><a href="#MjSim.control_loop-39"><span class="linenos">39</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ur5e</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
 </span></pre></div>
 
 
@@ -372,7 +363,8 @@ actuators. The frequency of the control loop matches the simulation step rate.</
                                 <h5>Inherited Members</h5>
                                 <dl>
                                     <div><dt><a href="base_sim.html#BaseSim">sims.base_sim.BaseSim</a></dt>
-                                <dd id="MjSim.run" class="function"><a href="base_sim.html#BaseSim.run">run</a></dd>
+                                <dd id="MjSim.tasks" class="variable"><a href="base_sim.html#BaseSim.tasks">tasks</a></dd>
+                <dd id="MjSim.run" class="function"><a href="base_sim.html#BaseSim.run">run</a></dd>
 
             </div>
                                 </dl>

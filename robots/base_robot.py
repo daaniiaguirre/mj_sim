@@ -139,7 +139,7 @@ class BaseRobot(ABC):
                 get_actuator_ctrl(self.data, self.model, an)
                 for an in self.info._actuator_ids
             ]
-        )
+        ).copy()
 
     @property
     def Jp(self) -> np.ndarray:
@@ -160,7 +160,7 @@ class BaseRobot(ABC):
             site_name2id(self.model, "tcp"),
         )
         self._Jp = self.T_world_base.R @ sys_J[:3, self.info._dof_indxs]
-        return self._Jp
+        return self._Jp.copy()
 
     @property
     def Jo(self) -> np.ndarray:
@@ -182,7 +182,7 @@ class BaseRobot(ABC):
             site_name2id(self.model, "tcp"),
         )
         self._Jo = self.T_world_base.R @ sys_J[3:]
-        return self._Jo[:, self.info._dof_indxs]
+        return self._Jo[:, self.info._dof_indxs].copy()
 
     @property
     def J(self) -> np.ndarray:
@@ -193,14 +193,14 @@ class BaseRobot(ABC):
         ----------
                 Full Jacobian as a numpy array.
         """
-        return np.vstack((self.Jp, self.Jo))
+        return np.vstack((self.Jp, self.Jo)).copy()
 
     @property
     def c(self) -> np.ndarray:
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        return self.data.qfrc_bias[self.info._dof_indxs]
+        return self.data.qfrc_bias[self.info._dof_indxs].copy()
 
     @property
     def Mq(self) -> np.ndarray:
@@ -224,7 +224,7 @@ class BaseRobot(ABC):
             self._Mq = np.linalg.inv(Mq_inv)
         else:
             self._Mq = np.linalg.pinv(Mq_inv, rcond=1e-2)
-        return self._Mq
+        return self._Mq.copy()
 
     @property
     def Mx(self) -> np.ndarray:
@@ -242,7 +242,7 @@ class BaseRobot(ABC):
         else:
             self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
 
-        return self._Mx
+        return self._Mx.copy()
 
     @property
     def q(self) -> np.ndarray:
@@ -253,11 +253,10 @@ class BaseRobot(ABC):
         ----------
                 Joint positions as a numpy array.
         """
-        # return [get_joint_q(self._data, self._model, jn) for jn in self._joint_ids]
         q = np.array(
             [get_joint_q(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
-        return q
+        return q.copy()
 
     @property
     def dq(self) -> np.ndarray:
@@ -268,11 +267,10 @@ class BaseRobot(ABC):
         ----------
                 Joint velocities as a numpy array.
         """
-        # return [get_joint_dq(self._data, self._model, jn) for jn in self._joint_ids]
         dq = np.array(
             [get_joint_dq(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
-        return dq
+        return dq.copy()
 
     @property
     def ddq(self) -> np.ndarray:
@@ -283,8 +281,7 @@ class BaseRobot(ABC):
         ----------
                 Joint accelerations as a numpy array.
         """
-        # return [get_joint_ddq(self._data, self._model, jn) for jn in self._joint_ids]
         ddq = np.array(
             [get_joint_ddq(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
-        return ddq
+        return ddq.copy()

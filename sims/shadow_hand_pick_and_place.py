@@ -5,25 +5,21 @@ import spatialmath as sm
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
+from sims.base_sim import SimSync
 from utils.mj import (
     attach,
-    get_geom_pose,
     get_mj_data,
+    get_mj_model,
 )
-from utils.sm import make_tf
 
 
 class MjSim(BaseSim):
     def __init__(self, scene_path: str = ""):
         super().__init__()
-        self._specs = mj.MjSpec.from_file(scene_path)
-        self._model = self._specs.compile()
-        # self._model = get_mj_model(scene_path=scene_path)
+        self._model = get_mj_model(scene_path=scene_path)
         self._data = get_mj_data(self._model)
 
         self.sh = ShadowHand(self._data, self._model)
-
-        self.sh.info.print()
 
         attach(
             self._data,
@@ -36,7 +32,19 @@ class MjSim(BaseSim):
 
         self.mocap = Mocap(self.data, self.model)
 
-        self.mocap.info.print()
+        self.tasks = [self.script, self.log]
+
+    def script(self, ss: SimSync):
+        print("\t# command 1")
+        self.mocap.move_l(sm.SE3.Tz(1), ss)
+        print("\t# command 2")
+        self.mocap.move_l(sm.SE3.Tx(1), ss)
+        # ...
+
+    def log(self, ss: SimSync):
+        for i in range(100):
+            print(f"I logged {i}")
+            ss.step()
 
     @property
     def data(self) -> mj.MjData:
@@ -48,15 +56,7 @@ class MjSim(BaseSim):
 
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
-            print("moving...")
-            T_target = get_geom_pose(self._data, self._model, "prop") @ sm.SE3.Tz(0.3)
-            T = make_tf(
-                pos=T_target.t, ori=self.sh.get_ee_pose() @ sm.SE3.Rx(90, "deg")
-            )
-            self.mocap.move_l(T, velocity=0.2)
-
-        if key is glfw.KEY_PERIOD:
-            self.spawn()
+            print("You pressed space...")
 
     def control_loop(self):
         self.mocap.step()
@@ -66,5 +66,4 @@ if __name__ == "__main__":
     scene_path = "scenes/shadow_hand_pick_and_place.xml"
 
     sim = MjSim(scene_path=scene_path)
-
     sim.run()

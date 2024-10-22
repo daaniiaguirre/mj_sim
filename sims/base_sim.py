@@ -2,8 +2,31 @@ import queue
 import time
 import warnings
 from abc import ABC, abstractmethod
+from threading import Lock, Thread
+from typing import Callable, List
 
 import mujoco as mj
+
+from utils.mj import get_timestep
+
+
+class SimSync:
+    def __init__(self):
+        self.can_step = Lock()
+        self.did_step = Lock()
+        # lock at init
+        self.can_step.acquire()
+        self.did_step.acquire()
+
+    def step(self):
+        self.can_step.release()  # allows step to progress
+        self.did_step.acquire()  # waits for step to be done
+
+
+def sleep(duration, sim_sync: SimSync, model: mj.MjModel):
+    n_steps = int(round(duration / get_timestep(model=model)))
+    for _ in range(n_steps):
+        sim_sync.step()
 
 
 class BaseSim(ABC):
@@ -26,6 +49,7 @@ class BaseSim(ABC):
     def __init__(self) -> None:
         self._control_loop_warning_issued = False
         self._keyboard_callback_warning_issued = False
+        self.tasks: List[Callable] = []
 
     @property
     @abstractmethod
@@ -116,7 +140,11 @@ class BaseSim(ABC):
             self._keyboard_callback_warning_issued = True
         return
 
-    def run(self, headless: bool = False) -> None:
+    def run(
+        self,
+        headless: bool = False,
+        limit_cycle_time: bool = True,
+    ) -> None:
         """
         Run the main simulation loop with or without the MuJoCo viewer.
 
@@ -136,11 +164,26 @@ class BaseSim(ABC):
         None
         """
 
+        # run the simulation headless
         if headless:
             print("Running MuJoCo Headless...")
             while True:
                 mj.mj_step(self.model, self.data)
                 self.control_loop()
+
+        # create SimSync objects for each task
+        sim_syncs = [SimSync() for _ in range(len(self.tasks))]
+
+        threads = [
+            Thread(
+                target=tgt,
+                args=(ss,),
+            )
+            for tgt, ss in zip(self.tasks, sim_syncs)
+        ]
+
+        for i, t in enumerate(threads):
+            t.start()
 
         # in order to enable camera rendering in main thread, queue the key events
         key_queue = queue.Queue()
@@ -156,16 +199,33 @@ class BaseSim(ABC):
                 while not key_queue.empty():
                     self.keyboard_callback(key_queue.get())
 
-                # step simulation one time step
-                mj.mj_step(self._model, self._data)
+                # is a task is done
+                for t in threads:
+                    if not t.is_alive():
+                        del threads[i], sim_syncs[i]
 
-                # call control loop -> step -> robot -> task queue
-                self.control_loop()
+                # wait for all sim synchs to acquire their lock i.e.
+                # all threads have successfully completed their last step
+                for i, ss in enumerate(sim_syncs):
+                    ss.can_step.acquire()
+
+                # step simulation one time step
+                mj.mj_step(self.model, self.data)
+                if not threads:
+                    self.control_loop()
+
+                # we now wait for all the threads to reach the point
+                # where they have all stepped and released their
+                # "did_step" lock
+                for ss in sim_syncs:
+                    ss.did_step.release()
 
                 viewer.sync()
 
-                time_until_next_step = self.model.opt.timestep - (
-                    time.time() - step_start
-                )
-                if time_until_next_step > 0:
-                    time.sleep(time_until_next_step)
+                # Rudimentary time keeping, will drift relative to wall clock.
+                if limit_cycle_time:
+                    time_until_next_step = get_timestep(self.model) - (
+                        time.time() - step_start
+                    )
+                    if time_until_next_step > 0:
+                        time.sleep(time_until_next_step)
