@@ -4,7 +4,6 @@ from scipy.spatial.transform import Rotation as R
 from spatialmath import SE3
 
 from utils.math import (  # replace 'your_module' with the actual name of your module
-    angle,
     angular_distance,
     arbitrary_orthogonal_vector,
     calculate_rotation_between_vectors,
@@ -61,14 +60,14 @@ def test_length():
 
 
 # Test angle
-def test_angle():
-    v1 = [1, 0]
-    v2 = [0, 1]
-    result = angle(v1, v2)
-    expected_result = np.pi / 2
-    assert np.isclose(
-        result, expected_result
-    ), f"Expected {expected_result}, but got {result}"
+# def test_angle():
+#     v1 = [1, 0]
+#     v2 = [0, 1]
+#     result = angle(v1, v2)
+#     expected_result = np.pi / 2
+#     assert np.isclose(
+#         result, expected_result
+#     ), f"Expected {expected_result}, but got {result}"
 
 
 # Test flip

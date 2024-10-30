@@ -16,11 +16,13 @@ from ctrl.opspace.opspace import OpSpace
 
 # from ctrl.dmp_position import DMPPosition
 from robots.base_robot import BaseRobot
+from sims.base_sim import SimSync, sleep
 from utils.mj import (
     RobotInfo,
     get_actuator_ctrl,
     get_sensor_data,
     get_site_pose,
+    get_timestep,
     set_joint_q,
     site_name2id,
 )
@@ -119,7 +121,8 @@ class URRobot(BaseRobot):
                 np.ndarray: The sensor data as a NumPy array.
         """
         return np.append(
-            get_sensor_data(self._data, "force"), get_sensor_data(self._data, "torque")
+            get_sensor_data(self._data, self._model, "force"),
+            get_sensor_data(self._data, self._model, "torque"),
         )
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
@@ -393,6 +396,7 @@ class URRobot(BaseRobot):
     def move_l(
         self,
         T: sm.SE3,
+        ss: SimSync,
         velocity: Union[list, np.ndarray] = 0.25,
         acceleration: Union[list, np.ndarray] = 1.2,
     ):
@@ -441,15 +445,18 @@ class URRobot(BaseRobot):
 
         c_traj = ctraj(T0, T1, t_array)
 
-        # add task poses to the robot task queue
+        # Add task poses to the task queue
         for task_pose in c_traj:
-            self._task_queue.append(task_pose)
-
+            self.controller.T_target = task_pose
+            x = self.controller.step()
+            self.set_ctrl(x)
+            sleep(get_timestep(self.model), ss, self.model)
         return success
 
     def move_j(
         self,
         q: Union[list, np.ndarray],
+        ss: SimSync,
         velocity: Union[list, np.ndarray] = 1.05,
         acceleration: Union[list, np.ndarray] = 1.4,
     ):
@@ -498,15 +505,13 @@ class URRobot(BaseRobot):
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
         j_traj = jtraj(current_q, target_q, t_array).q
 
-        # add task poses to the robot task queue
         for joint_q in j_traj:
-            # we perform forward kinematics, because we are using the opspace controller.
             task_pose = self.fk(joint_q)
-            self._task_queue.append(task_pose)
-
+            self.controller.T_target = task_pose
+            sleep(get_timestep(self.model), ss, self.model)
         return success
 
-    def move_traj(self, T: Union[sm.SE3, List]) -> None:
+    def move_traj(self, T: Union[sm.SE3, List], ss: SimSync) -> None:
         """
         Move the robot along a given trajectory.
 
@@ -518,4 +523,5 @@ class URRobot(BaseRobot):
         """
         # add task poses to the robot task queue
         for task_pose in T:
-            self._task_queue.append(task_pose)
+            self.controller.T_target = task_pose
+            sleep(get_timestep(self.model), ss, self.model)

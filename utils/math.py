@@ -100,9 +100,9 @@ def length(v: Vector) -> float:
     return math.sqrt(dotproduct(v, v))
 
 
-def angle(v1: Vector, v2: Vector) -> float:
+def angle(v1: Vector, v2: Vector) -> Tuple[float, float]:
     """
-    Calculate the angle between two vectors in radians.
+    Calculate both angles between two vectors in radians, one in each direction.
 
     Parameters
     ----------
@@ -113,8 +113,10 @@ def angle(v1: Vector, v2: Vector) -> float:
 
     Returns
     -------
-    float
-        The angle between v1 and v2 in radians.
+    tuple[float, float]
+        A tuple containing two angles in radians:
+        - The angle from v1 to v2.
+        - The angle from v2 to v1 (i.e., 2π - the first angle).
 
     Raises
     ------
@@ -123,8 +125,11 @@ def angle(v1: Vector, v2: Vector) -> float:
     ValueError
         If the lengths of v1 and v2 are not equal.
     """
-    if not (isinstance(v1, (list, tuple)) and isinstance(v2, (list, tuple))):
-        raise TypeError("Both v1 and v2 must be lists or tuples of floats.")
+    if not (
+        isinstance(v1, (list, tuple, np.ndarray))
+        and isinstance(v2, (list, tuple, np.ndarray))
+    ):
+        raise TypeError("Both v1 and v2 must be lists, np.arrays or tuples of floats.")
     if not (
         all(isinstance(i, (int, float)) for i in v1)
         and all(isinstance(i, (int, float)) for i in v2)
@@ -132,7 +137,11 @@ def angle(v1: Vector, v2: Vector) -> float:
         raise TypeError("All elements of v1 and v2 must be floats or integers.")
     if len(v1) != len(v2):
         raise ValueError("Vectors v1 and v2 must be of the same length.")
-    return math.acos(dotproduct(v1, v2) / (length(v1) * length(v2)))
+
+    angle1 = math.acos(dotproduct(v1, v2) / (length(v1) * length(v2)))
+    angle2 = 2 * math.pi - angle1
+
+    return angle1, angle2
 
 
 def flip(v: Union[List[float], np.ndarray]) -> np.ndarray:

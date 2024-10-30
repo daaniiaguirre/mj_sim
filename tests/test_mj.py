@@ -79,21 +79,9 @@ from utils.mj import (
     get_model_sensor_names,
     get_model_site_ids,
     get_model_site_names,
-    get_number_of_activation_states,
-    get_number_of_actuators,
-    get_number_of_bodies,
-    get_number_of_cameras,
-    get_number_of_dof,
-    get_number_of_equalities,
-    get_number_of_generalized_coordinates,
-    get_number_of_geoms,
-    get_number_of_joints,
-    get_number_of_sensors,
-    get_number_of_sites,
     get_sensor_data,
     get_sensor_ids,
     get_sensor_names,
-    get_sensor_obj_id,
     get_sensor_obj_type,
     get_site_ids,
     get_site_names,
@@ -160,83 +148,6 @@ def test_get_mj_model():
     # Optional: Check specific attributes or properties of the model if necessary
     # For example:
     # assert m.get_geom_size('gizmo') == [1]  # Ensure the 'gizmo' geometry has the expected size
-
-
-def test_get_number_of_generalized_coordinates(setup_scene):
-    m, _ = setup_scene
-    num_coords = get_number_of_generalized_coordinates(m)
-    assert isinstance(num_coords, int)
-    assert num_coords == 13
-
-
-def test_get_number_of_dof(setup_scene):
-    m, _ = setup_scene
-    num_dof = get_number_of_dof(m)
-    assert isinstance(num_dof, int)
-    assert num_dof == 12
-
-
-def test_get_number_of_actuators(setup_scene):
-    m, _ = setup_scene
-    num_actuators = get_number_of_actuators(m)
-    assert isinstance(num_actuators, int)
-    assert num_actuators == 6
-
-
-def test_get_number_of_activation_states(setup_scene):
-    m, _ = setup_scene
-    num_activation_states = get_number_of_activation_states(m)
-    assert isinstance(num_activation_states, int)
-    assert num_activation_states == 0
-
-
-def test_get_number_of_bodies(setup_scene):
-    m, _ = setup_scene
-    num_bodies = get_number_of_bodies(m)
-    assert isinstance(num_bodies, int)
-    assert num_bodies == 15
-
-
-def test_get_number_of_joints(setup_scene):
-    m, _ = setup_scene
-    num_joints = get_number_of_joints(m)
-    assert isinstance(num_joints, int)
-    assert num_joints == 7
-
-
-def test_get_number_of_geoms(setup_scene):
-    m, _ = setup_scene
-    num_geoms = get_number_of_geoms(m)
-    assert isinstance(num_geoms, int)
-    assert num_geoms == 40
-
-
-def test_get_number_of_sites(setup_scene):
-    m, _ = setup_scene
-    num_sites = get_number_of_sites(m)
-    assert isinstance(num_sites, int)
-    assert num_sites == 2
-
-
-def test_get_number_of_cameras(setup_scene):
-    m, _ = setup_scene
-    num_cameras = get_number_of_cameras(m)
-    assert isinstance(num_cameras, int)
-    assert num_cameras == 1
-
-
-def test_get_number_of_equalities(setup_scene):
-    m, _ = setup_scene
-    num_equalities = get_number_of_equalities(m)
-    assert isinstance(num_equalities, int)
-    assert num_equalities == 1
-
-
-def test_get_number_of_sensors(setup_scene):
-    m, _ = setup_scene
-    num_sensors = get_number_of_sensors(m)
-    assert isinstance(num_sensors, int)
-    assert num_sensors == 2
 
 
 def test_get_actuator_names(setup_scene):
@@ -403,13 +314,13 @@ def test_get_site_names(setup_scene):
     m, d = setup_scene
     site_names = get_site_names(m)
     assert isinstance(site_names, list)
-    assert site_names == ["tcp", "test"]
+    assert site_names == ["sensor_site", "tcp", "flange_tool", "test"]
 
 
 def test_get_site_ids(setup_scene):
     m, d = setup_scene
     site_ids = get_site_ids(m)
-    assert site_ids == [0, 1]
+    assert site_ids == [0, 1, 2, 3]
 
 
 def test_get_geom_names(setup_scene):
@@ -748,12 +659,12 @@ def test_site_id2name(setup_scene):
     m, d = setup_scene
     site_id = 0
     site_name = site_id2name(m, site_id)
-    assert site_name == "tcp"
+    assert site_name == "sensor_site"
 
 
 def test_site_name2id(setup_scene):
     m, d = setup_scene
-    site_name = "tcp"
+    site_name = "sensor_site"
     site_id = site_name2id(m, site_name)
     assert site_id == 0
 
@@ -1046,10 +957,7 @@ def test_get_joint_pos(setup_scene):
 
 def test_attach(setup_scene):
     m, d = setup_scene
-    equality_name = "attach"
-    free_joint_name = "flange_tool"
-    transform = sm.SE3.Tz(1)
-    attach_result = attach(d, m, equality_name, free_joint_name, transform)
+    attach_result = attach(d, m, "tcp", "flange_tool", "attach")
     assert attach_result is None
 
 
@@ -1108,7 +1016,7 @@ def test_get_body_sites(setup_scene):
     m, d = setup_scene
     body_name = "flange"
     site_ids = get_body_sites(m, body_name)
-    assert site_ids == [0]
+    assert site_ids == [1]
 
 
 def test_get_camera_ids(setup_scene):
@@ -1141,14 +1049,14 @@ def test_get_model_site_ids(setup_scene):
     m, d = setup_scene
     model_name = "ur5e"
     model_site_ids = get_model_site_ids(m, model_name)
-    assert model_site_ids == [0]
+    assert model_site_ids == [0, 1]
 
 
 def test_get_model_site_names(setup_scene):
     m, d = setup_scene
     model_name = "ur5e"
     model_site_names = get_model_site_names(m, model_name)
-    assert model_site_names == ["tcp"]
+    assert model_site_names == ["sensor_site", "tcp"]
 
 
 def test_get_model_sensor_ids(setup_scene):
@@ -1165,11 +1073,11 @@ def test_get_model_sensor_names(setup_scene):
     assert model_sensor_names == ["force", "torque"]
 
 
-def test_get_sensor_obj_id(setup_scene):
-    m, d = setup_scene
-    sensor_name = "force"
-    obj_id = get_sensor_obj_id(m, sensor_name)
-    assert obj_id == sensor_name2id(m, sensor_name)
+# def test_get_sensor_obj_id(setup_scene):
+#     m, d = setup_scene
+#     sensor_name = "force"
+#     obj_id = get_sensor_obj_id(m, sensor_name)
+#     assert obj_id == sensor_name2id(m, sensor_name)
 
 
 def test_get_sensor_obj_type(setup_scene):

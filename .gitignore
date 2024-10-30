@@ -6,6 +6,8 @@ MUJOCO_LOG.TXT
 mjmodel.xml
 *.ipynb
 poetry.lock
+typings/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

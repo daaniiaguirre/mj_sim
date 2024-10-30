@@ -42,6 +42,7 @@
     <li><a href="#demo">Demo</a></li>
   </ul></li>
   <li><a href="#docs">Docs</a></li>
+  <li><a href="#nice-to-have">Nice to have</a></li>
   <li><a href="#cite-this-work">Cite this work</a></li>
 </ul>
 
@@ -96,6 +97,7 @@ learning    </h1>
 <li><a href="#demo">Demo</a></li>
 </ul></li>
 <li><a href="#docs">Docs</a></li>
+<li><a href="#nice-to-have">Nice to have</a></li>
 <li><a href="#cite-this-work">Cite this work</a></li>
 </ul>
 
@@ -213,6 +215,29 @@ Python<span class="w"> </span>-m<span class="w"> </span><a href="sims/control_ur
 </div>
 
 <p>or online through the link found <a href="https://sdurobotics.pages.sdu.dk/teaching/mj_sim/">here</a>.</p>
+
+<p>In case of generating pdoc documentation fails, remember to enable pdoc subprocess execution i.e.</p>
+
+<div class="pdoc-code codehilite">
+<pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">PDOC_ALLOW_EXEC</span><span class="o">=</span><span class="m">1</span>
+</code></pre>
+</div>
+
+<h1 id="nice-to-have">Nice to have</h1>
+
+<p>In case you are using <a href="https://code.visualstudio.com/download">vscode</a> native type hinting is not a default for the MuJoCo bindings. To add this look here <a href="https://github.com/google-deepmind/mujoco/issues/1292">here</a> i.e.</p>
+
+<div class="pdoc-code codehilite">
+<pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>pybind11-stubgen
+</code></pre>
+</div>
+
+<div class="pdoc-code codehilite">
+<pre><span></span><code>pybind11-stubgen<span class="w"> </span>mujoco<span class="w"> </span>-o<span class="w"> </span>./typings/
+</code></pre>
+</div>
+
+<p>For more documentation see <a href="https://github.com/sizmailov/pybind11-stubgen">here</a>.</p>
 
 <h1 id="cite-this-work">Cite this work</h1>
 

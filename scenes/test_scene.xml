@@ -124,11 +124,10 @@
 										quat="1 1 0 0"
 										size="0.04 0.02" />
 
-
-									<body name="flange" pos="0 0.1 0" quat="1 -1 0 0">
-										<!-- <body name="flange" pos="0 0.11 0" quat="1 -1 0 0"> -->
-										<site name="tcp" pos="0 0 0" size="0.01" rgba="0 1 0 0.5"
-											group="2" />
+										<site name="sensor_site" pos="0 0 0" size="0.01" rgba="0 0 1 0.5" group="2" />
+										
+										<body name="flange" pos="0 0.1 0" quat="1 -1 0 0">
+										<site name="tcp" pos="0 0 0" size="0.01" rgba="0 1 0 0.5" group="2" />
 									</body>
 
 								</body>
@@ -175,6 +174,7 @@
 	<worldbody>
 		<body name="flange_tool" pos="1 1 0.1">
 			<joint name="flange_tool" type="free" />
+			<site name="flange_tool" pos="0 0 -0.01" />
 			<geom name="flange_tool_base" mass="0.5" type="cylinder" size="0.032 0.01"
 				rgba="0.2 0.2 0.2 1" />
 			<geom name="flange_tool_tip" mass="0.5" type="cylinder" size="0.015 0.05"
@@ -239,7 +239,7 @@
 	</contact>
 
 	<equality>
-		<weld name="attach" body1="flange" body2="flange_tool" active="false" solref="0.00001 2" />
+		<weld name="attach" site1="tcp" site2="flange_tool" active="false" solref="0.00001 2" />
 	</equality>
 
 </mujoco>

@@ -16,6 +16,7 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
 - [Learning](#learning)
   - [Demo](#demo)
 - [Docs](#docs)
+- [Nice to have](#nice-to-have)
 - [Cite this work](#cite-this-work)
 
 ## Setup
@@ -110,6 +111,24 @@ A static website is generatd using [`pdoc`](https://pdoc.dev/) and can be found 
 <your-webbrowser-of-choise> public/index.html # e.g. firefox public/index.html
 ```
 or online through the link found [here](https://sdurobotics.pages.sdu.dk/teaching/mj_sim/).
+
+In case of generating pdoc documentation fails, remember to enable pdoc subprocess execution i.e.
+
+```bash
+export PDOC_ALLOW_EXEC=1
+```
+
+# Nice to have
+
+In case you are using [vscode](https://code.visualstudio.com/download) native type hinting is not a default for the MuJoCo bindings. To add this look here [here](https://github.com/google-deepmind/mujoco/issues/1292) i.e.
+
+```bash
+pip install pybind11-stubgen
+```
+```bash
+pybind11-stubgen mujoco -o ./typings/
+```
+For more documentation see [here](https://github.com/sizmailov/pybind11-stubgen).
 
 # Cite this work
 To cite this work using `bibtex` please use the following

@@ -35,11 +35,13 @@ class MjSim(BaseSim):
         self.tasks = [self.script, self.log]
 
     def script(self, ss: SimSync):
-        print("\t# command 1")
+        print("Move to (0,0,1) in meters...")
         self.mocap.move_l(sm.SE3.Tz(1), ss)
-        print("\t# command 2")
+        print("Move to (1,0,0) in meters...")
         self.mocap.move_l(sm.SE3.Tx(1), ss)
-        # ...
+
+        # once moved, make sure that the target of the mocap is where it currently is
+        self.mocap.T_target = self.mocap.T_world_base
 
     def log(self, ss: SimSync):
         for i in range(100):

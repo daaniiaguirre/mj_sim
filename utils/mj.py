@@ -3661,12 +3661,94 @@ def get_joint_pos(data: mj.MjData, model: mj.MjModel, joint_name: str) -> np.nda
         raise ValueError(f"Joint '{joint_name}' not found in the model.") from e
 
 
+def is_body_free(model: mj.MjModel, body_name: Union[int, str]) -> bool:
+    """
+    Check whether the specified body is free, i.e., has a free joint in the MuJoCo model.
+
+    This function verifies if the given body has a free joint. A free joint allows unconstrained motion,
+    meaning it can move and rotate in 3D space without restrictions. The function identifies the body
+    by its name or ID, and checks if it has a free joint by examining its associated joints.
+
+    Args:
+    ----------
+    data : mj.MjData
+        The MuJoCo data object containing the current state of the simulation.
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
+    body_name : Union[int, str]
+        The ID or name of the body to check for a free joint.
+
+    Returns:
+    ----------
+    bool
+        True if the body has a free joint, otherwise False.
+
+    Raises:
+    ----------
+    ValueError
+        If `body_name` is not a valid body ID or name in the model.
+
+    Notes:
+    ----------
+    - A free joint allows translation and rotation in all 6 degrees of freedom.
+    - Ensure the body exists within the MuJoCo model before invoking this function.
+    - This function only checks for free joints and does not account for other joint types.
+    """
+    body_id = (
+        body_name if isinstance(body_name, int) else body_name2id(model, body_name)
+    )
+    for jnt_id in range(model.njnt):
+        # Check if the joint's bodyid matches any of the body IDs
+        if model.jnt_bodyid[jnt_id] == body_id:
+            return JointType(model.joint(jnt_id).type[0]) is JointType.FREE
+    return False
+
+
+def get_body_joint(model: mj.MjModel, body_name: Union[int, str]) -> int:
+    """
+    Retrieve the joint ID associated with the specified body in the MuJoCo model.
+
+    This function looks up the joint ID that corresponds to the given body by its name or ID.
+    Each body can have one or more joints associated with it, and the function returns the
+    ID of the first joint found for the body.
+
+    Args:
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
+    body_name : Union[int, str]
+        The ID or name of the body whose joint ID is to be retrieved.
+
+    Returns:
+    ----------
+    int
+        The ID of the joint associated with the specified body.
+
+    Raises:
+    ----------
+    ValueError
+        If `body_name` is not a valid body ID or name in the model.
+
+    Notes:
+    ----------
+    - Bodies in MuJoCo can have multiple joints, but this function only retrieves the first joint found.
+    - Ensure the body exists and has at least one joint associated with it in the model.
+    """
+    body_id = (
+        body_name if isinstance(body_name, int) else body_name2id(model, body_name)
+    )
+    for jnt_id in range(model.njnt):
+        # Check if the joint's bodyid matches any of the body IDs
+        if model.jnt_bodyid[jnt_id] == body_id:
+            return jnt_id
+
+
 def attach(
     data: mj.MjData,
     model: mj.MjModel,
+    site_name1: Union[int, str],
+    site_name2: Union[int, str],
     equality_name: str,
-    gripper_freejoint_name: str,
-    T_w_ee: sm.SE3,
     eq_data: np.ndarray = np.array(
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
     ),
@@ -3674,10 +3756,11 @@ def attach(
     eq_solref: np.ndarray = np.array([0.0001, 1]),
 ) -> None:
     """
-    Attaches a gripper to a robot's end-effector by setting up an equality constraint in the MuJoCo model.
+    Attach two bodies using an equality constraint at specified sites in the MuJoCo model.
 
-    This function finds the specified equality constraint, disables it, moves the gripper's free joint
-    to the robot's tool center point (TCP), sets the equality data, and then activates the constraint.
+    This function establishes a connection between two bodies by aligning specified sites on each body
+    using an equality constraint. It also adjusts the constraint's properties to control the attachment's
+    behavior.
 
     Args:
     ----------
@@ -3685,62 +3768,92 @@ def attach(
         The MuJoCo data object containing the current state of the simulation.
     model : mj.MjModel
         The MuJoCo model object containing the simulation model.
+    site_name1 : Union[int, str]
+        The ID or name of the first site (on the first body) to be connected.
+    site_name2 : Union[int, str]
+        The ID or name of the second site (on the second body) to be connected.
     equality_name : str
-        The name of the equality constraint to attach.
-    gripper_freejoint_name : str
-        The name of the free joint associated with the gripper.
-    T_w_ee : sm.SE3
-        The pose of the robot's end-effector in the world frame, represented as an SE3 object.
+        The name of the equality constraint used for the attachment.
     eq_data : np.ndarray, optional
-        The data for the equality constraint (position, orientation, etc.). Default is an array with a specific configuration.
+        Data defining the positional and orientation constraints (default is a 1-DOF orientation constraint).
     eq_solimp : np.ndarray, optional
-        The solimp parameters for the equality constraint. Default is an array with specific values.
+        Solution implementation parameters for the equality constraint (default is [0.99, 0.99, 0.001, 0.5, 1]).
     eq_solref : np.ndarray, optional
-        The solref parameters for the equality constraint. Default is an array with specific values.
+        Solution reference parameters for the equality constraint (default is [0.0001, 1]).
 
     Returns:
     ----------
     None
 
+    Raises:
+    ----------
+    ValueError
+        If neither of the specified bodies are free-moving (i.e., without free joints).
+
     Notes:
     ----------
-    - The equality constraint specified by `equality_name` must exist in the model.
-    - The gripper free joint should be properly defined in the model for the attachment to work correctly.
-    - Ensure that the `T_w_ee` pose transformation is accurate and reflects the correct pose of the end-effector.
-    - If the `equality_name` does not exist in the model, this function will raise a `ValueError`.
+    - Both sites must be on bodies within the model, and at least one body must have a free joint for the attachment to succeed.
+    - The equality constraint defines how strictly the bodies will be aligned at the specified sites.
+    - This function sets the equality constraint's data, solimp, and solref properties before activating the constraint.
     """
-    eq_id = eq_name2id(model, equality_name)
 
-    if eq_id is None:
+    def _attach(free_joint_name, fixed_site):
+        fixed_site_pose = get_site_pose(data, model, fixed_site)
+
+        eq_id = (
+            equality_name
+            if isinstance(equality_name, int)
+            else eq_name2id(model, equality_name)
+        )
+        # Ensure equality is disabled
+        data.eq_active[eq_id] = 0
+        # Move gripper free joint to robot TCP
+        set_freejoint_pose(data, model, free_joint_name, fixed_site_pose)
+
+        # Set equality data (pos, ori, etc.)
+        model.equality(equality_name).data = eq_data
+
+        # Set solref and solimp for equality constraint
+        model.equality(equality_name).solimp = eq_solimp
+        model.equality(equality_name).solref = eq_solref
+
+        # Activate equality
+        data.eq_active[eq_id] = 1
+
+    site_id1 = (
+        site_name1 if isinstance(site_name1, int) else site_name2id(model, site_name1)
+    )
+    site_id2 = (
+        site_name2 if isinstance(site_name2, int) else site_name2id(model, site_name2)
+    )
+
+    bn1 = body_id2name(model, get_site_body(model, site_id1))
+    bn2 = body_id2name(model, get_site_body(model, site_id2))
+
+    is_bn1_free = is_body_free(model, body_name2id(model, bn1))
+    is_bn2_free = is_body_free(model, body_name2id(model, bn2))
+
+    if (not is_bn1_free) and (not is_bn2_free):
+        print("non of the bodies you are trying to connect are free bodies")
+
+    if is_bn1_free and is_bn2_free:
+        _attach(get_body_joint(model, bn2), site_id1)
+    elif is_bn1_free and not is_bn2_free:
+        _attach(get_body_joint(model, bn1), site_id2)
+    elif is_bn2_free and not is_bn1_free:
+        _attach(get_body_joint(model, bn2), site_id1)
+    else:
         raise ValueError(
-            f"Equality constraint with name '{equality_name}' not found in the model."
+            f"None of the sites: '{site_name1}' and '{site_name2}' are connected to bodies with free joints and can therefore not be attached."
         )
 
-    if data.time == 0.0:
-        mj.mj_step(model, data)
 
-    # Ensure equality is disabled
-    data.eq_active[eq_id] = 0
-
-    # Move gripper free joint to robot TCP
-    set_freejoint_pose(data, model, gripper_freejoint_name, T_w_ee)
-
-    # Set equality data (pos, ori, etc.)
-    model.equality(equality_name).data = eq_data
-
-    # Set solref and solimp for equality constraint
-    model.equality(equality_name).solimp = eq_solimp
-    model.equality(equality_name).solref = eq_solref
-
-    # Activate equality
-    data.eq_active[eq_id] = 1
-
-
-def detach(data: mj.MjData, model: mj.MjModel, equality_name: str) -> None:
+def detach(data: mj.MjData, model: mj.MjModel, equality_name: Union[int, str]) -> None:
     """
-    Detaches a gripper from a robot by disabling the specified equality constraint in the MuJoCo model.
+    Disable an active equality constraint to detach two connected bodies in the MuJoCo model.
 
-    This function finds the specified equality constraint and disables it, effectively detaching the gripper.
+    This function deactivates the specified equality constraint, which effectively removes the attachment
+    between two bodies created by the constraint.
 
     Args:
     ----------
@@ -3748,8 +3861,8 @@ def detach(data: mj.MjData, model: mj.MjModel, equality_name: str) -> None:
         The MuJoCo data object containing the current state of the simulation.
     model : mj.MjModel
         The MuJoCo model object containing the simulation model.
-    equality_name : str
-        The name of the equality constraint to detach.
+    equality_name : Union[int, str]
+        The ID or name of the equality constraint to be disabled.
 
     Returns:
     ----------
@@ -3757,23 +3870,18 @@ def detach(data: mj.MjData, model: mj.MjModel, equality_name: str) -> None:
 
     Notes:
     ----------
-    - The equality constraint specified by `equality_name` must exist in the model.
-    - If the `equality_name` does not exist, a `ValueError` will be raised.
+    - The equality constraint must be active before it can be disabled.
+    - If the provided equality name or ID does not exist in the model, a `ValueError` will be raised.
     """
-    eq_i = -1
-    for i in range(model.neq):
-        eq_name_i = eq_id2name(model, i)
-        if eq_name_i == equality_name:
-            eq_i = i
-            break
 
-    if eq_i == -1:
-        raise ValueError(
-            f"Equality constraint with name '{equality_name}' not found in the model."
-        )
+    eq_id = (
+        equality_name
+        if isinstance(equality_name, int)
+        else eq_name2id(model, equality_name)
+    )
 
     # Disable equality
-    data.eq_active[eq_i] = 0
+    data.eq_active[eq_id] = 0
 
 
 def get_geom_distance(

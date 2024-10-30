@@ -58,7 +58,7 @@
 	</contact>
 
 	<equality>
-		<weld name="attach" body1="flange" body2="flange_tool" active="false" solref="0.00001 2" />
+		<weld name="attach" site1="tcp" site2="flange_tool" active="false" solref="0.00001 2" />
 	</equality>
 
 </mujoco>

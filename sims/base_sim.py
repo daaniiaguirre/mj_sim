@@ -199,7 +199,7 @@ class BaseSim(ABC):
                 while not key_queue.empty():
                     self.keyboard_callback(key_queue.get())
 
-                # is a task is done
+                # if a task is done delete the
                 for t in threads:
                     if not t.is_alive():
                         del threads[i], sim_syncs[i]
@@ -211,8 +211,8 @@ class BaseSim(ABC):
 
                 # step simulation one time step
                 mj.mj_step(self.model, self.data)
-                if not threads:
-                    self.control_loop()
+                # if not threads:
+                #     self.control_loop()
 
                 # we now wait for all the threads to reach the point
                 # where they have all stepped and released their
