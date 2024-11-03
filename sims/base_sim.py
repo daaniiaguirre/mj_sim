@@ -7,8 +7,6 @@ from typing import Callable, List
 
 import mujoco as mj
 
-from utils.mj import get_timestep
-
 
 class SimSync:
     def __init__(self):
@@ -24,7 +22,7 @@ class SimSync:
 
 
 def sleep(duration, sim_sync: SimSync, model: mj.MjModel):
-    n_steps = int(round(duration / get_timestep(model=model)))
+    n_steps = int(round(duration / model.opt.timestep))
     for _ in range(n_steps):
         sim_sync.step()
 
@@ -211,8 +209,6 @@ class BaseSim(ABC):
 
                 # step simulation one time step
                 mj.mj_step(self.model, self.data)
-                # if not threads:
-                #     self.control_loop()
 
                 # we now wait for all the threads to reach the point
                 # where they have all stepped and released their
@@ -224,7 +220,7 @@ class BaseSim(ABC):
 
                 # Rudimentary time keeping, will drift relative to wall clock.
                 if limit_cycle_time:
-                    time_until_next_step = get_timestep(self.model) - (
+                    time_until_next_step = self.model.opt.timestep - (
                         time.time() - step_start
                     )
                     if time_until_next_step > 0:

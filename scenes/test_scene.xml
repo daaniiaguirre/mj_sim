@@ -140,15 +140,12 @@
 	</worldbody>
 
 	<actuator>
-		<!-- actuators for position control -->
-		<!-- <include file="../assets/universal_robots_ur5e/actuator_position.xml"/> -->
-
-		<!-- actuators for velocity control -->
-		<!-- <include file="../assets/universal_robots_ur5e/actuator_velocity.xml"/> -->
-
-		<!-- actuators for torque control -->
-		<include file="../assets/universal_robots_ur5e/actuator_motor.xml" />
-
+		<general class="size3" name="shoulder_pan" joint="shoulder_pan_joint"/>
+		<general class="size3" name="shoulder_lift" joint="shoulder_lift_joint"/>
+		<general class="size3_limited" name="elbow" joint="elbow_joint"/>
+		<general class="size1" name="wrist_1" joint="wrist_1_joint"/>
+		<general class="size1" name="wrist_2" joint="wrist_2_joint"/>
+		<general class="size1" name="wrist_3" joint="wrist_3_joint"/>
 	</actuator>
 
 	<sensor>

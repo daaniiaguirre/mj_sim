@@ -118,6 +118,11 @@ In case of generating pdoc documentation fails, remember to enable pdoc subproce
 export PDOC_ALLOW_EXEC=1
 ```
 
+In case poetry hangs forever when installing, run
+```bash
+export PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring
+```
+
 # Nice to have
 
 In case you are using [vscode](https://code.visualstudio.com/download) native type hinting is not a default for the MuJoCo bindings. To add this look here [here](https://github.com/google-deepmind/mujoco/issues/1292) i.e.

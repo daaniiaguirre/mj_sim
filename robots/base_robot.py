@@ -3,18 +3,14 @@ from typing import List, Union
 
 import mujoco as mj
 import numpy as np
-import spatialmath as sm
 
 from utils.mj import (
+    ObjType,
     RobotInfo,
-    get_actuator_ctrl,
-    get_body_pose,
     get_joint_ddq,
     get_joint_dq,
     get_joint_q,
-    get_number_of_dof,
-    set_actuator_ctrl,
-    site_name2id,
+    get_pose,
 )
 
 
@@ -120,14 +116,8 @@ class BaseRobot(ABC):
                 x (Union[list, np.ndarray]): control signal
         """
         assert len(x) == self.info.n_actuators
-        [
-            set_actuator_ctrl(self.data, self.model, an, x[i])
-            for i, an in enumerate(self.info.actuator_ids)
-        ]
-
-    @property
-    def T_world_base(self) -> sm.SE3:
-        return get_body_pose(self.data, self.model, self.info._base_body_name)
+        for i, xi in enumerate(x):
+            self.data.actuator(self.info.actuator_ids[i]).ctrl = xi
 
     @property
     def ctrl(self) -> List[float]:
@@ -135,11 +125,8 @@ class BaseRobot(ABC):
         The control signal sent to the robot's actuator(s).
         """
         return np.array(
-            [
-                get_actuator_ctrl(self.data, self.model, an)
-                for an in self.info._actuator_ids
-            ]
-        ).copy()
+            [self.data.actuator(aid).ctrl for aid in self.info._actuator_ids]
+        )
 
     @property
     def Jp(self) -> np.ndarray:
@@ -150,17 +137,7 @@ class BaseRobot(ABC):
         ----------
                 Position Jacobian as a numpy array.
         """
-        sys_J = np.zeros((6, get_number_of_dof(self.model)))
-
-        mj.mj_jacSite(
-            self.model,
-            self.data,
-            sys_J[:3],
-            sys_J[3:],
-            site_name2id(self.model, "tcp"),
-        )
-        self._Jp = self.T_world_base.R @ sys_J[:3, self.info._dof_indxs]
-        return self._Jp.copy()
+        return self.J[:3, :]
 
     @property
     def Jo(self) -> np.ndarray:
@@ -172,17 +149,7 @@ class BaseRobot(ABC):
                 Orientation Jacobian as a numpy array.
         """
         # Jacobian.
-        sys_J = np.zeros((6, get_number_of_dof(self.model)))
-
-        mj.mj_jacSite(
-            self.model,
-            self.data,
-            sys_J[:3],
-            sys_J[3:],
-            site_name2id(self.model, "tcp"),
-        )
-        self._Jo = self.T_world_base.R @ sys_J[3:]
-        return self._Jo[:, self.info._dof_indxs].copy()
+        return self.J[3:, :]
 
     @property
     def J(self) -> np.ndarray:
@@ -193,14 +160,37 @@ class BaseRobot(ABC):
         ----------
                 Full Jacobian as a numpy array.
         """
-        return np.vstack((self.Jp, self.Jo)).copy()
+        sys_J = np.zeros((6, self.model.nv))
+
+        mj.mj_jacSite(
+            self.model,
+            self.data,
+            sys_J[:3],
+            sys_J[3:],
+            self.info.site_ids[0],
+            # name2id(self.model, f"{self.name}/{self.info.site_names[0]}", ObjType.SITE),
+        )
+
+        # get only the dofs for this robot
+        sys_J = sys_J[:, self.info._dof_indxs].reshape(6, -1)
+
+        # convert from world frame to base frame
+        sys_J[3:, :] = (
+            get_pose(self.model, self.data, f"{self.name}/base", ObjType.BODY).R
+            @ sys_J[3:, :]
+        )
+        sys_J[:3, :] = (
+            get_pose(self.model, self.data, f"{self.name}/base", ObjType.BODY).R
+            @ sys_J[:3, :]
+        )
+        return sys_J
 
     @property
     def c(self) -> np.ndarray:
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        return self.data.qfrc_bias[self.info._dof_indxs].copy()
+        return self.data.qfrc_bias[np.ravel(self.info._dof_indxs)]
 
     @property
     def Mq(self) -> np.ndarray:
@@ -211,20 +201,18 @@ class BaseRobot(ABC):
         ----------
         - numpy.ndarray: Symmetric inertia matrix in joint space.
         """
-        sys_Mq_inv = np.zeros(
-            (get_number_of_dof(self.model), get_number_of_dof(self.model))
-        )
+        sys_Mq_inv = np.zeros((self.model.nv, self.model.nv))
 
-        mj.mj_solveM(
-            self.model, self.data, sys_Mq_inv, np.eye(get_number_of_dof(self.model))
-        )
-        Mq_inv = sys_Mq_inv[np.ix_(self.info._dof_indxs, self.info._dof_indxs)]
+        mj.mj_solveM(self.model, self.data, sys_Mq_inv, np.eye(self.model.nv))
+
+        dof_indices = np.ravel(self.info._dof_indxs)  # Flatten to 1D if not already
+        Mq_inv = sys_Mq_inv[np.ix_(dof_indices, dof_indices)]
 
         if abs(np.linalg.det(Mq_inv)) >= 1e-2:
             self._Mq = np.linalg.inv(Mq_inv)
         else:
             self._Mq = np.linalg.pinv(Mq_inv, rcond=1e-2)
-        return self._Mq.copy()
+        return self._Mq
 
     @property
     def Mx(self) -> np.ndarray:
@@ -242,7 +230,7 @@ class BaseRobot(ABC):
         else:
             self._Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
 
-        return self._Mx.copy()
+        return self._Mx
 
     @property
     def q(self) -> np.ndarray:
@@ -256,7 +244,7 @@ class BaseRobot(ABC):
         q = np.array(
             [get_joint_q(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
-        return q.copy()
+        return q
 
     @property
     def dq(self) -> np.ndarray:
@@ -270,7 +258,7 @@ class BaseRobot(ABC):
         dq = np.array(
             [get_joint_dq(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
-        return dq.copy()
+        return dq
 
     @property
     def ddq(self) -> np.ndarray:
@@ -284,4 +272,4 @@ class BaseRobot(ABC):
         ddq = np.array(
             [get_joint_ddq(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
-        return ddq.copy()
+        return ddq

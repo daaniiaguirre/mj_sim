@@ -5,7 +5,7 @@ import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
 from robots import BaseRobot
-from utils.mj import get_joint_dim, set_body_gravity, site_name2id
+from utils.mj import get_joint_dim
 
 
 class DiffIk(BaseController):
@@ -24,10 +24,9 @@ class DiffIk(BaseController):
 
         # Whether to enable gravity compensation.
         if self.gravity_comp:
-            [
-                set_body_gravity(self._model, bid, enable=False)
-                for bid in robot.info._body_ids
-            ]
+            self._model.body_gravcomp[robot.info._body_ids] = np.ones_like(
+                robot.info._body_ids
+            )
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.
         self.max_angvel = 0.0
@@ -41,8 +40,8 @@ class DiffIk(BaseController):
         self.site_quat_conj = np.zeros(4)
         self.error_quat = np.zeros(4)
 
-        self.tcp_id = site_name2id(self._model, "tcp")
         self.robot = robot
+        self.tcp_id = self.robot.tcp_id
 
         self.T_target = robot.get_ee_pose()
 

@@ -8,7 +8,7 @@ import spatialmath as sm
 
 from robots import BaseRobot
 from sims.base_sim import SimSync, sleep
-from utils.mj import RobotInfo, get_mocap_pose, get_timestep, set_mocap_pose
+from utils.mj import ObjType, RobotInfo, get_pose, set_pose
 from utils.sm import ctraj
 
 
@@ -18,7 +18,7 @@ class Mocap(BaseRobot):
     """
 
     def __init__(
-        self, data: mj.MjData, model: mj.MjModel, mocap_name: str = "mocap_base"
+        self, model: mj.MjModel, data: mj.MjData, mocap_name: str = "mocap"
     ) -> None:
         """
         Initialize the Mocap controller.
@@ -34,7 +34,7 @@ class Mocap(BaseRobot):
         self._model = model
         self._name = mocap_name
 
-        self._info = RobotInfo(self._data, self._model, self._name)
+        self._info = RobotInfo(self._model, self._data, self._name)
 
         self._task_queue = deque()
         self.queue_empty_event = threading.Event()
@@ -59,7 +59,7 @@ class Mocap(BaseRobot):
         return self._info
 
     def step(self) -> None:
-        set_mocap_pose(self._data, self._model, self._name, self.T_target)
+        set_pose(self._model, self._data, self._name, ObjType.BODY, self.T_target)
 
     @property
     def T_world_base(self) -> sm.SE3:
@@ -71,7 +71,7 @@ class Mocap(BaseRobot):
         sm.SE3
             Transformation matrix from world to mocap system.
         """
-        return get_mocap_pose(self._data, self._model, self._name)
+        return get_pose(self._model, self._data, self._name, ObjType.BODY)
 
     def move_l(
         self,
@@ -112,6 +112,6 @@ class Mocap(BaseRobot):
 
         # Add task poses to the task queue
         for task_pose in c_traj:
-            set_mocap_pose(self.data, self.model, self.name, task_pose)
-            sleep(get_timestep(self.model), ss, self.model)
+            set_pose(self.model, self.data, self.name, ObjType.BODY, task_pose)
+            sleep(self.model.opt.timestep, ss, self.model)
         return success

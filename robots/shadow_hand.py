@@ -1,12 +1,13 @@
 import enum
 from collections import deque
+from pathlib import Path
 
 import mujoco as mj
-import spatialmath as sm
+from dm_control import mjcf
 
 from robots import BaseRobot
 from sims import BaseSim
-from utils.mj import RobotInfo, get_mj_data, get_mj_model, get_site_pose, site_name2id
+from utils.mj import RobotInfo
 
 
 class ShadowHand(BaseRobot):
@@ -15,18 +16,16 @@ class ShadowHand(BaseRobot):
         LEFT = "lh"
 
     def __init__(
-        self, data: mj.MjData, model: mj.MjModel, type: Type = Type.RIGHT, args=None
+        self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT, args=None
     ) -> None:
         self._args = args
         self._data = data
         self._model = model
         self._name = type.value
 
-        self._info = RobotInfo(self._data, self._model, self.name)
+        self._info = RobotInfo(self._model, self._data, self.name)
 
         self._task_queue = deque()
-
-        self.tcp_id = site_name2id(self._model, "tcp")
 
     @property
     def data(self) -> mj.MjData:
@@ -49,9 +48,6 @@ class ShadowHand(BaseRobot):
             ctrl_target = self._task_queue.popleft()
             self.set_ctrl(ctrl_target)
 
-    def get_ee_pose(self) -> sm.SE3:
-        return get_site_pose(self._data, self._model, "tcp")
-
 
 if __name__ == "__main__":
     scene_path = "assets/shadow_hand/scene_right.xml"
@@ -60,10 +56,28 @@ if __name__ == "__main__":
         def __init__(self, scene_path: str):
             super().__init__()
 
-            self._model = get_mj_model(scene_path=scene_path)
-            self._data = get_mj_data(self._model)
+            self._model, self._data = self.init()
 
             sh = ShadowHand(self._data, self._model)
+
+        def init(self) -> tuple[mj.MjModel, mj.MjData]:
+            # root
+            _HERE = Path(__file__).parent.parent
+            # scene path
+            _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+            scene = mjcf.from_path(_XML_SCENE)
+
+            # shadow hand path
+            _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
+            shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
+
+            m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+            d = mj.MjData(m)
+
+            # step once to compute the poses of objects
+            mj.mj_step(m, d)
+
+            return m, d
 
         @property
         def data(self):

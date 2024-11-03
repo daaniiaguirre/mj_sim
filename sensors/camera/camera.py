@@ -7,8 +7,7 @@ import mujoco as mj
 import numpy as np
 import spatialmath as sm
 
-from utils.mj import cam_name2id, get_cam_pose
-from utils.sm import make_tf
+from utils.mj import ObjType, get_pose, name2id
 from utils.vis import pcwrite
 
 
@@ -37,7 +36,7 @@ class Camera:
 
         self._width = width
         self._height = height
-        self._cam_id = cam_name2id(self._cam_name)
+        self._cam_id = name2id(self._model, self._cam_name, obj_type=ObjType.CAMERA)
 
         self._renderer = mj.Renderer(self._model, self._height, self._width)
         self._camera = mj.MjvCamera()
@@ -131,12 +130,7 @@ class Camera:
         Returns:
         np.ndarray: The 4x4 homogeneous transformation matrix representing the camera's pose.
         """
-        return get_cam_pose(self._data, self._model, self.name)
-        pos = self._data.cam(self._cam_id).xpos
-        rot = self._data.cam(self._cam_id).xmat.reshape(3, 3)
-
-        T = make_tf(pos=pos, ori=rot)
-        return T
+        return get_pose(self._model, self._data, self.name, ObjType.CAMERA)
 
     @property
     def P(self) -> np.ndarray:

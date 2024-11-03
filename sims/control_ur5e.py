@@ -1,46 +1,87 @@
 import argparse
 import logging
 import sys
+from pathlib import Path
 from threading import Lock
+from typing import Tuple
 
 import glfw
 import mujoco as mj
+import numpy as np
 import spatialmath as sm
+from dm_control import mjcf
 
 from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
-
-# from sensors.camera import Camera
-from utils.mj import attach, get_mj_data, get_mj_model
+from utils.vis import pcwrite
 
 
 class MjSim(BaseSim):
-    def __init__(self, scene_path: str) -> None:
+    def __init__(self) -> None:
         super().__init__()
 
-        self._scene_path = scene_path
-        self._model = get_mj_model(scene_path=self._scene_path)
-        self._data = get_mj_data(self._model)
+        self._model, self._data = self.init()
 
         # lock to set state
         self._lock = Lock()
 
         # UR5e robot interface
-        self.ur5e = URRobot(self._data, self._model, robot_type=URRobot.Type.UR5e)
+        self.ur5e = URRobot(self._model, self._data, robot_type=URRobot.Type.UR5e)
 
         # camera in scene
-        # self.cam = Camera(self._args, self._model, self._data, "cam")
+        # self.cam = Camera(self._model, self._data, "cam")
 
-        attach(
-            self._data,
-            self._model,
-            "tcp",
-            "flange_tool",
-            "attach",
-        )
+        self.tasks = [self.move]
+        # self.tasks = [self.move, self.log]
 
-        self.tasks = [self.move, self.log]
+    def init(self) -> Tuple[mj.MjModel, mj.MjData]:
+        # root
+        _HERE = Path(__file__).parent.parent
+        # scene path
+        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        scene = mjcf.from_path(_XML_SCENE)
+
+        # spawn ur5e
+        _XML_UR5E = Path(_HERE / "assets/universal_robots_ur5e/ur5e.xml")
+        ur5e = mjcf.from_path(_XML_UR5E)
+        ur5e_base = ur5e.worldbody.find("body", "base")
+        ur5e_base.pos = [
+            0.22331901,
+            0.37537452,
+            0.08791326,
+        ]  # from hand to table calibration
+        ur5e_base.quat = [
+            -0.19858483999999996,
+            -0.00311175,
+            0.0012299899999999998,
+            0.98007799,
+        ]  # from hand to table calibration
+        scene.attach(ur5e)
+
+        # spawn camera
+        cam = scene.worldbody.add("camera", name="cam", pos="1 1 1")
+
+        # spawn flange tool
+        flange_tool = mjcf.from_path(_HERE / "assets/props/flange_tool.xml")
+        ur5e_attach_site = ur5e.find("site", "attachment_site")
+        ur5e_attach_site.attach(flange_tool)
+
+        # spawn the table
+        table = mjcf.from_path(_HERE / "assets/props/flexcell_top.xml")
+        scene.attach(table)
+
+        # spawn the mounting plate
+        mounting_plate = mjcf.from_path(_HERE / "assets/props/mounting_plate.xml")
+        scene.attach(mounting_plate)
+
+        m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+        d = mj.MjData(m)
+
+        # step once to compute the poses of objects
+        mj.mj_step(m, d)
+
+        return m, d
 
     def move(self, ss: SimSync):
         self.ur5e.move_l(sm.SE3.Tz(-0.46) @ self.ur5e.get_ee_pose(), ss)
@@ -50,7 +91,10 @@ class MjSim(BaseSim):
 
     def log(self, ss: SimSync):
         while True:
-            print("UR5e force/torque measurement: ", self.ur5e.w)
+            print(
+                "UR5e force/torque measurement: ",
+                np.array_str(self.ur5e.w, precision=2, suppress_small=True),
+            )
             ss.step()
 
     @property
@@ -68,6 +112,11 @@ class MjSim(BaseSim):
 
         if key is glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
+
+        if key is glfw.KEY_COMMA:
+            print("capture!")
+            _, _, pc, _ = self.cam.capture()
+            pcwrite("data/pc/test.pcd", pc)
 
 
 _logger = logging.getLogger("mj_sim")
@@ -109,7 +158,7 @@ def main():
     for key, value in vars(args).items():
         _logger.info(f"\t{key:30}{value}")
 
-    sim = MjSim(scene_path="scenes/control_ur5e.xml")
+    sim = MjSim()
     sim.run()
 
 

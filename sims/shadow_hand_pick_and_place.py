@@ -1,38 +1,58 @@
+from pathlib import Path
+
 import glfw
 import mujoco as mj
-import numpy as np
 import spatialmath as sm
+from dm_control import mjcf
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import (
-    attach,
-    get_mj_data,
-    get_mj_model,
-)
 
 
 class MjSim(BaseSim):
-    def __init__(self, scene_path: str = ""):
+    def __init__(self):
         super().__init__()
-        self._model = get_mj_model(scene_path=scene_path)
-        self._data = get_mj_data(self._model)
 
-        self.sh = ShadowHand(self._data, self._model)
+        self._model, self._data = self.init()
 
-        attach(
-            self._data,
-            self._model,
-            "attach",
-            self.sh.name,
-            self.sh.T_world_base,
-            eq_solref=np.array([0.01, 2]),
+        self.sh = ShadowHand(self._model, self._data)
+
+        self.mocap = Mocap(self.model, self.data)
+
+        self.tasks = [self.script, self.log, self.spin]
+
+    def init(self):
+        # root
+        _HERE = Path(__file__).parent.parent
+        # scene path
+        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        scene = mjcf.from_path(_XML_SCENE)
+
+        # shadow hand path
+        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
+        shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
+
+        mocap_body = scene.worldbody.add(
+            "body", name="mocap", pos="1 1 0", mocap="true"
         )
+        mocap_geom = mocap_body.add(
+            "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
+        )
+        mocap_site = mocap_body.add("site")
 
-        self.mocap = Mocap(self.data, self.model)
+        mocap_site.attach(shadow_hand)
 
-        self.tasks = [self.script, self.log]
+        m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+        d = mj.MjData(m)
+
+        # step once to compute the poses of objects
+        mj.mj_step(m, d)
+
+        return m, d
+
+    def spin(self, ss: SimSync):
+        ss.step()
 
     def script(self, ss: SimSync):
         print("Move to (0,0,1) in meters...")
@@ -60,12 +80,9 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
 
-    def control_loop(self):
-        self.mocap.step()
-
 
 if __name__ == "__main__":
     scene_path = "scenes/shadow_hand_pick_and_place.xml"
 
-    sim = MjSim(scene_path=scene_path)
+    sim = MjSim()
     sim.run()

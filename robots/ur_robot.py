@@ -18,13 +18,11 @@ from ctrl.opspace.opspace import OpSpace
 from robots.base_robot import BaseRobot
 from sims.base_sim import SimSync, sleep
 from utils.mj import (
+    ObjType,
     RobotInfo,
-    get_actuator_ctrl,
-    get_sensor_data,
-    get_site_pose,
-    get_timestep,
+    get_pose,
+    name2id,
     set_joint_q,
-    site_name2id,
 )
 from utils.sm import ctraj, jtraj, make_tf
 
@@ -35,7 +33,9 @@ class URRobot(BaseRobot):
         UR5e = "ur5e"
         UR10e = "ur10e"
 
-    def __init__(self, data, model, robot_type: Type = Type.UR5e) -> None:
+    def __init__(
+        self, model: mj.MjModel, data: mj.MjData, robot_type: Type = Type.UR5e
+    ) -> None:
         self._data = data
         self._model = model
         self._robot_type = robot_type.value
@@ -44,9 +44,9 @@ class URRobot(BaseRobot):
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
         self._task_queue = deque()
 
-        self._info = RobotInfo(self._data, self._model, self.name)
+        self._info = RobotInfo(self._model, self._data, self.name)
 
-        self.tcp_id = site_name2id(self._model, "tcp")
+        self.tcp_id = name2id(self._model, f"{self.name}/attachment_site", ObjType.SITE)
         self.controller = DiffIk(self)
         self.controller = OpSpace(self)
         self.init()
@@ -156,9 +156,12 @@ class URRobot(BaseRobot):
         mj.mj_kinematics(self._model, self._data)
 
         # build tcp pose in base frame
-        T_world_tcp = get_site_pose(self._data, self._model, self.tcp_id)
+        T_world_tcp = get_pose(self._model, self._data, self.tcp_id, ObjType.SITE)
 
-        T_base_tcp = self.T_world_base.inv() @ T_world_tcp
+        T_base_tcp = (
+            get_pose(self.model, self.data, f"{self.name}/base", ObjType.BODY).inv()
+            @ T_world_tcp
+        )
 
         # return to pre- forward kinematics state
         [
@@ -450,7 +453,7 @@ class URRobot(BaseRobot):
             self.controller.T_target = task_pose
             x = self.controller.step()
             self.set_ctrl(x)
-            sleep(get_timestep(self.model), ss, self.model)
+            sleep(self.model.opt.timestep, ss, self.model)
         return success
 
     def move_j(

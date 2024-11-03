@@ -8,24 +8,21 @@ import mujoco.viewer
 from learning.algos import TD3
 from learning.helpers import o
 from learning.robots import InvPenMotor
-from utils.mj import get_mj_data, get_mj_model
 from utils.sim import train
 
 
 class DRLSim:
     def __init__(self, args) -> None:
         self._args = args
-        self._scene_path = self._args.scene_path
-        self._model = get_mj_model(scene_path=self._scene_path)
-        self._data = get_mj_data(self._model)
+
+        self._model = mj.MjModel.from_xml_path(self.scene_path)
+
+        self._data = mj.MjData(self._model)
 
         self._lock = Lock()
 
         self.dt = 0.002
         self._model.opt.timestep = self.dt
-
-        # register control loop to trigger at each timestep
-        # mj.set_mjcb_control(self.controller_callback)
 
         self.robot = InvPenMotor(self._args, self._data, self._model)
 

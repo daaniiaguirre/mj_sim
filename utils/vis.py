@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Union
 
 import numpy as np
@@ -119,6 +120,17 @@ def pcwrite(
             pcd = point_cloud
         else:
             raise ValueError("Unsupported point cloud type")
+
+        path = Path(filename)
+
+        # Create all parent directories if they don't exist
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Check if the file exists
+        if path.exists():
+            print(f"Open3D: Overwriting {filename}.")
+        else:
+            print(f"Open3D: Creating {filename}.")
 
         # Write the point cloud to a PCD file
         o3d.io.write_point_cloud(filename, pcd)

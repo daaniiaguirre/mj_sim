@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from robots import BaseRobot
-from utils.mj import set_actuator_ctrl, set_joint_q
+from utils.mj import set_joint_q
 
 
 def Bool(x):
@@ -80,6 +80,6 @@ def reset(
     noise = sign * (np.random.random() * noise_max)
 
     set_joint_q(robot._data, robot._model, "pivot", noise)
-    set_actuator_ctrl(robot._data, robot._model, "motor", 0)
+    robot.data.actuator(robot.info.actuator_ids[0]).ctrl = 0
 
     return o(args, robot), {}

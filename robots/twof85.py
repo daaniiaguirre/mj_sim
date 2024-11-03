@@ -5,7 +5,7 @@ import mujoco.viewer
 import spatialmath as sm
 
 from robots import BaseRobot
-from utils.mj import RobotInfo, get_site_pose, site_name2id
+from utils.mj import ObjType, RobotInfo, get_pose, name2id
 
 
 class Twof85(BaseRobot):
@@ -16,7 +16,7 @@ class Twof85(BaseRobot):
 
         self._info = RobotInfo(self._data, self._model, self.name)
 
-        self.tcp_id = site_name2id(self._model, "tcp")
+        self.tcp_id = name2id(self._model, "tcp", ObjType.SITE)
 
         self._task_queue = deque()
 
@@ -78,4 +78,4 @@ class Twof85(BaseRobot):
         sm.SE3
             The pose of the robot's end-effector (TCP) in 3D space.
         """
-        return get_site_pose(self._data, "tcp")
+        return get_pose(self._model, self._data, "tcp", ObjType.SITE)

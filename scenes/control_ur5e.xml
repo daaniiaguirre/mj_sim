@@ -39,9 +39,8 @@
 
 		<camera
 			name="cam"
-			pos="1 1 1"
-			mode="targetbody"
-			target="wrist_3_link"
+			pos="0.5 2 0.5"
+			euler="1.57 -3.1415 0"
 		/>
 
 		<body name="mocap" mocap="true" pos="0.22331901 0.37537452 0.08791326">
