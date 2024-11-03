@@ -102,8 +102,8 @@
 </span><span id="L-12"><a href="#L-12"><span class="linenos">12</span></a>
 </span><span id="L-13"><a href="#L-13"><span class="linenos">13</span></a><span class="k">class</span> <span class="nc">ShadowHand</span><span class="p">(</span><span class="n">BaseRobot</span><span class="p">):</span>
 </span><span id="L-14"><a href="#L-14"><span class="linenos">14</span></a>    <span class="k">class</span> <span class="nc">Type</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
-</span><span id="L-15"><a href="#L-15"><span class="linenos">15</span></a>        <span class="n">RIGHT</span> <span class="o">=</span> <span class="s2">&quot;rh&quot;</span>
-</span><span id="L-16"><a href="#L-16"><span class="linenos">16</span></a>        <span class="n">LEFT</span> <span class="o">=</span> <span class="s2">&quot;lh&quot;</span>
+</span><span id="L-15"><a href="#L-15"><span class="linenos">15</span></a>        <span class="n">RIGHT</span> <span class="o">=</span> <span class="s2">&quot;right&quot;</span>
+</span><span id="L-16"><a href="#L-16"><span class="linenos">16</span></a>        <span class="n">LEFT</span> <span class="o">=</span> <span class="s2">&quot;left&quot;</span>
 </span><span id="L-17"><a href="#L-17"><span class="linenos">17</span></a>
 </span><span id="L-18"><a href="#L-18"><span class="linenos">18</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span>
 </span><span id="L-19"><a href="#L-19"><span class="linenos">19</span></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="n">Type</span> <span class="o">=</span> <span class="n">Type</span><span class="o">.</span><span class="n">RIGHT</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="kc">None</span>
@@ -111,7 +111,7 @@
 </span><span id="L-21"><a href="#L-21"><span class="linenos">21</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
 </span><span id="L-22"><a href="#L-22"><span class="linenos">22</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
 </span><span id="L-23"><a href="#L-23"><span class="linenos">23</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="L-24"><a href="#L-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="nb">type</span><span class="o">.</span><span class="n">value</span>
+</span><span id="L-24"><a href="#L-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">_shadow_hand&quot;</span>
 </span><span id="L-25"><a href="#L-25"><span class="linenos">25</span></a>
 </span><span id="L-26"><a href="#L-26"><span class="linenos">26</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </span><span id="L-27"><a href="#L-27"><span class="linenos">27</span></a>
@@ -197,8 +197,8 @@
     <a class="headerlink" href="#ShadowHand"></a>
             <div class="pdoc-code codehilite"><pre><span></span><span id="ShadowHand-14"><a href="#ShadowHand-14"><span class="linenos">14</span></a><span class="k">class</span> <span class="nc">ShadowHand</span><span class="p">(</span><span class="n">BaseRobot</span><span class="p">):</span>
 </span><span id="ShadowHand-15"><a href="#ShadowHand-15"><span class="linenos">15</span></a>    <span class="k">class</span> <span class="nc">Type</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
-</span><span id="ShadowHand-16"><a href="#ShadowHand-16"><span class="linenos">16</span></a>        <span class="n">RIGHT</span> <span class="o">=</span> <span class="s2">&quot;rh&quot;</span>
-</span><span id="ShadowHand-17"><a href="#ShadowHand-17"><span class="linenos">17</span></a>        <span class="n">LEFT</span> <span class="o">=</span> <span class="s2">&quot;lh&quot;</span>
+</span><span id="ShadowHand-16"><a href="#ShadowHand-16"><span class="linenos">16</span></a>        <span class="n">RIGHT</span> <span class="o">=</span> <span class="s2">&quot;right&quot;</span>
+</span><span id="ShadowHand-17"><a href="#ShadowHand-17"><span class="linenos">17</span></a>        <span class="n">LEFT</span> <span class="o">=</span> <span class="s2">&quot;left&quot;</span>
 </span><span id="ShadowHand-18"><a href="#ShadowHand-18"><span class="linenos">18</span></a>
 </span><span id="ShadowHand-19"><a href="#ShadowHand-19"><span class="linenos">19</span></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span>
 </span><span id="ShadowHand-20"><a href="#ShadowHand-20"><span class="linenos">20</span></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjModel</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">mj</span><span class="o">.</span><span class="n">MjData</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="n">Type</span> <span class="o">=</span> <span class="n">Type</span><span class="o">.</span><span class="n">RIGHT</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="kc">None</span>
@@ -206,7 +206,7 @@
 </span><span id="ShadowHand-22"><a href="#ShadowHand-22"><span class="linenos">22</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
 </span><span id="ShadowHand-23"><a href="#ShadowHand-23"><span class="linenos">23</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
 </span><span id="ShadowHand-24"><a href="#ShadowHand-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="ShadowHand-25"><a href="#ShadowHand-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="nb">type</span><span class="o">.</span><span class="n">value</span>
+</span><span id="ShadowHand-25"><a href="#ShadowHand-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">_shadow_hand&quot;</span>
 </span><span id="ShadowHand-26"><a href="#ShadowHand-26"><span class="linenos">26</span></a>
 </span><span id="ShadowHand-27"><a href="#ShadowHand-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </span><span id="ShadowHand-28"><a href="#ShadowHand-28"><span class="linenos">28</span></a>
@@ -247,7 +247,7 @@ to the robot's model, data, and control mechanisms.</p>
                                         <input id="ShadowHand.__init__-view-source" class="view-source-toggle-state" type="checkbox" aria-hidden="true" tabindex="-1">
 <div class="attr function">
             
-        <span class="name">ShadowHand</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="nb">type</span><span class="p">:</span> <span class="n"><a href="#ShadowHand.Type">ShadowHand.Type</a></span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">Type</span><span class="o">.</span><span class="n">RIGHT</span><span class="p">:</span> <span class="s1">&#39;rh&#39;</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">args</span><span class="o">=</span><span class="kc">None</span></span>)</span>
+        <span class="name">ShadowHand</span><span class="signature pdoc-code multiline">(<span class="param">	<span class="n">model</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjModel</span>,</span><span class="param">	<span class="n">data</span><span class="p">:</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">_structs</span><span class="o">.</span><span class="n">MjData</span>,</span><span class="param">	<span class="nb">type</span><span class="p">:</span> <span class="n"><a href="#ShadowHand.Type">ShadowHand.Type</a></span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">Type</span><span class="o">.</span><span class="n">RIGHT</span><span class="p">:</span> <span class="s1">&#39;right&#39;</span><span class="o">&gt;</span>,</span><span class="param">	<span class="n">args</span><span class="o">=</span><span class="kc">None</span></span>)</span>
 
                 <label class="view-source-button" for="ShadowHand.__init__-view-source"><span>View Source</span></label>
 
@@ -259,7 +259,7 @@ to the robot's model, data, and control mechanisms.</p>
 </span><span id="ShadowHand.__init__-22"><a href="#ShadowHand.__init__-22"><span class="linenos">22</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_args</span> <span class="o">=</span> <span class="n">args</span>
 </span><span id="ShadowHand.__init__-23"><a href="#ShadowHand.__init__-23"><span class="linenos">23</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_data</span> <span class="o">=</span> <span class="n">data</span>
 </span><span id="ShadowHand.__init__-24"><a href="#ShadowHand.__init__-24"><span class="linenos">24</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="ShadowHand.__init__-25"><a href="#ShadowHand.__init__-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="nb">type</span><span class="o">.</span><span class="n">value</span>
+</span><span id="ShadowHand.__init__-25"><a href="#ShadowHand.__init__-25"><span class="linenos">25</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">_shadow_hand&quot;</span>
 </span><span id="ShadowHand.__init__-26"><a href="#ShadowHand.__init__-26"><span class="linenos">26</span></a>
 </span><span id="ShadowHand.__init__-27"><a href="#ShadowHand.__init__-27"><span class="linenos">27</span></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">RobotInfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </span><span id="ShadowHand.__init__-28"><a href="#ShadowHand.__init__-28"><span class="linenos">28</span></a>
@@ -448,8 +448,8 @@ the robot task queue</p>
     </div>
     <a class="headerlink" href="#ShadowHand.Type"></a>
             <div class="pdoc-code codehilite"><pre><span></span><span id="ShadowHand.Type-15"><a href="#ShadowHand.Type-15"><span class="linenos">15</span></a>    <span class="k">class</span> <span class="nc">Type</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
-</span><span id="ShadowHand.Type-16"><a href="#ShadowHand.Type-16"><span class="linenos">16</span></a>        <span class="n">RIGHT</span> <span class="o">=</span> <span class="s2">&quot;rh&quot;</span>
-</span><span id="ShadowHand.Type-17"><a href="#ShadowHand.Type-17"><span class="linenos">17</span></a>        <span class="n">LEFT</span> <span class="o">=</span> <span class="s2">&quot;lh&quot;</span>
+</span><span id="ShadowHand.Type-16"><a href="#ShadowHand.Type-16"><span class="linenos">16</span></a>        <span class="n">RIGHT</span> <span class="o">=</span> <span class="s2">&quot;right&quot;</span>
+</span><span id="ShadowHand.Type-17"><a href="#ShadowHand.Type-17"><span class="linenos">17</span></a>        <span class="n">LEFT</span> <span class="o">=</span> <span class="s2">&quot;left&quot;</span>
 </span></pre></div>
 
 
@@ -460,7 +460,7 @@ the robot task queue</p>
                             <div id="ShadowHand.Type.RIGHT" class="classattr">
                                 <div class="attr variable">
             <span class="name">RIGHT</span>        =
-<span class="default_value">&lt;Type.RIGHT: &#39;rh&#39;&gt;</span>
+<span class="default_value">&lt;Type.RIGHT: &#39;right&#39;&gt;</span>
 
         
     </div>
@@ -472,7 +472,7 @@ the robot task queue</p>
                             <div id="ShadowHand.Type.LEFT" class="classattr">
                                 <div class="attr variable">
             <span class="name">LEFT</span>        =
-<span class="default_value">&lt;Type.LEFT: &#39;lh&#39;&gt;</span>
+<span class="default_value">&lt;Type.LEFT: &#39;left&#39;&gt;</span>
 
         
     </div>

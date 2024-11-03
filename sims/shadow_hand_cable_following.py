@@ -8,6 +8,7 @@ from dm_control import mjcf
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils.mj import load_keyframe
 
 
 class MjSim(BaseSim):
@@ -15,29 +16,74 @@ class MjSim(BaseSim):
         super().__init__()
         self._model, self._data = self.init()
 
-        self.sh = ShadowHand(self._data, self._model)
+        self.sh = ShadowHand(self.model, self.data)
 
-        self.mocap = Mocap(self.data, self.model)
+        self.mocap = Mocap(self.model, self.data)
 
-        self.tasks = [self.script, self.log]
+        self.tasks = []
+        # self.tasks = [self.script, self.log]
 
     def init(self):
         # root
-        _HERE = Path(__file__).parent
+        _HERE = Path(__file__).parent.parent
+
+        # create keyframe file
+        self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
+        # Ensure the parent directory exists
+        self.keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Create an empty file if it doesn't exist
+        if not self.keyframe_path.exists():
+            self.keyframe_path.touch()
+
+        # find keyframes file and load in
+        keyframe = mjcf.from_path(self.keyframe_path)
+
         # scene path
-        _XML_SCENE = Path("scene/empty.xml")
+        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        scene = mjcf.from_path(_XML_SCENE)
 
-        scene_empty = mjcf.from_path(_XML_SCENE)
+        # add keyframes
+        scene.attach(keyframe)
 
-        # spawn shadow hand
-        _SHADOW_HAND_XML = Path("")
-        pass
+        # shadow hand path
+        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
+        shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
+
+        mocap_body = scene.worldbody.add(
+            "body",
+            name="mocap",
+            pos="0 0 1",
+            mocap="true",
+        )
+        mocap_geom = mocap_body.add(
+            "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
+        )
+        mocap_site = mocap_body.add("site")
+        mocap_site.attach(shadow_hand)
+
+        # spawn cable
+        _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
+        cable = mjcf.from_path(_XML_CABLE)
+        cable_root = cable.find("body", "root")
+        cable_root.pos = (1, 1, 0.1)
+        scene.attach(cable)
+
+        m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+        d = mj.MjData(m)
+
+        # step once to compute the poses of objects
+        mj.mj_step(m, d)
+
+        return m, d
 
     def script(self, ss: SimSync):
         print("Move to (0,0,1) in meters...")
         self.mocap.move_l(sm.SE3.Tz(1), ss)
         print("Move to (1,0,0) in meters...")
         self.mocap.move_l(sm.SE3.Tx(1), ss)
+
+        # 6 actuator [5]
 
         # once moved, make sure that the target of the mocap is where it currently is
         self.mocap.T_target = self.mocap.T_world_base
@@ -58,6 +104,14 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            print(self._model.nkey)
+            # save_mj_keyframe(self.data, "s0", self.keyframe_path)
+            load_keyframe(
+                self._model,
+                self._data,
+                "unnamed_model/s0",
+                file_path=self.keyframe_path,
+            )
 
     def control_loop(self):
         self.mocap.step()

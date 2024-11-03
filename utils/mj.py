@@ -168,6 +168,26 @@ class ObjType(Enum):
 
 
 def get_number_of(model: mj.MjModel, obj_type: ObjType) -> int:
+    """
+    Retrieves the count of objects of a specified type in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model from which to count objects.
+    obj_type : ObjType
+        The type of objects to count, e.g., actuators, bodies, joints.
+
+    Returns
+    -------
+    int
+        The number of objects of the specified type in the model.
+
+    Raises
+    ------
+    ValueError
+        If the specified object type is not recognized.
+    """
     type_to_attribute = {
         ObjType.ACTUATOR: model.nu,
         ObjType.BODY: model.nbody,
@@ -201,33 +221,118 @@ def get_number_of(model: mj.MjModel, obj_type: ObjType) -> int:
     return type_to_attribute[obj_type]
 
 
-def get_names(model, type: ObjType):
+def get_names(model: mj.MjModel, obj_type: ObjType) -> List[str]:
+    """
+    Retrieves the names of all objects of a specified type in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the objects.
+    obj_type : ObjType
+        The type of objects to retrieve names for, e.g., actuators, bodies.
+
+    Returns
+    -------
+    List[str]
+        A list of names for all objects of the specified type in the model.
+    """
     return [
-        mj.mj_id2name(model, type.value, id) for id in range(get_number_of(model, type))
+        mj.mj_id2name(model, obj_type.value, id)
+        for id in range(get_number_of(model, obj_type))
     ]
 
 
-def get_ids(model: mj.MjModel, type: ObjType):
-    return [i for i in range(get_number_of(model, type))]
+def get_ids(model: mj.MjModel, obj_type: ObjType) -> List[int]:
+    """
+    Retrieves the IDs of all objects of a specified type in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the objects.
+    obj_type : ObjType
+        The type of objects to retrieve IDs for.
+
+    Returns
+    -------
+    List[int]
+        A list of IDs for all objects of the specified type in the model.
+    """
+    return [i for i in range(get_number_of(model, obj_type))]
 
 
 def name2id(model: mj.MjModel, name: str, obj_type: ObjType) -> int:
+    """
+    Retrieves the ID of an object by its name and type in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the object.
+    name : str
+        The name of the object.
+    obj_type : ObjType
+        The type of the object, e.g., body, joint.
+
+    Returns
+    -------
+    int
+        The ID of the object if it exists.
+    """
     id = mj.mj_name2id(model, obj_type.value, name)
-    if not does_exist(model, name, obj_type):
-        return -1
+    assert does_exist(model, name, obj_type)
     return id
 
 
 def id2name(model: mj.MjModel, id: int, obj_type: ObjType) -> str:
+    """
+    Retrieves the name of an object by its ID and type in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the object.
+    id : int
+        The ID of the object.
+    obj_type : ObjType
+        The type of the object, e.g., actuator, site.
+
+    Returns
+    -------
+    str
+        The name of the object if it exists.
+    """
     name = mj.mj_id2name(model, obj_type.value, id)
-    if not does_exist(model, id, obj_type):
-        return None
+    assert does_exist(model, id, obj_type)
     return name
 
 
 def does_exist(
     model: mj.MjModel, identifier: Union[int, str], obj_type: ObjType
 ) -> bool:
+    """
+    Checks if an object with a given name or ID exists in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model to check within.
+    identifier : int or str
+        The ID or name of the object.
+    obj_type : ObjType
+        The type of the object, e.g., geom, sensor.
+
+    Returns
+    -------
+    bool
+        True if the object exists, False otherwise.
+
+    Raises
+    ------
+    ValueError
+        If the object type is unrecognized or if the specified identifier type is invalid.
+    """
     if isinstance(identifier, str):
         exists = (
             True if mj.mj_name2id(model, obj_type.value, identifier) != -1 else False
@@ -256,6 +361,31 @@ def does_exist(
 def get_pose(
     model: mj.MjModel, data: mj.MjData, identifier: Union[int, str], obj_type: ObjType
 ) -> sm.SE3:
+    """
+    Retrieves the pose (position and orientation) of an object in a MuJoCo model.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the object.
+    data : mj.MjData
+        The simulation data containing the pose information.
+    identifier : int or str
+        The ID or name of the object.
+    obj_type : ObjType
+        The type of the object, e.g., body, site, camera.
+
+    Returns
+    -------
+    sm.SE3
+        The pose of the object as an SE3 transformation matrix.
+
+    Raises
+    ------
+    ValueError
+        If the object type does not support pose retrieval.
+    """
+
     if not does_exist(model, identifier, obj_type):
         return sm.SE3()
 
@@ -292,10 +422,24 @@ def set_pose(
     obj_type: ObjType,
     T: sm.SE3,
 ) -> None:
-    """Set the pose (position and orientation) of an object if allowed."""
+    """
+    Sets the pose (position and orientation) of an object in a MuJoCo model, if allowed.
 
-    if not does_exist(model, identifier, obj_type):
-        return
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model containing the object.
+    data : mj.MjData
+        The simulation data where the pose is set.
+    identifier : int or str
+        The ID or name of the object.
+    obj_type : ObjType
+        The type of the object, e.g., body, joint.
+    T : sm.SE3
+        The desired pose as an SE3 transformation matrix.
+    """
+
+    assert does_exist(model, identifier, obj_type)
 
     def set_position_and_orientation(pos, quat):
         """Helper to set position and orientation."""
@@ -821,12 +965,12 @@ def get_joint_dim(
     return len(data.joint(joint_name).qpos)
 
 
-def load_mj_state(
+def load_keyframe(
     model: mj.MjModel,
     data: mj.MjData,
     state_name: str,
+    file_path: str,
     return_xml: bool = False,
-    file_path: Optional[str] = None,
     log: bool = True,
     step: bool = True,
 ) -> Optional[str]:
@@ -862,8 +1006,6 @@ def load_mj_state(
     FileNotFoundError
         If the specified file_path does not exist.
     """
-    if file_path is None:
-        file_path = "states/states.xml"
 
     if return_xml:
         # Load XML content from file and return as string
@@ -898,7 +1040,7 @@ def load_mj_state(
         mj.mj_step(model, data)
 
 
-def save_mj_state(
+def save_keyframe(
     data: mj.MjData,
     state_name: str,
     save_path: Union[str, None] = "states/states.xml",
@@ -956,7 +1098,7 @@ def save_mj_state(
     # Check if the file exists or is empty
     if not os.path.exists(save_path) or os.stat(save_path).st_size == 0:
         # Create a new XML file with a root element
-        root = ET.Element("mujocoinclude")
+        root = ET.Element("mujoco")
         keyframe_element = ET.SubElement(root, "keyframe")
 
         # Create the directory if it doesn't exist
@@ -1363,25 +1505,17 @@ class RobotInfo:
     def __init__(self, m: mj.MjModel, d: mj.MjData, name: str):
         self.name = name
         self.m = m
-        print(f"{self.name=}")
-        all_body_ids = get_ids(m, ObjType.BODY)
-        print(f"{all_body_ids=}")
-        all_body_names = get_names(m, ObjType.BODY)
-        print(f"{all_body_names=}")
 
         # Use list comprehensions to filter bodies and geometries by name
         self._body_ids = [
             m.body(i).id for i in range(m.nbody) if (self.name in m.body(i).name)
         ]
         self._body_names = [id2name(m, id, ObjType.BODY) for id in self._body_ids]
-        print(f"{self._body_names=}")
 
         self._geom_ids = [
             m.geom(i).id for i in range(m.ngeom) if (self.name in m.geom(i).name)
         ]
-        print(f"{self._geom_ids=}")
         self._geom_names = [id2name(m, id, ObjType.GEOM) for id in self._geom_ids]
-        print(f"{self._geom_names=}")
 
         # Convert remaining function calls into list comprehensions
         self._joint_indxs = [

@@ -12,8 +12,8 @@ from utils.mj import RobotInfo
 
 class ShadowHand(BaseRobot):
     class Type(enum.Enum):
-        RIGHT = "rh"
-        LEFT = "lh"
+        RIGHT = "right"
+        LEFT = "left"
 
     def __init__(
         self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT, args=None
@@ -21,7 +21,7 @@ class ShadowHand(BaseRobot):
         self._args = args
         self._data = data
         self._model = model
-        self._name = type.value
+        self._name = f"{type.value}_shadow_hand"
 
         self._info = RobotInfo(self._model, self._data, self.name)
 

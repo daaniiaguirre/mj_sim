@@ -17,9 +17,7 @@ class Mocap(BaseRobot):
     A controller class for handling motion capture (Mocap) data and robot transformations.
     """
 
-    def __init__(
-        self, model: mj.MjModel, data: mj.MjData, mocap_name: str = "mocap"
-    ) -> None:
+    def __init__(self, model: mj.MjModel, data: mj.MjData, name: str = "mocap") -> None:
         """
         Initialize the Mocap controller.
 
@@ -32,7 +30,7 @@ class Mocap(BaseRobot):
         """
         self._data = data
         self._model = model
-        self._name = mocap_name
+        self._name = name
 
         self._info = RobotInfo(self._model, self._data, self._name)
 
