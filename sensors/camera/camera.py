@@ -224,7 +224,7 @@ class Camera:
         depth_flat = -depth_flat
 
         # Stack flattened arrays to form homogeneous coordinates
-        homogeneous_coords = np.vstack((x_flat, y_flat, np.ones_like(x_flat)))
+        homogeneous_coords = np.vstack((y_flat, x_flat, np.ones_like(x_flat)))
 
         # Compute inverse of the intrinsic matrix K
         K_inv = np.linalg.inv(self.K)

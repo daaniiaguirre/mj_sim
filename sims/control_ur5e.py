@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Tuple
 
+import cv2
 import glfw
 import mujoco as mj
 import numpy as np
@@ -60,7 +61,9 @@ class MjSim(BaseSim):
         scene.attach(ur5e)
 
         # spawn camera
-        cam = scene.worldbody.add("camera", name="cam", pos="1 1 1")
+        cam = scene.worldbody.add(
+            "camera", name="cam", pos="0.5 1 1", euler=f"{-np.pi / 4} 0 {np.pi}"
+        )
 
         # spawn flange tool
         flange_tool = mjcf.from_path(_HERE / "assets/props/flange_tool.xml")
@@ -115,8 +118,9 @@ class MjSim(BaseSim):
 
         if key is glfw.KEY_COMMA:
             print("capture!")
-            _, _, pc, _ = self.cam.capture()
+            img, _, pc, _ = self.cam.capture()
             pcwrite("data/pc/test.pcd", pc)
+            cv2.imwrite("data/pc/test.png", img)
 
 
 _logger = logging.getLogger("mj_sim")
