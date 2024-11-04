@@ -1609,54 +1609,94 @@ class RobotInfo:
             print(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
 
     @property
-    def body_ids(self):
+    def body_ids(self) -> List[int]:
         """List of body IDs associated with the robot model."""
         return self._body_ids
 
+    @body_ids.setter
+    def body_ids(self, value: List[int]):
+        self._body_ids = value
+
     @property
-    def body_names(self):
+    def body_names(self) -> List[str]:
         """List of body names associated with the robot model."""
         return self._body_names
 
+    @body_names.setter
+    def body_names(self, value: List[str]):
+        self._body_names = value
+
     @property
-    def actuator_ids(self):
+    def actuator_ids(self) -> List[int]:
         """List of actuator IDs associated with the robot model."""
         return self._actuator_ids
 
+    @actuator_ids.setter
+    def actuator_ids(self, value: List[int]):
+        self._actuator_ids = value
+
     @property
-    def actuator_names(self):
+    def actuator_names(self) -> List[str]:
         """List of actuator names associated with the robot model."""
         return self._actuator_names
 
+    @actuator_names.setter
+    def actuator_names(self, value: List[str]):
+        self._actuator_names = value
+
     @property
-    def geom_ids(self):
+    def geom_ids(self) -> List[int]:
         """List of geometry IDs associated with the robot model."""
         return self._geom_ids
 
+    @geom_ids.setter
+    def geom_ids(self, value: List[int]):
+        self._geom_ids = value
+
     @property
-    def geom_names(self):
+    def geom_names(self) -> List[str]:
         """List of geometry names associated with the robot model."""
         return self._geom_names
 
+    @geom_names.setter
+    def geom_names(self, value: List[str]):
+        self._geom_names = value
+
     @property
-    def joint_indxs(self):
+    def joint_indxs(self) -> List[int]:
         """List of indices for joint positions in the robot model."""
         return self._joint_indxs
 
+    @joint_indxs.setter
+    def joint_indxs(self, value: List[int]):
+        self._joint_indxs = value
+
     @property
-    def dof_indxs(self):
+    def dof_indxs(self) -> List[int]:
         """List of indices for degrees of freedom in the robot model."""
         return self._dof_indxs
 
+    @dof_indxs.setter
+    def dof_indxs(self, value: List[int]):
+        self._dof_indxs = value
+
     @property
-    def joint_ids(self):
+    def joint_ids(self) -> List[int]:
         """List of joint IDs associated with the robot model."""
         return self._joint_ids
 
+    @joint_ids.setter
+    def joint_ids(self, value: List[int]):
+        self._joint_ids = value
+
     @property
-    def joint_names(self):
+    def joint_names(self) -> List[str]:
         """List of joint names associated with the robot model."""
         return self._joint_names
+
+    @joint_names.setter
+    def joint_names(self, value: List[str]):
+        self._joint_names = value
 
     @property
     def n_actuators(self) -> int:
@@ -1679,34 +1719,58 @@ class RobotInfo:
         return np.array([self.m.actuator(an).ctrlrange for an in self.actuator_names]).T
 
     @property
-    def site_ids(self):
+    def site_ids(self) -> List[int]:
         """List of site IDs associated with the robot model."""
         return self._site_ids
 
+    @site_ids.setter
+    def site_ids(self, value: List[int]):
+        self._site_ids = value
+
     @property
-    def site_names(self):
+    def site_names(self) -> List[str]:
         """List of site names associated with the robot model."""
         return self._site_names
 
+    @site_names.setter
+    def site_names(self, value: List[str]):
+        self._site_names = value
+
     @property
-    def sensor_ids(self):
+    def sensor_ids(self) -> List[int]:
         """List of sensor IDs associated with the robot model."""
         return self._sensor_ids
 
+    @sensor_ids.setter
+    def sensor_ids(self, value: List[int]):
+        self._sensor_ids = value
+
     @property
-    def sensor_names(self):
+    def sensor_names(self) -> List[str]:
         """List of sensor names associated with the robot model."""
         return self._sensor_names
 
+    @sensor_names.setter
+    def sensor_names(self, value: List[str]):
+        self._sensor_names = value
+
     @property
-    def camera_ids(self):
+    def camera_ids(self) -> List[int]:
         """List of camera IDs associated with the robot model."""
         return self._camera_ids
 
+    @camera_ids.setter
+    def camera_ids(self, value: List[int]):
+        self._camera_ids = value
+
     @property
-    def camera_names(self):
+    def camera_names(self) -> List[str]:
         """List of camera names associated with the robot model."""
         return self._camera_names
+
+    @camera_names.setter
+    def camera_names(self, value: List[str]):
+        self._camera_names = value
 
 
 def get_contact_states(
