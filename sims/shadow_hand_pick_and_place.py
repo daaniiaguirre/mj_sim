@@ -90,7 +90,5 @@ class MjSim(BaseSim):
 
 
 if __name__ == "__main__":
-    scene_path = "scenes/shadow_hand_pick_and_place.xml"
-
     sim = MjSim()
     sim.run()

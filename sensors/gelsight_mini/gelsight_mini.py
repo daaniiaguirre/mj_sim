@@ -4,6 +4,7 @@ from typing import Tuple, Union
 import cv2
 import mujoco as mj
 import numpy as np
+from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 from sensors import Camera
@@ -14,7 +15,12 @@ class GelSightMini(Camera):
     GelSightMini class for handling GelSight tactile mini sensor data.
     """
 
-    def __init__(self, args, model: mj.MjModel, data: mj.MjData, cam_name: str) -> None:
+    def __init__(
+        self,
+        model: mj.MjModel,
+        data: mj.MjData,
+        cam_name: str = "gelsight_mini/gelsight_mini",
+    ) -> None:
         """
         Constructor method for GelSightMini class.
 
@@ -29,18 +35,29 @@ class GelSightMini(Camera):
         ------------
         - None.
         """
-        self._args = args
         self._cam_name = cam_name
         self._model = model
         self._data = data
+        self._width = 320  # px
+        self._height = 240  # px
         self.cam = Camera(
-            args=args, model=self._model, data=self._data, cam_name=self._cam_name
+            model=self._model,
+            data=self._data,
+            cam_name=self._cam_name,
+            width=self._width,
+            height=self._height,
         )
+        self._cam_id = self.cam.id
         self._save_dir = self.cam._save_dir
         self._renderer = self.cam._renderer
 
         self._background_img = cv2.imread(
             "sensors/gelsight_mini/assets/background_gelsight2017.jpg"
+        )
+
+        # ensure that background image matches resolution of camera image
+        self._background_img = np.array(
+            Image.fromarray(self._background_img).resize((self.width, self._height))
         )
 
         # constants from: https://github.com/danfergo/gelsight_simulation/tree/master
@@ -100,7 +117,7 @@ class GelSightMini(Camera):
         ------------
         - str: Name of the GelSight sensor.
         """
-        return "gelsight_mini"
+        return self.cam.name
 
     @property
     def tactile_image(self) -> np.ndarray:
@@ -255,6 +272,7 @@ class GelSightMini(Camera):
         ------------
         - numpy.ndarray: Image with overlay.
         """
+        print("rgb ----> ", rgb.shape)
         s = np.shape(alpha)
         opacity3 = np.repeat(alpha, 3).reshape((s[0], s[1], 3))
         overlay = self._solid_color_img(color, s)
@@ -292,6 +310,9 @@ class GelSightMini(Camera):
         )
 
         out = self._Ka * self._background_img
+
+        print(self._background_img.shape, "...........................")
+
         out = self._add_overlay(
             out, self._internal_shadow(protrusion_depth), (0.0, 0.0, 0.0)
         )
@@ -500,9 +521,11 @@ class GelSightMini(Camera):
         )
         return elastomer_depth_inv
 
-    def capture(self) -> None:
+    def capture(
+        self,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
-        Captures a new rgb image, depth image and point cloud from the camera.
+        Captures a new rgb image, depth image, point cloud, segmentation and tactile image from the camera.
 
         Returns
         ------------
@@ -534,6 +557,13 @@ class GelSightMini(Camera):
             np.save(
                 self._save_dir + f"{timestamp}_tac_depth.npy", self.tactile_depth_image
             )
+            cv2.imwrite(
+                self._save_dir + f"{timestamp}_rgb.png",
+                cv2.cvtColor(self.image, cv2.COLOR_RGB2BGR),
+            )
+            cv2.imwrite(self._save_dir + f"{timestamp}_seg.png", self.seg_image)
+            np.save(self._save_dir + f"{timestamp}_depth.npy", self.depth_image)
+            # pcwrite(self._save_dir + f"{timestamp}.pcd", self.point_cloud)
 
         else:
             cv2.imwrite(
@@ -543,3 +573,10 @@ class GelSightMini(Camera):
             np.save(
                 self._save_dir + f"{img_name}_tac_depth.npy", self.tactile_depth_image
             )
+            cv2.imwrite(
+                self._save_dir + f"{img_name}_rgb.png",
+                cv2.cvtColor(self.image, cv2.COLOR_RGB2BGR),
+            )
+            cv2.imwrite(self._save_dir + f"{img_name}_seg.png", self.seg_image)
+            np.save(self._save_dir + f"{img_name}_depth.npy", self.depth_image)
+            # pcwrite(self._save_dir + f"{img_name}.pcd", self.point_cloud)

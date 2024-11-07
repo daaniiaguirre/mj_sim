@@ -16,7 +16,7 @@ class Camera:
         self,
         model,
         data,
-        cam_name: str = "",
+        cam_name: str = "cam",
         save_dir="data/img/",
         width: int = 640,
         height: int = 480,
@@ -37,6 +37,8 @@ class Camera:
         self._width = width
         self._height = height
         self._cam_id = name2id(self._model, self._cam_name, obj_type=ObjType.CAMERA)
+
+        print(" -------> ", self.width, self.height)
 
         self._renderer = mj.Renderer(self._model, self._height, self._width)
         self._camera = mj.MjvCamera()
@@ -186,7 +188,7 @@ class Camera:
         Returns:
         - float: The field of view angle in degrees.
         """
-        return self._model.cam(self._cam_id).fovy[0]
+        return self._model.cam(self.id).fovy[0]
 
     @property
     def id(self) -> int:

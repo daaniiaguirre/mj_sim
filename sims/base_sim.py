@@ -6,6 +6,7 @@ from threading import Lock, Thread
 from typing import Callable, List
 
 import mujoco as mj
+import mujoco.viewer
 
 
 class SimSync:

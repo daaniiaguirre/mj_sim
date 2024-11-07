@@ -16,12 +16,18 @@ class MjSim(BaseSim):
         super().__init__()
         self._model, self._data = self.init()
 
+        load_keyframe(
+            self._model, self._data, "unnamed_model/s0", file_path=self.keyframe_path
+        )
+
         self.sh = ShadowHand(self.model, self.data)
 
         self.mocap = Mocap(self.model, self.data)
 
-        self.tasks = []
-        # self.tasks = [self.script, self.log]
+        # self.tasks = []
+        self.tasks = [self.script, self.log]
+
+        self.begin = False
 
     def init(self):
         # root
@@ -42,6 +48,9 @@ class MjSim(BaseSim):
         # scene path
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
+
+        # get global solref
+        scene.option.o_solref = [0.00000001, 4]
 
         # add keyframes
         scene.attach(keyframe)
@@ -78,12 +87,10 @@ class MjSim(BaseSim):
         return m, d
 
     def script(self, ss: SimSync):
+        while not self.begin:
+            ss.step()
         print("Move to (0,0,1) in meters...")
-        self.mocap.move_l(sm.SE3.Tz(1), ss)
-        print("Move to (1,0,0) in meters...")
-        self.mocap.move_l(sm.SE3.Tx(1), ss)
-
-        # 6 actuator [5]
+        self.mocap.move_l(sm.SE3.Ty(0.6) @ self.mocap.T_world_base, ss)
 
         # once moved, make sure that the target of the mocap is where it currently is
         self.mocap.T_target = self.mocap.T_world_base
@@ -104,14 +111,7 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
-            print(self._model.nkey)
-            # save_mj_keyframe(self.data, "s0", self.keyframe_path)
-            load_keyframe(
-                self._model,
-                self._data,
-                "unnamed_model/s0",
-                file_path=self.keyframe_path,
-            )
+            self.begin = True
 
     def control_loop(self):
         self.mocap.step()

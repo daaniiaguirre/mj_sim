@@ -1254,10 +1254,22 @@ def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str,
         contact = data.contact[i]
         geom_ids_in_contact.append((contact.geom1, contact.geom2))
 
+    gids = [gid for gid in geom_ids_in_contact]
+    for gid in gids:
+        print(
+            "\t",
+            id2name(model, gid[0], ObjType.GEOM),
+            id2name(model, gid[1], ObjType.GEOM),
+        )
+    bids = [model.geom_bodyid[gid[0]] for gid in gids]
+
+    print(f"{gids=}")
+    print(f"{bids=}")
+
     body_names = [
         (
-            id2name(model, model.geom_bodyid[gid[0]], ObjType.BODY),
-            id2name(model, model.geom_bodyid[gid[1]], ObjType.BODY),
+            id2name(model, int(model.geom_bodyid[gid[0]]), ObjType.BODY),
+            id2name(model, int(model.geom_bodyid[gid[1]]), ObjType.BODY),
         )
         for gid in geom_ids_in_contact
     ]

@@ -5,7 +5,7 @@ import mujoco.viewer
 import spatialmath as sm
 
 from robots import BaseRobot
-from utils.mj import ObjType, RobotInfo, get_pose, name2id
+from utils.mj import ObjType, RobotInfo, get_pose
 
 
 class Twof85(BaseRobot):
@@ -15,8 +15,6 @@ class Twof85(BaseRobot):
         self._model = model
 
         self._info = RobotInfo(self._data, self._model, self.name)
-
-        self.tcp_id = name2id(self._model, "tcp", ObjType.SITE)
 
         self._task_queue = deque()
 
