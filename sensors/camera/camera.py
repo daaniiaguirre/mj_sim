@@ -38,8 +38,6 @@ class Camera:
         self._height = height
         self._cam_id = name2id(self._model, self._cam_name, obj_type=ObjType.CAMERA)
 
-        print(" -------> ", self.width, self.height)
-
         self._renderer = mj.Renderer(self._model, self._height, self._width)
         self._camera = mj.MjvCamera()
         self._scene = mj.MjvScene(self._model, maxgeom=10_000)
@@ -264,7 +262,7 @@ class Camera:
         """
         return self.image, self.depth_image, self.point_cloud, self.seg_image
 
-    def save(self, img_name: str = "") -> None:
+    def save(self, img_name: str = None) -> None:
         """Saves the captured image and depth information.
 
         Args:
@@ -272,7 +270,7 @@ class Camera:
         """
         print(f"saving rgb image, depth image and point cloud to {self.save_dir}")
 
-        if img_name == "":
+        if img_name is None:
             timestamp = datetime.now()
             cv2.imwrite(
                 self._save_dir + f"{timestamp}_rgb.png",

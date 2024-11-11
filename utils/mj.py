@@ -404,7 +404,11 @@ def get_pose(
     if obj_type not in pose_mapping:
         raise ValueError(f"obj_type {obj_type.name} cannot provide a pose...")
 
-    if obj_type is ObjType.CAMERA or obj_type is ObjType.SITE:
+    if (
+        (obj_type is ObjType.CAMERA)
+        or (obj_type is ObjType.SITE)
+        or (obj_type is ObjType.GEOM)
+    ):
         obj = pose_mapping[obj_type](identifier)
         t, q = obj.xpos, smb.r2q(np.reshape(obj.xmat, (3, 3)))
         return make_tf(pos=t, ori=q)
@@ -968,7 +972,7 @@ def get_joint_dim(
 def load_keyframe(
     model: mj.MjModel,
     data: mj.MjData,
-    state_name: str,
+    keyframe_name: str,
     file_path: str,
     return_xml: bool = False,
     log: bool = True,
@@ -983,12 +987,12 @@ def load_keyframe(
         The MuJoCo model object which defines the simulation.
     data : mj.MjData
         The MuJoCo data object to load the state into.
-    state_name : str
+    keyframe_name : str
         The name of the keyframe state to load.
     return_xml : bool, optional
         If True, return the XML content as a string instead of loading it into the model. Defaults to False.
     file_path : str, optional
-        Path to the XML file to load from. If None, defaults to "states/states.xml".
+        Path to the XML file to load from. If None, defaults to "keyframes/<file_name>.xml".
     log : bool, optional
         Whether to log the loading action. Defaults to True.
     step : bool, optional
@@ -1025,15 +1029,15 @@ def load_keyframe(
         keyframe_element = root.find(".//keyframe")
         if keyframe_element is not None:
             try:
-                state_id = model.keyframe(state_name).id
+                state_id = model.keyframe(keyframe_name).id
             except Exception as e:
                 raise ValueError(
-                    f'"{state_name}" does not seem to be available as a state, have you remembered to include the keyframes in your scene file? ERROR({e})'
+                    f'"{keyframe_name}" does not seem to be available as a state, have you remembered to include the keyframes in your scene file? ERROR({e})'
                 )
 
             mj.mj_resetDataKeyframe(model, data, state_id)
             if log:
-                print(f'Loaded : "{state_name}" keyframe')
+                print(f'Loaded : "{keyframe_name}" keyframe')
     else:
         print(f"File {file_path} not found.")
     if step:
@@ -1042,8 +1046,8 @@ def load_keyframe(
 
 def save_keyframe(
     data: mj.MjData,
-    state_name: str,
-    save_path: Union[str, None] = "states/states.xml",
+    keyframe_name: str,
+    save_path: Union[str, None],
     xml_string: Optional[str] = None,
 ) -> None:
     """
@@ -1053,10 +1057,10 @@ def save_keyframe(
     ----------
     data : mj.MjData
         The MuJoCo data object containing the current simulation state.
-    state_name : str
+    keyframe_name : str
         The name to associate with the saved state.
     save_path : str, optional
-        The file path where the XML file will be saved. Defaults to "states/states.xml". If xml_string is provided, this is ignored.
+        The file path where the XML file will be saved.
     xml_string : str, optional
         If provided, saves the state as an XML string instead of a file. Defaults to None.
 
@@ -1092,7 +1096,7 @@ def save_keyframe(
     if xml_string is not None:
         # Save state as XML string
         xml_str = minidom.parseString(xml_string).toprettyxml(indent="    ")
-        print(f"State {state_name} saved as XML string.")
+        print(f"State {keyframe_name} saved as XML string.")
         return
 
     # Check if the file exists or is empty
@@ -1115,7 +1119,7 @@ def save_keyframe(
             keyframe_element = keyframe_elements[0]
 
         # Check if the state name already exists and update it
-        existing_keys = keyframe_element.findall(f"./key[@name='{state_name}']")
+        existing_keys = keyframe_element.findall(f"./key[@name='{keyframe_name}']")
         if existing_keys:
             existing_key = existing_keys[0]
             existing_key.set("time", replace_illegal_chars(str(data.time)))
@@ -1125,12 +1129,12 @@ def save_keyframe(
             existing_key.set("mpos", replace_illegal_chars(str(data.mocap_pos)[2:-2]))
             existing_key.set("mquat", replace_illegal_chars(str(data.mocap_quat)[2:-2]))
             tree.write(save_path)
-            print(f"Overwrote state {state_name} to {save_path}")
+            print(f"Overwrote state {keyframe_name} to {save_path}")
             return
 
     # Create a new key element
     new_key = ET.Element("key")
-    new_key.set("name", state_name)
+    new_key.set("name", keyframe_name)
     new_key.set("time", replace_illegal_chars(str(data.time)))
     new_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
     new_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
@@ -1147,7 +1151,7 @@ def save_keyframe(
     with open(save_path, "w") as file:
         file.write(parsed_xml.toprettyxml(indent="    "))
 
-    print(f"Saved state {state_name} to {save_path}")
+    print(f"Saved state {keyframe_name} to {save_path}")
 
 
 def apply_wrench(

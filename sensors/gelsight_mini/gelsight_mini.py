@@ -272,7 +272,6 @@ class GelSightMini(Camera):
         ------------
         - numpy.ndarray: Image with overlay.
         """
-        print("rgb ----> ", rgb.shape)
         s = np.shape(alpha)
         opacity3 = np.repeat(alpha, 3).reshape((s[0], s[1], 3))
         overlay = self._solid_color_img(color, s)
@@ -310,8 +309,6 @@ class GelSightMini(Camera):
         )
 
         out = self._Ka * self._background_img
-
-        print(self._background_img.shape, "...........................")
 
         out = self._add_overlay(
             out, self._internal_shadow(protrusion_depth), (0.0, 0.0, 0.0)
@@ -540,7 +537,7 @@ class GelSightMini(Camera):
             self.tactile_depth_image,
         )
 
-    def save(self, img_name: str = "") -> None:
+    def save(self, img_name: str = None) -> None:
         """Saves the captured image and depth information.
 
         Args
@@ -548,15 +545,13 @@ class GelSightMini(Camera):
         - img_name: Name for the saved image file.
         """
         print(f"saving rgb image, depth image and point cloud to {self.save_dir}")
-        if img_name == "":
+        if img_name is None:
             timestamp = datetime.now()
             cv2.imwrite(
-                self._save_dir + f"{timestamp}_tac_rgb.png",
+                self._save_dir + f"{timestamp}_tac.png",
                 cv2.cvtColor(self.tactile_image, cv2.COLOR_RGB2BGR),
             )
-            np.save(
-                self._save_dir + f"{timestamp}_tac_depth.npy", self.tactile_depth_image
-            )
+            # np.save(self._save_dir + f"{timestamp}_depth.npy", self.tactile_depth_image)
             cv2.imwrite(
                 self._save_dir + f"{timestamp}_rgb.png",
                 cv2.cvtColor(self.image, cv2.COLOR_RGB2BGR),
@@ -567,12 +562,10 @@ class GelSightMini(Camera):
 
         else:
             cv2.imwrite(
-                self._save_dir + f"{img_name}_tac_rgb.png",
+                self._save_dir + f"{img_name}_rgb.png",
                 cv2.cvtColor(self.tactile_image, cv2.COLOR_RGB2BGR),
             )
-            np.save(
-                self._save_dir + f"{img_name}_tac_depth.npy", self.tactile_depth_image
-            )
+            # np.save(self._save_dir + f"{img_name}_depth.npy", self.tactile_depth_image)
             cv2.imwrite(
                 self._save_dir + f"{img_name}_rgb.png",
                 cv2.cvtColor(self.image, cv2.COLOR_RGB2BGR),

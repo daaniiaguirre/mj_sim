@@ -35,6 +35,7 @@ class MjSim(BaseSim):
 
         # create keyframe file
         self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
+
         # Ensure the parent directory exists
         self.keyframe_path.parent.mkdir(parents=True, exist_ok=True)
 
