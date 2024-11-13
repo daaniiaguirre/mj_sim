@@ -146,13 +146,6 @@ class MjSim(BaseSim):
         rf = ShadowFinger(self.sh, ShadowFinger.FingerType.RF)
         lf = ShadowFinger(self.sh, ShadowFinger.FingerType.LF)
         th = ShadowFinger(self.sh, ShadowFinger.FingerType.TH)
-        ff.info.print()
-        mf.info.print()
-        rf.info.print()
-        lf.info.print()
-        th.info.print()
-
-        print(ff.J)
 
     def init(self):
         # root

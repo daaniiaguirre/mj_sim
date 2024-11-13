@@ -3,11 +3,41 @@ from pathlib import Path
 import glfw
 import mujoco as mj
 import spatialmath as sm
+import spatialmath.base as smb
 from dm_control import mjcf
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils.mj import ObjType, get_number_of, get_pose
+from utils.sm import make_tf
+
+
+def tip_cfg(id: int):
+    cfg = {
+        "0": [-0.009, 0.001, -0.006, -0.513, -0.459, 0.483, 0.540],
+        "1": [-0.006, -0.007, -0.008, 0.253, 0.670, -0.653, -0.247],
+        "2": [-0.007, -0.006, -0.013, 0.225, 0.703, -0.642, -0.209],
+        "3": [-0.009, 0.001, -0.012, -0.531, -0.451, 0.464, 0.546],
+        "4": [-0.009, 0.001, 0.000, -0.435, -0.415, 0.553, 0.577],
+        "5": [0.006, -0.005, -0.001, 0.146, -0.545, 0.775, -0.284],
+        "6": [0.009, 0.001, 0.000, -0.436, 0.414, -0.551, 0.578],
+        "7": [0.007, -0.006, -0.007, -0.258, 0.671, -0.649, 0.250],
+        "8": [0.000, -0.008, -0.011, -0.001, 0.737, -0.676, 0.002],
+        "9": [-0.006, -0.005, -0.001, -0.146, -0.546, 0.775, 0.285],
+        "10": [0.009, 0.001, -0.011, -0.528, 0.456, -0.469, 0.542],
+        "11": [0.004, -0.000, 0.006, -0.105, 0.214, -0.749, 0.618],
+        "12": [0.000, -0.005, 0.003, 0.009, -0.439, 0.898, -0.014],
+        "13": [-0.004, -0.000, 0.006, 0.230, -0.062, -0.749, 0.618],
+        "14": [0.007, -0.006, -0.014, -0.231, 0.699, -0.642, 0.216],
+        "15": [0.009, 0.001, -0.005, -0.506, 0.467, -0.492, 0.533],
+        "16": [0.000, -0.008, -0.004, 0.004, -0.638, 0.770, -0.010],
+    }
+    pose = cfg[str(id)]
+    return make_tf(pos=pose[:3], ori=pose[3:])
+
+
+N_SENSORS = 17
 
 
 class MjSim(BaseSim):
@@ -20,9 +50,29 @@ class MjSim(BaseSim):
         self.mocap = Mocap(self.model, self.data)
 
         # self.tasks = []
-        self.tasks = [self.script, self.log]
+        self.tasks = [self.script]
 
         self.begin = False
+
+        T_W_PALM = get_pose(
+            self.model, self.data, "shadowhand_motor/rh_palm", ObjType.BODY
+        )
+        T_W_TIP_BASE = get_pose(
+            self.model, self.data, "shadowhand_motor/rh_mfdistal", ObjType.BODY
+        )
+        T_PALM_TIP = make_tf(
+            pos=[0.011, -0.006, 0.195],
+            ori=[-0.036, 0.002, 0.000, 0.999],  # try flipping quaternion order
+            # ori=[-0.036, 0.002, 0.000, 0.999],
+            # pos=[0.011, 0.006, 0.195], ori=[-0.036, 0.002, 0.000, 0.999]
+        )
+        T_PALM_TIP_BASE = T_W_PALM.inv() @ T_W_TIP_BASE
+        T_TIP_BASE_TIP = T_PALM_TIP_BASE.inv() @ T_PALM_TIP
+        print(T_TIP_BASE_TIP)
+        print(T_TIP_BASE_TIP.t, smb.r2q(T_TIP_BASE_TIP.R))
+        T_TIP_12 = T_TIP_BASE_TIP @ tip_cfg(12)
+        print(T_TIP_12.t, smb.r2q(T_TIP_12.R))
+        # print(T_TIP_BASE_TIP @ tip_cfg(12))
 
     def init(self):
         # root
@@ -40,6 +90,29 @@ class MjSim(BaseSim):
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
+        # add sites to finger tips
+        for body in shadow_hand.find_all("body"):
+            if "distal" in body.name:
+                body.add("site", name=f"{body.name}_tcp", pos="0 0 0.026")
+                for i in range(N_SENSORS):
+                    Ti = make_tf(pos=[0, 0, 0.026]) @ tip_cfg(i)
+                    # since the site is placed as the root of the body, I shoft it 2.6 cm to be at the tip
+                    # source: https://shadow-robot-company-dexterous-hand.readthedocs-hosted.com/en/latest/user_guide/md_finger.html
+                    si = body.add(
+                        "site",
+                        name=f"{body.name}_{i}",
+                        pos=" ".join(str(x) for x in Ti.t),
+                        quat=" ".join(str(x) for x in smb.r2q(Ti.R)),
+                        size="0.001",
+                        rgba="0 0 0 0.1",
+                    )
+                    scene.sensor.add(
+                        "force",
+                        name=f"{body.name}_{i}",
+                        site=f"shadowhand_motor/{body.name}_{i}",
+                        noise="0",
+                    )
+
         mocap_body = scene.worldbody.add(
             "body",
             name="mocap",
@@ -52,15 +125,14 @@ class MjSim(BaseSim):
         mocap_site = mocap_body.add("site")
         mocap_site.attach(shadow_hand)
 
-        # spawn cable
-        _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
-        cable = mjcf.from_path(_XML_CABLE)
-        cable_root = cable.find("body", "root")
-        cable_root.pos = (1, 1, 0.1)
-        scene.attach(cable)
+        # print(scene.sensor)
+        scene.sensor.add("force", name="f", site="shadowhand_motor/rh_ffdistal_0")
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
+
+        for i in range(get_number_of(m, ObjType.SITE)):
+            print(d.site(i).name)
 
         # step once to compute the poses of objects
         mj.mj_step(m, d)

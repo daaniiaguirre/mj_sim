@@ -109,7 +109,7 @@ class URRobot(BaseRobot):
         ----------
                 List of actuator values.
         """
-        return [get_actuator_ctrl(self._data, an) for an in self.info.actuator_names]
+        return [self.data.actuator(an).ctrl[0] for an in self.info.actuator_names]
 
     @property
     def w(self) -> np.ndarray:
@@ -121,8 +121,8 @@ class URRobot(BaseRobot):
                 np.ndarray: The sensor data as a NumPy array.
         """
         return np.append(
-            get_sensor_data(self._data, self._model, "force"),
-            get_sensor_data(self._data, self._model, "torque"),
+            self.data.sensor("force").data,
+            self.data.sensor("torque").data,
         )
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
@@ -511,7 +511,7 @@ class URRobot(BaseRobot):
         for joint_q in j_traj:
             task_pose = self.fk(joint_q)
             self.controller.T_target = task_pose
-            sleep(get_timestep(self.model), ss, self.model)
+            sleep(self.model.opt.timestep, ss, self.model)
         return success
 
     def move_traj(self, T: Union[sm.SE3, List], ss: SimSync) -> None:
@@ -527,4 +527,4 @@ class URRobot(BaseRobot):
         # add task poses to the robot task queue
         for task_pose in T:
             self.controller.T_target = task_pose
-            sleep(get_timestep(self.model), ss, self.model)
+            sleep(self.model.opt.timestep, ss, self.model)
