@@ -11,7 +11,7 @@ from robots.twof85 import Twof85
 from sims import BaseSim
 from sims.base_sim import SimSync, sleep
 from utils.math import angle
-from utils.mj import ObjType, get_names, get_pose, load_keyframe, set_pose
+from utils.mj import ObjType, get_contact_states, get_names, get_pose, load_keyframe, save_keyframe, set_pose
 import spatialmath as sm
 
 from utils.sm import ctraj
@@ -24,27 +24,37 @@ class MjSim(BaseSim):
         self.twof85 = Twof85(self._model, self._data)
         self.mocap = Mocap(self.model, self.data)
 
+        T_w_mocap = get_pose(self.model, self.data,"mocap_site" ,ObjType.SITE)
+        T_w_tcp = self.twof85.get_ee_pose()
+        self.T_mocap_tcp = T_w_mocap.inv() @ T_w_tcp
+
         # self.gs_l = GelSightMini(
         #     self.model, self.data, cam_name="robotiq_2f85-gs/left/gelsight_mini"
         # )
 
         self.spec = {
-            "o0": {"name": "wire_washer_3", "dir": "ccw"},
-            "o1": {"name": "wire_washer_2", "dir": "cw"},
-            "o2": {"name": "wire_washer_1", "dir": "ccw"},
+            "o0": {"name": "task_board/wire_washer_3", "dir": "ccw"},
+            "o1": {"name": "task_board/wire_washer_2", "dir": "cw"},
+            "o2": {"name": "task_board/wire_washer_1", "dir": "ccw"},
         }
 
+        # self.tasks = [self.spin]
         self.tasks = [self.spin, self.weaving]
 
         load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 
+        # print(get_contact_states(self.data, self.model))
+        # print(get_names(self.model, ObjType.BODY))
+        # quit()
     def init(self):
         # root
         _HERE = Path(__file__).parent.parent
 
+        a = 0
+        # init keyframe path
+
         # create keyframe file
-        self.keyframe_path = Path(_HERE, "keyframes", "twof85" + ".xml")
-        # self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
+        self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
 
         # Ensure the parent directory exists
         self.keyframe_path.parent.mkdir(parents=True, exist_ok=True)
@@ -79,13 +89,13 @@ class MjSim(BaseSim):
         mocap_body = scene.worldbody.add(
             "body",
             name="mocap",
-            pos="0 0 1",
+            pos="0 0 0.1",
             mocap="true",
         )
         mocap_body.add(
             "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
         )
-        mocap_site = mocap_body.add("site")
+        mocap_site = mocap_body.add("site", name="mocap_site")
 
         mocap_site.attach(twof85)
 
@@ -93,6 +103,17 @@ class MjSim(BaseSim):
         _XML_BOARD = Path(_HERE / "assets/rgmc_practice_task_board_2020/task_board.xml")
         board = mjcf.from_path(_XML_BOARD)
         scene.attach(board)
+
+        # <site name="usb_clamp" pos="0.36343917 0.2985863  0.0279117" quat="0.50484706  0.50039569 -0.49581474  0.49890014" />
+
+        # attach site to usb_clamp
+        usb_clamp_body = board.find("body", "usb_clamp")
+        usb_clamp_body.add("site", name="usb_clamp", pos="0.36343917 0.173  0.0279117", euler="0 0 1.57")
+        
+        # make usb_clamp non colliding
+        usb_clamp_geom = board.find("geom", "usb_clamp")
+        usb_clamp_geom.contype = 0
+        usb_clamp_geom.conaffinity = 0
 
         # table
         _XML_TABLE = Path(_HERE / "assets/props/flexcell_top.xml")
@@ -102,8 +123,13 @@ class MjSim(BaseSim):
         # cable
         _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
         cable = mjcf.from_path(_XML_CABLE)
-        usb_clamp = board.find("site", "usb_clamp")
-        usb_clamp.attach(cable)
+        usb_clamp_site = board.find("site", "usb_clamp")
+
+        b = usb_clamp_site.attach(cable)
+        # print(b, type(b), b.all_children()[0].name ,"-----")
+
+        # scene.exclude("exclude", body1=b.all_children()[0].name, body2="task_board/usb_clamp")
+        # scene.contact.add("exclude", body1="cable/", body2="task_board/usb_clamp")
 
         # gelsight mini 1 and 2
         # _XML_GS_MINI = Path(_HERE / "assets/gelsight_mini/gelsight_mini.xml")
@@ -155,6 +181,7 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            save_keyframe(self.model, self.data, "s0", self.keyframe_path)
 
     def direct_towards(self, geom_name: str, ss: SimSync, vel: float = 1):
         """
@@ -193,12 +220,12 @@ class MjSim(BaseSim):
         # Calculate the duration and number of steps for the trajectory
         delta = T_w_tcp.delta(T_target)  # Compute the difference between poses
         duration = np.linalg.norm(delta) / vel  # Compute total rotation time
-        trajectory_samples = max(1, int(duration / self.dt))  # Ensure at least one step
+        trajectory_samples = max(1, int(duration / self.model.opt.timestep))  # Ensure at least one step
         
         c_traj = ctraj(T_w_tcp, T_target, trajectory_samples)
 
         for task_pose in c_traj:
-            set_pose(self.model, self.data, self.mocap.name, ObjType.BODY, task_pose)
+            set_pose(self.model, self.data, self.mocap.name, ObjType.BODY, task_pose @ self.T_mocap_tcp.inv())
             sleep(self.model.opt.timestep, ss, self.model)
 
 

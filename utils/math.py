@@ -87,30 +87,33 @@ def length(v: Vector) -> float:
     return np.linalg.norm(v)
 
 
-def angle(v1: Vector, v2: Vector) -> Tuple[float, float]:
+def angle(v1: Vector, v2: Vector) -> float:
     """
-    Calculate both angles between two vectors in radians, one in each direction.
+    Calculate the angle between two vectors in radians.
 
     Parameters
     ----------
     v1 : Vector
-        The first vector.
+        The first vector, represented as a list, tuple, or numpy ndarray of floats.
     v2 : Vector
-        The second vector.
+        The second vector, represented as a list, tuple, or numpy ndarray of floats.
 
     Returns
     -------
-    tuple[float, float]
-        A tuple containing two angles in radians:
-        - The angle from v1 to v2.
-        - The angle from v2 to v1 (i.e., 2π - the first angle).
+    float
+        The angle in radians between `v1` and `v2`, computed using the dot product formula.
 
     Raises
     ------
     TypeError
-        If either v1 or v2 is not a list, tuple, or ndarray of floats.
+        If `v1` or `v2` is not a list, tuple, or numpy ndarray of floats.
     ValueError
-        If the lengths of v1 and v2 are not equal.
+        If `v1` and `v2` do not have the same length.
+
+    Notes
+    -----
+    - The angle is calculated using the arccosine of the normalized dot product of the vectors.
+    - Ensure that both vectors are non-zero before calling this function.
     """
     if not isinstance(v1, (list, tuple, np.ndarray)) or not isinstance(
         v2, (list, tuple, np.ndarray)
@@ -118,9 +121,8 @@ def angle(v1: Vector, v2: Vector) -> Tuple[float, float]:
         raise TypeError("Both v1 and v2 must be lists, tuples, or ndarrays of floats.")
     if len(v1) != len(v2):
         raise ValueError("Vectors v1 and v2 must be of the same length.")
-    angle1 = np.arccos(dotproduct(v1, v2) / (length(v1) * length(v2)))
-    angle2 = 2 * np.pi - angle1
-    return angle1, angle2
+    angle = np.arccos(dotproduct(v1, v2) / (length(v1) * length(v2)))
+    return angle
 
 
 def flip(v: Vector) -> np.ndarray:

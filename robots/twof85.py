@@ -19,7 +19,6 @@ class Twof85(BaseRobot):
         self._task_queue = deque()
 
         self.tcp_name = [sn for sn in self._info.site_names if "tcp" in sn][0]
-        print(self.tcp_name)
 
     def step(self) -> None:
         if self._task_queue:
