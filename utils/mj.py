@@ -333,7 +333,10 @@ def does_exist(
     ValueError
         If the object type is unrecognized or if the specified identifier type is invalid.
     """
+    print("------", identifier)
     if isinstance(identifier, str):
+        print(model, obj_type.value, identifier)
+        print("------", mj.mj_name2id(model, obj_type.value, identifier))
         exists = (
             True if mj.mj_name2id(model, obj_type.value, identifier) != -1 else False
         )

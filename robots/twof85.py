@@ -14,9 +14,12 @@ class Twof85(BaseRobot):
         self._data = data
         self._model = model
 
-        self._info = RobotInfo(self._data, self._model, self.name)
+        self._info = RobotInfo(self.model, self.data, self.name)
 
         self._task_queue = deque()
+
+        self.tcp_name = [sn for sn in self._info.site_names if "tcp" in sn][0]
+        print(self.tcp_name)
 
     def step(self) -> None:
         if self._task_queue:
@@ -76,4 +79,4 @@ class Twof85(BaseRobot):
         sm.SE3
             The pose of the robot's end-effector (TCP) in 3D space.
         """
-        return get_pose(self._model, self._data, "tcp", ObjType.SITE)
+        return get_pose(self.model, self.data, self.tcp_name, ObjType.SITE)
