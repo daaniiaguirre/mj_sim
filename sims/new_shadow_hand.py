@@ -2,14 +2,15 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
+import numpy as np
 import spatialmath as sm
 import spatialmath.base as smb
 from dm_control import mjcf
+from matplotlib import pyplot as plt
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import ObjType, get_number_of, get_pose
 from utils.sm import make_tf
 
 
@@ -54,25 +55,32 @@ class MjSim(BaseSim):
 
         self.begin = False
 
-        T_W_PALM = get_pose(
-            self.model, self.data, "shadowhand_motor/rh_palm", ObjType.BODY
+        self.N_SENSORS = N_SENSORS
+        self.touch_data = None
+        self.fig, self.ax = plt.subplots()
+        self.heatmap = None
+
+        plt.ion()  # Turn on interactive mode for live updates
+        self.setup_heatmap()
+
+    def setup_heatmap(self):
+        # Initialize heatmap for the touch grid data
+        self.touch_data = np.zeros((self.N_SENSORS, self.N_SENSORS))
+        self.heatmap = self.ax.imshow(
+            self.touch_data, cmap="hot", interpolation="nearest"
         )
-        T_W_TIP_BASE = get_pose(
-            self.model, self.data, "shadowhand_motor/rh_mfdistal", ObjType.BODY
-        )
-        T_PALM_TIP = make_tf(
-            pos=[0.011, -0.006, 0.195],
-            ori=[-0.036, 0.002, 0.000, 0.999],  # try flipping quaternion order
-            # ori=[-0.036, 0.002, 0.000, 0.999],
-            # pos=[0.011, 0.006, 0.195], ori=[-0.036, 0.002, 0.000, 0.999]
-        )
-        T_PALM_TIP_BASE = T_W_PALM.inv() @ T_W_TIP_BASE
-        T_TIP_BASE_TIP = T_PALM_TIP_BASE.inv() @ T_PALM_TIP
-        print(T_TIP_BASE_TIP)
-        print(T_TIP_BASE_TIP.t, smb.r2q(T_TIP_BASE_TIP.R))
-        T_TIP_12 = T_TIP_BASE_TIP @ tip_cfg(12)
-        print(T_TIP_12.t, smb.r2q(T_TIP_12.R))
-        # print(T_TIP_BASE_TIP @ tip_cfg(12))
+        self.ax.set_title("Touch Grid Heatmap")
+        plt.colorbar(self.heatmap, ax=self.ax)
+
+    def update_heatmap(self):
+        # Retrieve sensor data from MuJoCo
+        sensor_data = self.data.sensordata
+        print(sensor_data)
+        self.touch_data = sensor_data.reshape((self.N_SENSORS, self.N_SENSORS))
+
+        # Update heatmap data
+        self.heatmap.set_data(self.touch_data)
+        plt.pause(0.01)
 
     def init(self):
         # root
@@ -85,18 +93,23 @@ class MjSim(BaseSim):
         # get global solref
         scene.option.o_solref = [0.00000001, 4]
 
+        # prop
+        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.05")
+        cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
+
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/rh.xml")
+        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
+        # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/rh.xml")
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
         # add sites to finger tips
         for body in shadow_hand.find_all("body"):
             if "distal" in body.name:
-                body.add("site", name=f"{body.name}_tcp", pos="0 0 0.026")
+                body.add("site", name=f"{body.name}_tip", pos="0 0 0.026")
                 for i in range(N_SENSORS):
                     Ti = make_tf(pos=[0, 0, 0.026]) @ tip_cfg(i)
-                    # since the site is placed as the root of the body, I shoft it 2.6 cm to be at the tip
+                    # since the site is placed as the root of the body, I shift it 2.6 cm to be at the tip
                     # source: https://shadow-robot-company-dexterous-hand.readthedocs-hosted.com/en/latest/user_guide/md_finger.html
                     si = body.add(
                         "site",
@@ -106,12 +119,22 @@ class MjSim(BaseSim):
                         size="0.001",
                         rgba="0 0 0 0.1",
                     )
-                    scene.sensor.add(
-                        "force",
-                        name=f"{body.name}_{i}",
-                        site=f"shadowhand_motor/{body.name}_{i}",
-                        noise="0",
+                    sens = scene.sensor.add(
+                        "plugin",
+                        name=f"touch_{body.name}_{i}",
+                        plugin="mujoco.sensor.touch_grid",
+                        objtype="site",
+                        objname=f"{shadow_hand.model}/{body.name}_{i}",
                     )
+                    sens.add("config", key="size", value="1 1")
+                    sens.add("config", key="fov", value="10 10")
+                    sens.add("config", key="gamma", value="0")
+                    sens.add("config", key="nchannel", value="3")
+                    # scene.sensor.add(
+                    #     "force",
+                    #     name=f"{body.name}_{i}",
+                    #     site=f"{shadow_hand.model}/{body.name}_{i}",
+                    # )
 
         mocap_body = scene.worldbody.add(
             "body",
@@ -125,14 +148,8 @@ class MjSim(BaseSim):
         mocap_site = mocap_body.add("site")
         mocap_site.attach(shadow_hand)
 
-        # print(scene.sensor)
-        scene.sensor.add("force", name="f", site="shadowhand_motor/rh_ffdistal_0")
-
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
-
-        for i in range(get_number_of(m, ObjType.SITE)):
-            print(d.site(i).name)
 
         # step once to compute the poses of objects
         mj.mj_step(m, d)
@@ -141,6 +158,7 @@ class MjSim(BaseSim):
 
     def script(self, ss: SimSync):
         while not self.begin:
+            self.update_heatmap()
             ss.step()
         print("Move to (0,0,1) in meters...")
         self.mocap.move_l(sm.SE3.Ty(0.6) @ self.mocap.T_world_base, ss)

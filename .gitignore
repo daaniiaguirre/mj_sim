@@ -9,6 +9,7 @@ poetry.lock
 typings/
 venv12/
 TODO.md
+wandb/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

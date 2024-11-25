@@ -17,5 +17,4 @@ docs:
   script:
     - pdoc -o public/ --logo mujoco-logo-reborn.png $DOC_FILES
   only:
-    - dev
     - main

@@ -1048,113 +1048,73 @@ def load_keyframe(
 
 
 def save_keyframe(
+    model: mj.MjModel,
     data: mj.MjData,
     keyframe_name: str,
-    save_path: Union[str, None],
-    xml_string: Optional[str] = None,
+    save_path: str,
 ) -> None:
     """
-    Save the current state of a MuJoCo simulation to an XML file or string.
+    Save the current state of a MuJoCo simulation to an XML file as a keyframe.
 
     Parameters
     ----------
+    model : mj.MjModel
+        The MuJoCo model object.
     data : mj.MjData
         The MuJoCo data object containing the current simulation state.
     keyframe_name : str
         The name to associate with the saved state.
-    save_path : str, optional
-        The file path where the XML file will be saved.
-    xml_string : str, optional
-        If provided, saves the state as an XML string instead of a file. Defaults to None.
-
-    Returns
-    -------
-    None
-        The function does not return any value.
+    save_path : str
+        The file path where the keyframes XML will be saved.
 
     Notes
     -----
-    - If xml_string is provided, the save_path is ignored, and the state is saved directly as an XML string.
-    - If the XML file already exists, the state with the given name will be updated if it exists, or a new entry will be created.
-    - Illegal XML characters in the state data are replaced with appropriate representations to ensure XML validity.
+    - If the file doesn't exist, it is created with a root `<mujoco>` tag.
+    - If a keyframe with the same name already exists, it will be overwritten.
     """
-    import xml.etree.ElementTree as ET
 
-    def replace_illegal_chars(text: str) -> str:
-        """
-        Replace illegal characters in XML text with appropriate representations.
+    def format_array(array) -> str:
+        """Format a NumPy array into a space-separated string."""
+        return " ".join(map(str, np.asarray(array).flatten()))
 
-        Parameters
-        ----------
-        text : str
-            The text containing potential illegal XML characters.
-
-        Returns
-        -------
-        str
-            The text with illegal characters replaced.
-        """
-        return text.replace("&#10;", "")
-
-    if xml_string is not None:
-        # Save state as XML string
-        xml_str = minidom.parseString(xml_string).toprettyxml(indent="    ")
-        print(f"State {keyframe_name} saved as XML string.")
-        return
-
-    # Check if the file exists or is empty
-    if not os.path.exists(save_path) or os.stat(save_path).st_size == 0:
-        # Create a new XML file with a root element
-        root = ET.Element("mujoco")
-        keyframe_element = ET.SubElement(root, "keyframe")
-
-        # Create the directory if it doesn't exist
-        os.makedirs(os.path.dirname(save_path), exist_ok=True)
-    else:
+    # Check if the file exists and load or initialize the XML
+    if os.path.exists(save_path) and os.path.getsize(save_path) > 0:
         tree = ET.parse(save_path)
         root = tree.getroot()
+    else:
+        root = ET.Element("mujoco")
+        tree = ET.ElementTree(root)
 
-        # Find or create the keyframe element
-        keyframe_elements = root.findall(".//keyframe")
-        if not keyframe_elements:
-            keyframe_element = ET.SubElement(root, "keyframe")
-        else:
-            keyframe_element = keyframe_elements[0]
+    # Find or create the <keyframe> element
+    keyframe_element = root.find("keyframe")
+    if keyframe_element is None:
+        keyframe_element = ET.SubElement(root, "keyframe")
 
-        # Check if the state name already exists and update it
-        existing_keys = keyframe_element.findall(f"./key[@name='{keyframe_name}']")
-        if existing_keys:
-            existing_key = existing_keys[0]
-            existing_key.set("time", replace_illegal_chars(str(data.time)))
-            existing_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
-            existing_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
-            existing_key.set("ctrl", replace_illegal_chars(str(data.ctrl)[1:-1]))
-            existing_key.set("mpos", replace_illegal_chars(str(data.mocap_pos)[2:-2]))
-            existing_key.set("mquat", replace_illegal_chars(str(data.mocap_quat)[2:-2]))
-            tree.write(save_path)
-            print(f"Overwrote state {keyframe_name} to {save_path}")
-            return
+    # Check for an existing keyframe with the same name
+    existing_key = keyframe_element.find(f"./key[@name='{keyframe_name}']")
+    if existing_key is not None:
+        key_element = existing_key
+        print(f"[save_keyframe]: overwriting {key_element}")
+    else:
+        key_element = ET.SubElement(keyframe_element, "key")
+        key_element.set("name", keyframe_name)
 
-    # Create a new key element
-    new_key = ET.Element("key")
-    new_key.set("name", keyframe_name)
-    new_key.set("time", replace_illegal_chars(str(data.time)))
-    new_key.set("qpos", replace_illegal_chars(str(data.qpos)[1:-1]))
-    new_key.set("qvel", replace_illegal_chars(str(data.qvel)[1:-1]))
-    new_key.set("ctrl", replace_illegal_chars(str(data.ctrl)[1:-1]))
-    new_key.set("mpos", replace_illegal_chars(str(data.mocap_pos)[2:-2]))
-    new_key.set("mquat", replace_illegal_chars(str(data.mocap_quat)[2:-2]))
+    # Update the keyframe attributes
+    key_element.set("time", f"{data.time:.6f}")
+    key_element.set("qpos", format_array(data.qpos))
+    key_element.set("qvel", format_array(data.qvel))
+    key_element.set("ctrl", format_array(data.ctrl))
+    key_element.set("mpos", format_array(data.mocap_pos))
+    key_element.set("mquat", format_array(data.mocap_quat))
 
-    # Append the new key to the keyframe element
-    keyframe_element.append(new_key)
+    # Save the updated XML to file
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    with open(save_path, "w", encoding="utf-8") as file:
+        rough_string = ET.tostring(root, encoding="utf-8")
+        reparsed = minidom.parseString(rough_string)
+        file.write(reparsed.toprettyxml(indent="    "))
 
-    # Save the XML file with pretty formatting
-    xml_str = ET.tostring(root, encoding="utf-16")
-    parsed_xml = minidom.parseString(xml_str)
-    with open(save_path, "w") as file:
-        file.write(parsed_xml.toprettyxml(indent="    "))
-
-    print(f"Saved state {keyframe_name} to {save_path}")
+    print(f"Saved keyframe '{keyframe_name}' to '{save_path}'.")
 
 
 def apply_wrench(
@@ -1521,56 +1481,80 @@ class ContactState:
 
 
 class RobotInfo:
-    def __init__(self, m: mj.MjModel, d: mj.MjData, name: str):
+    def __init__(self, model: mj.MjModel, name: str):
         self.name = name
-        self.m = m
+        self.m = model
 
         # Use list comprehensions to filter bodies and geometries by name
         self._body_ids = [
-            m.body(i).id for i in range(m.nbody) if (self.name in m.body(i).name)
+            model.body(i).id
+            for i in range(model.nbody)
+            if (self.name in model.body(i).name)
         ]
-        self._body_names = [id2name(m, id, ObjType.BODY) for id in self._body_ids]
+        self._body_names = [id2name(model, id, ObjType.BODY) for id in self._body_ids]
 
         self._geom_ids = [
-            m.geom(i).id for i in range(m.ngeom) if (self.name in m.geom(i).name)
+            model.geom(i).id
+            for i in range(model.ngeom)
+            if (self.name in model.geom(i).name)
         ]
-        self._geom_names = [id2name(m, id, ObjType.GEOM) for id in self._geom_ids]
+        self._geom_names = [id2name(model, id, ObjType.GEOM) for id in self._geom_ids]
 
         # Convert remaining function calls into list comprehensions
         self._joint_indxs = [
-            m.joint(i).qposadr for i in range(m.njnt) if (self.name in m.joint(i).name)
+            model.joint(i).qposadr
+            for i in range(model.njnt)
+            if (self.name in model.joint(i).name)
         ]
         self._dof_indxs = [
-            m.joint(i).dofadr for i in range(m.njnt) if (self.name in m.joint(i).name)
+            model.joint(i).dofadr
+            for i in range(model.njnt)
+            if (self.name in model.joint(i).name)
         ]
         self._joint_ids = [
-            m.joint(i).id for i in range(m.njnt) if (self.name in m.joint(i).name)
+            model.joint(i).id
+            for i in range(model.njnt)
+            if (self.name in model.joint(i).name)
         ]
-        self._joint_names = [id2name(m, id, ObjType.JOINT) for id in self._joint_ids]
+        self._joint_names = [
+            id2name(model, id, ObjType.JOINT) for id in self._joint_ids
+        ]
 
         self._actuator_ids = [
-            m.actuator(i).id for i in range(m.nu) if (self.name in m.actuator(i).name)
+            model.actuator(i).id
+            for i in range(model.nu)
+            if (self.name in model.actuator(i).name)
         ]
         self._actuator_names = [
-            id2name(m, id, ObjType.ACTUATOR) for id in self._actuator_ids
+            id2name(model, id, ObjType.ACTUATOR) for id in self._actuator_ids
         ]
 
         self._site_ids = [
-            m.site(i).id for i in range(m.nsite) if (self.name in m.site(i).name)
+            model.site(i).id
+            for i in range(model.nsite)
+            if (self.name in model.site(i).name)
         ]
-        self._site_names = [id2name(m, id, ObjType.SITE) for id in self._site_ids]
+        self._site_names = [id2name(model, id, ObjType.SITE) for id in self._site_ids]
 
         # Sensor information
         self._sensor_ids = [
-            m.sensor(i).id for i in range(m.nsensor) if (self.name in m.sensor(i).name)
+            model.sensor(i).id
+            for i in range(model.nsensor)
+            if (self.name in model.sensor(i).name)
         ]
-        self._sensor_names = [id2name(m, id, ObjType.SENSOR) for id in self._sensor_ids]
+        self._sensor_names = [
+            id2name(model, id, ObjType.SENSOR) for id in self._sensor_ids
+        ]
 
         # Camera information
         self._camera_ids = [
-            m.camera(i).id for i in range(m.ncam) if (self.name in m.camera(i).name)
+            model.camera(i).id
+            for i in range(model.ncam)
+            if (self.name in model.camera(i).name)
         ]
-        self._camera_names = [id2name(m, id, ObjType.CAMERA) for id in self._camera_ids]
+        self._camera_names = [
+            id2name(model, id, ObjType.CAMERA) for id in self._camera_ids
+        ]
 
     def print(self) -> None:
         """

@@ -1,5 +1,11 @@
 <mujoco model="empty scene">
 
+
+    <extension>
+        <plugin plugin="mujoco.sensor.touch_grid" />
+    </extension>
+
+
     <compiler angle="radian" autolimits="true" />
     <option timestep="0.002" integrator="implicitfast" solver="Newton" gravity="0 0 -9.82"
         cone="elliptic"/>

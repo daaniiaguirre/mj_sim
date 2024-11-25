@@ -9,12 +9,12 @@ from utils.mj import ObjType, RobotInfo, get_pose
 
 
 class Twof85(BaseRobot):
-    def __init__(self, data, model, args=None) -> None:
+    def __init__(self, model: mj.MjModel, data: mj.MjData, args=None) -> None:
         self._args = args
         self._data = data
         self._model = model
 
-        self._info = RobotInfo(self.model, self.data, self.name)
+        self._info = RobotInfo(self._model, self.name)
 
         self._task_queue = deque()
 

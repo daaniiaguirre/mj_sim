@@ -1,4 +1,3 @@
-import threading
 from collections import deque
 from typing import Union
 
@@ -32,11 +31,9 @@ class Mocap(BaseRobot):
         self._model = model
         self._name = name
 
-        self._info = RobotInfo(self._model, self._data, self._name)
+        self._info = RobotInfo(self._model, self._name)
 
         self._task_queue = deque()
-        self.queue_empty_event = threading.Event()
-        self.queue_empty_event.set()  # Initially, the queue is empty
 
         self.T_target = self.T_world_base
 
