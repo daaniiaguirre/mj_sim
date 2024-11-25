@@ -1,5 +1,5 @@
 from collections import deque
-from typing import Union
+from typing import List, Union
 
 import mujoco as mj
 import numpy as np
@@ -110,3 +110,18 @@ class Mocap(BaseRobot):
             set_pose(self.model, self.data, self.name, ObjType.BODY, task_pose)
             sleep(self.model.opt.timestep, ss, self.model)
         return success
+
+    def move_traj(self, T: Union[sm.SE3, List], ss: SimSync) -> None:
+        """
+        Move the robot along a given trajectory.
+
+        This function enqueues a series of task poses for the robot to follow sequentially.
+
+        Args
+        ----------
+                T (Union[sm.SE3, List]): List of desired end-effector poses in the base frame.
+        """
+        # add task poses to the robot task queue
+        for task_pose in T:
+            set_pose(self.model, self.data, self.name, ObjType.BODY, task_pose)
+            sleep(self.model.opt.timestep, ss, self.model)
