@@ -143,6 +143,8 @@ class BaseSim(ABC):
         self,
         headless: bool = False,
         limit_cycle_time: bool = True,
+        show_left_ui: bool = True,
+        show_right_ui: bool = True,
     ) -> None:
         """
         Run the main simulation loop with or without the MuJoCo viewer.
@@ -191,6 +193,8 @@ class BaseSim(ABC):
             model=self.model,
             data=self.data,
             key_callback=lambda key: key_queue.put(key),
+            show_left_ui=show_left_ui,
+            show_right_ui=show_right_ui,
         ) as viewer:
             while viewer.is_running():
                 step_start = time.time()
