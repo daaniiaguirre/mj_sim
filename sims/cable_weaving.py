@@ -15,7 +15,7 @@ from utils.math import angle, rotate_vector_2d
 from utils.mj import ObjType, get_contact_states, get_names, get_pose, load_keyframe, save_keyframe, set_pose
 import spatialmath as sm
 
-from utils.sm import ctraj, make_tf
+from utils.sm import ctraj, make_R_valid, make_tf
 class MjSim(BaseSim):
     def __init__(self):
         super().__init__()
@@ -43,6 +43,10 @@ class MjSim(BaseSim):
         self.tasks = [self.spin, self.weaving]
 
         load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
+
+        self.h = 0.04
+        self.theta = np.deg2rad(25)
+        self.delta = 0.05
 
     def init(self):
         # root
@@ -163,11 +167,31 @@ class MjSim(BaseSim):
             ss.step()
 
     def weaving(self, ss: SimSync):
-        T0 = self.init_orientation(self.spec[f"o0"]["name"])
-        self.mocap.move_traj(T0, ss)
-        T1 = self.move_close(self.spec[f"o0"]["name"])
-        self.mocap.move_traj(T1, ss)
-        T2 = self.opp()
+
+        for oi, speci in self.spec:
+            T0 = self.init_orientation(speci["name"])
+            # transform to control tcp rather than mocap pose
+            T0 = [Ti @ self.T_mocap_tcp.inv() for Ti in T0]
+            self.mocap.move_traj(T0, ss)
+
+            T1 = self.move_close(speci["name"])
+            T1 = [Ti @ self.T_mocap_tcp.inv() for Ti in T1]
+            self.mocap.move_traj(T1, ss)
+            
+            T2 = self.opp(
+                h=self.h,
+                delta=self.delta,
+                theta=self.theta,
+                dir=speci["dir"],
+                geom_name=speci["name"],
+                n_steps=300)
+            T2 = [Ti @ self.T_mocap_tcp.inv() for Ti in T2]
+            self.mocap.move_traj(T2, ss)
+
+            theta_next = self.angle_to_next_alignment(speci["name"], self.spec[f"o1"]["name"])
+            T3 = self.rotate_about(speci["name"],speci["dir"], theta=theta_next)
+            T3 = [Ti @ self.T_mocap_tcp.inv() for Ti in T2]
+            self.mocap.move_traj(T3, ss)
 
     @property
     def data(self) -> mj.MjData:
@@ -223,9 +247,6 @@ class MjSim(BaseSim):
         
         c_traj = ctraj(T_w_tcp, T_target, trajectory_samples)
 
-        # transform to control tcp rather than mocap pose
-        c_traj = [Ti @ self.T_mocap_tcp.inv() for Ti in c_traj]
-
         return c_traj
 
     def move_close(
@@ -266,30 +287,126 @@ class MjSim(BaseSim):
         # Generate the interpolated trajectory
         c_traj = ctraj(T_w_tcp, T1, trajectory_samples)
 
-        # c_traj = ctraj(T_, T_target, trajectory_samples)
-
-        # transform to control tcp rather than mocap pose
-        c_traj = [Ti @ self.T_mocap_tcp.inv() for Ti in c_traj]
-
         return c_traj
 
+    def angle_to_next_alignment(self, current_geom_name: str, next_geom_name: str) -> float:
+
+        def tangent_points(cx, cy, r, px, py):
+            """
+            Compute the tangent points on a circle centered at (cx, cy) with radius r
+            from an external point (px, py).
+            
+            Parameters
+            ----------
+            cx, cy : float
+                Circle center coordinates.
+            r : float
+                Circle radius.
+            px, py : float
+                External point coordinates.
+
+            Returns
+            -------
+            tuple
+                Coordinates of the two tangent points as (t1, t2), where t1 and t2 
+                are (x, y) tuples.
+            """
+            # Translate the circle center and point to local coordinates
+            c = np.array([cx, cy])
+            p = np.array([px, py])
+            local_p = p - c
+
+            # Compute tangent points in local coordinates
+            d0 = np.linalg.norm(local_p)
+            if d0 <= r:
+                raise ValueError("Point must be outside the circle for tangent lines to exist.")
+
+            i1_local = (r**2 / d0**2) * local_p + (r / d0**2) * np.sqrt(d0**2 - r**2) * np.array([-local_p[1], local_p[0]])
+            i2_local = (r**2 / d0**2) * local_p - (r / d0**2) * np.sqrt(d0**2 - r**2) * np.array([-local_p[1], local_p[0]])
+
+            # Transform tangent points back to global coordinates
+            t1 = i1_local + c
+            t2 = i2_local + c
+
+            return t1, t2
+
+        def angle_between_vectors(u, v, direction="ccw"):
+            """
+            Compute the angle between two 2D vectors in the specified direction.
+
+            Parameters
+            ----------
+            u, v : array-like
+                Input 2D vectors.
+            direction : str, optional
+                Direction of the angle, either "ccw" (counterclockwise) or "cw" (clockwise).
+                Default is "ccw".
+
+            Returns
+            -------
+            float
+                Angle in radians (0 to 2π) in the specified direction.
+
+            Raises
+            ------
+            ValueError
+                If the `direction` is not "ccw" or "cw".
+            """
+            # Normalize the vectors
+            u = np.array(u) / np.linalg.norm(u)
+            v = np.array(v) / np.linalg.norm(v)
+
+            # Dot product and cross product (z-component only)
+            dot = np.dot(u, v)
+            cross = u[0] * v[1] - u[1] * v[0]
+
+            # Compute the unsigned angle using the dot product
+            angle = np.arccos(np.clip(dot, -1.0, 1.0))  # Clip for numerical stability
+
+            # Adjust for the specified direction
+            if direction == "ccw":
+                if cross < 0:  # Negative cross-product means CW direction
+                    angle = 2 * np.pi - angle
+            elif direction == "cw":
+                if cross > 0:  # Positive cross-product means CCW direction
+                    angle = 2 * np.pi - angle
+            else:
+                raise ValueError(f"Invalid direction: {direction}. Must be 'ccw' or 'cw'.")
+
+            return angle
+
+        T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+
+        T_w_geom = get_pose(self.model, self.data, current_geom_name, ObjType.GEOM)
+        p = get_pose(self.model, self.data, next_geom_name, ObjType.GEOM).t
+        c = T_w_geom.t
+
+        t1, t2 = tangent_points(cx=c[0], cy=c[1], r=0.05, px=p[0], py=p[1])
+
+        u = T_w_tcp.t[:2] - T_w_geom.t[:2]
+        v1 = t1 - T_w_geom.t[:2]
+        v2 = t2 - T_w_geom.t[:2]
+        theta1 = angle_between_vectors(u,v1, direction=self.spec["o0"]["dir"])
+        theta2 = angle_between_vectors(u,v2, direction=self.spec["o0"]["dir"])
+
+        theta = -min(theta1,theta2)
+
+        return theta
+
     def rotate_about(
-        self, geom_name: str, dir: str, theta: float, ss: SimSync, n_steps: int = 1000
+        self, geom_name: str, dir: str, theta: float, n_steps: int = 1000
     ) -> sm.SE3:
         T_washer = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
         T_ee = self.twof85.get_ee_pose()
-        trajectory = [T_ee]
-        theta = theta if dir == "ccw" else -theta
+        c_traj = [T_ee]
+        theta = -theta if dir == "ccw" else theta
         for theta in np.linspace(0, theta, n_steps):
             T_ee_washer = T_washer.inv() * T_ee
             Rz = sm.SE3.Rz(theta)
             T_ee_new = T_washer * Rz * T_ee_washer
-            trajectory.append(T_ee_new)
+            c_traj.append(T_ee_new)
 
-        for task_pose in trajectory:
-            set_pose(self.model, self.data, self.mocap.name, ObjType.BODY, task_pose @ self.T_mocap_tcp.inv())
-            sleep(self.model.opt.timestep, ss, self.model)
-
+        return c_traj
 
     def opp(
         self,
@@ -301,7 +418,7 @@ class MjSim(BaseSim):
         n_steps: int = 1000,
     ) -> List[sm.SE3]:
         
-        def opp1(poses: List[sm.SE3], h: float, obs_name: str, n_steps: int = 1000
+        def opp1(poses: List[sm.SE3], h: float, geom_name: str, n_steps: int = 1000
         ) -> List[sm.SE3]:
             """
             Generate a Cartesian trajectory from the end effector pose to a new pose above an obstacle.
@@ -340,7 +457,7 @@ class MjSim(BaseSim):
             delta: float,
             theta: float,
             dir: str,
-            obs_name: str,
+            geom_name: str,
             n_steps: int = 1000,
         ) -> List[sm.SE3]:
             """
@@ -366,77 +483,54 @@ class MjSim(BaseSim):
             List[sm.SE3]
                 Updated list of poses with the generated trajectory appended.
             """
+
             if dir == "ccw":
                 theta = theta
             elif dir == "cw":
-                # theta = theta
                 theta = -theta
             else:
                 raise ValueError(f'dir must be either "ccw" or "cw", but "{dir}" was given')
 
-            # get angle between current negative y axis and direction to obstacle
-            def get_phi() -> float:
-                T_w_ee: sm.SE3 = self.twof85.get_ee_pose()
-                tcp_x = T_w_ee.R[:2, 0]
-                a = -tcp_x
-                T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
-                b = T_w_geom.t[:2] - T_w_ee.t[:2]
+            T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
+            T_w_tcp = self.twof85.get_ee_pose()
 
+            # angle to slign axis with direction towards obstacle
+            def get_phi() -> float:
+                tcp_x = T_w_tcp.R[:2, 0]
+                a = -tcp_x
+                b = T_w_geom.t[:2] - T_w_tcp.t[:2]
                 return angle(a, b)
                 # return min(angle(a, b))
 
+            # the angle to correct the direction and the deviation angle theta
             theta = get_phi() + theta
 
             T = ctraj(T_start=poses[-1], T_end=poses[-1] @ sm.SE3.Rz(theta), t=n_steps)
-            # T = ctraj(T_start=poses[-1], T_end=poses[-1] @ sm.SE3.Rz(theta), t=n_steps)
-            # T = rtb.ctraj(T0=poses[-1], T1=poses[-1] @ sm.SE3.Rz(theta), t=n_steps)
             poses.extend(T)
 
-            T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
-            T_w_ee: sm.SE3 = self.twof85.get_ee_pose()
-            delta_0 = T_w_geom.t[:2] - T_w_ee.t[:2]
-            delta_1 = delta * (delta_0 / np.linalg.norm(delta_0))
-            # delta_1 = delta * (delta_0 / np.linalg.norm(delta_0))
+            # stage 2
+            t_tcp_geom = T_w_geom.t[:2] - T_w_tcp.t[:2]
+            t_tcp_geom_norm = t_tcp_geom / np.linalg.norm(t_tcp_geom)
+            t_tcp_target = (delta * (t_tcp_geom_norm)) + t_tcp_geom
+            t_tcp_target_rot = rotate_vector_2d(t_tcp_target, -theta)
 
-            delta_pos = np.append(rotate_vector_2d(delta_0 + delta_1, -theta), 0)
-            delta_pos = T_w_ee.t + delta_pos
+            p = poses[-1].t + np.append(t_tcp_target_rot, 0)
 
-            # make height the h value for opp
-            delta_pos[2] = poses[-1].t[2]
-            # T_world_over = make_tf(pos=delta_pos, ori=poses[-1].R)
+            rz = np.array([0, 0, -1])
+            ry = np.append((T_w_geom.t[:2] - p[:2]) / np.linalg.norm(T_w_geom.t[:2] - p[:2]),0)
+            rx = np.cross(rz, ry) / np.linalg.norm(np.cross(rz, ry))
+            R = np.column_stack((rx,ry,rz))
 
-            def get_ortho_pose() -> np.ndarray:
-                """
-                Create an SE3 pose with the x-axis orthogonal to delta_0 in the xy-plane.
+            if np.linalg.det(R) < 0:
+                rx *= -1
+                R = np.column_stack((rx,ry,rz))
 
-                Returns
-                -------
-                sm.SE3
-                    The SE3 transformation with the new orientation.
-                """
-                # Calculate the new x-axis orthogonal to delta_0
-                new_neg_x = rotate_vector_2d(
-                    (delta_0 - T_w_geom.t[:2]), np.sign(theta) * np.pi / 2
-                )
-                new_x = np.append(new_neg_x, 0)
+            T_w_target = make_tf(
+                pos = p,
+                ori = R
+            )
 
-                # z-axis (unit vector pointing up)
-                z = np.array([0, 0, -1])
-
-                # Compute the new y-axis as the cross product of the new x-axis and the z-axis
-                y = np.cross(new_x, z)
-
-                # Stack new_x, y, and z into a rotation matrix
-                R = np.column_stack((new_x, y, z))
-
-                # Create the SE3 pose
-                return R
-
-            R = get_ortho_pose()
-
-            T_world_over = make_tf(pos=delta_pos, ori=R) @ sm.SE3.Rz(np.sign(theta) * np.pi)
-            T = ctraj(T_start=poses[-1], T_end=T_world_over, t=n_steps)
-            # T = rtb.ctraj(T0=poses[-1], T1=T_world_over, t=n_steps)
+            T = ctraj(T_start=poses[-1], T_end=T_w_target, t=n_steps)
             poses.extend(T)
             return poses
 
@@ -470,11 +564,11 @@ class MjSim(BaseSim):
             poses.extend(T)
             return poses
 
-        # poses = []
-        # poses = opp1(robot, poses, h, obs_name, n_steps)
-        # poses = opp2(robot, poses, delta, theta, dir, obs_name, n_steps)
-        # poses = opp3(robot, poses, n_steps)
-        # return poses
+        poses = []
+        poses = opp1(poses, h, geom_name, n_steps)
+        poses = opp2(poses, delta, theta, dir, geom_name, n_steps)
+        poses = opp3(poses, n_steps)
+        return poses
 
 
 
