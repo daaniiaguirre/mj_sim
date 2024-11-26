@@ -168,11 +168,15 @@ class MjSim(BaseSim):
 
     def weaving(self, ss: SimSync):
 
-        for oi, speci in self.spec:
-            T0 = self.init_orientation(speci["name"])
-            # transform to control tcp rather than mocap pose
-            T0 = [Ti @ self.T_mocap_tcp.inv() for Ti in T0]
-            self.mocap.move_traj(T0, ss)
+        i = 1
+
+        for oi, speci in self.spec.items():
+            print(speci)
+            if i == 1:
+                T0 = self.init_orientation(speci["name"])
+                # transform to control tcp rather than mocap pose
+                T0 = [Ti @ self.T_mocap_tcp.inv() for Ti in T0]
+                self.mocap.move_traj(T0, ss)
 
             T1 = self.move_close(speci["name"])
             T1 = [Ti @ self.T_mocap_tcp.inv() for Ti in T1]
@@ -188,10 +192,12 @@ class MjSim(BaseSim):
             T2 = [Ti @ self.T_mocap_tcp.inv() for Ti in T2]
             self.mocap.move_traj(T2, ss)
 
-            theta_next = self.angle_to_next_alignment(speci["name"], self.spec[f"o1"]["name"])
-            T3 = self.rotate_about(speci["name"],speci["dir"], theta=theta_next)
-            T3 = [Ti @ self.T_mocap_tcp.inv() for Ti in T2]
-            self.mocap.move_traj(T3, ss)
+            if i < 2:
+                theta_next = self.angle_to_next_alignment(speci["name"], self.spec[f"o{i}"]["name"])
+                T3 = self.rotate_about(speci["name"],speci["dir"], theta=theta_next)
+                T3 = [Ti @ self.T_mocap_tcp.inv() for Ti in T3]
+                self.mocap.move_traj(T3, ss)
+            i += 1
 
     @property
     def data(self) -> mj.MjData:
