@@ -87,7 +87,6 @@ class Mocap(BaseRobot):
         Returns:
             success (bool): True if the move succeeds and False otherwise.
         """
-        print("continuing....")
 
         success = True
 
