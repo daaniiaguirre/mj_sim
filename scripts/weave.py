@@ -2,6 +2,8 @@
 
 from pathlib import Path
 import pickle
+
+import numpy as np
 from scripts.config import T_LIFT_INIT, T_FOLLOW_INIT, T_W_BOARD_CORNER
 from utils.sm import make_tf
 from .robot import Robot
@@ -11,65 +13,48 @@ from .utils import sm_print
 def main() -> None:
     robot = Robot()
 
-    traj_path = Path("data/")
+    traj = None
 
-    # prim_traj = 0
+    q_home = [-0.12301284471620733, -1.8627401791014613, -1.523547887802124, -1.2507248383811493, 1.5750060081481934, -1.4767621199237269]
 
-    with open(traj_path / "path.pickle", "rb") as f:
-        prim_traj = pickle.load(f)
+    # load in trajectory
+    with open("data/checkpoints.pickle","rb") as f:
+        traj: dict = pickle.load(f)
 
-    pct = 1.0
+    T_base_target_traj = []
+    names = []
+    # get names and frames
+    for frame_name, frame in traj.items():
+        names.append(frame_name)
+        T_base_target_traj.append(robot.T_w_base.inv() @ frame)
 
-    T_base_target_traj = [robot.T_w_base.inv() @ Ti for Ti in prim_traj[:int(pct*len(prim_traj))]]
+    robot.hande.move_and_wait_for_pos(0)
 
-    # T_w_target = make_tf(pos=T_W_BOARD_CORNER.t, ori = robot.T_base_tcp.R)
+    key = input("take inital pose?")
+    if key.lower() == "n":
+            quit()
+    # move up
+    robot.moveJ(q_home)
 
-    # robot.moveL( sm.SE3.Tz(0.2) @ robot.T_w_base.inv() @ T_w_target)
+    robot.moveL(T_base_target_traj[0], speed=0.1, acc=0.1)
+    # print(3)
+    key = input("close gripper?")
+    if key.lower() == "n":
+            quit()
+    robot.hande.move_and_wait_for_pos(0.88)
+    # robot.hande.move_and_wait_for_pos(0.9)
 
-    robot.moveL(T_base_target_traj[0])
-
-    key = input("continue?")
+    key = input("begin?")
     if key.lower() == "n":
         quit()
 
-    for Ti in T_base_target_traj:
-        robot.servoL(Ti)
-
-
-    # while True:
-
-    #     robot.hande.move_and_wait_for_pos(0,pct=True)
-
-    #     key = input("continue?")
-    #     if key.lower() == "n":
-    #         quit()
-
-    #     robot.moveJ_IK(T_FOLLOW_INIT)
-        
-    #     key = input("continue?")
-    #     if key.lower() == "n":
-    #         quit()
-
-    #     robot.hande.move_and_wait_for_pos(0.93)
-
-    #     key = input("continue?")
-    #     if key.lower() == "n":
-    #         quit()
-
-    #     T_w_target = sm.SE3.Tz(0.3) @ sm.SE3.Tx(0.3) @ robot.T_w_tcp
-
-    #     T_base_target = robot.T_w_base.inv() @ T_w_target
-
-    #     robot.moveL(T_base_target)
-
-    #     key = input("continue?")
-    #     if key.lower() == "n":
-    #         quit()
-
-    # robot.moveL(robot.T_base_tcp @ sm.SE3.Tz(0.1))
-
-    
-    # sm_print(robot.T_base_tcp)
+    for i, Ti in enumerate(T_base_target_traj):
+        # key = input(f"continue?, {i} / {len(T_base_target_traj)}, name = {names[i]}")
+        # if key.lower() == "n":
+        #     quit()
+        # print(np.rad2deg(robot.get_q()))
+        robot.moveL(Ti, speed=0.1, acc=0.1)
+    robot.hande.move_and_wait_for_pos(0)
 
 if __name__ == "__main__":
     main()

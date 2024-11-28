@@ -36,7 +36,7 @@ class Robot:
         self.hande.activate()
         self.has_gripper = self.hande.is_active()
 
-        self.T_tcp_gripper_tcp = sm.SE3.Tz(0.25) if self.has_gripper else sm.SE3()
+        self.T_tcp_gripper_tcp = sm.SE3.Tz(0.20) if self.has_gripper else sm.SE3()
         # self.T_tcp_gripper_tcp = sm.SE3.Tz(0.18) if self.has_gripper else sm.SE3()
 
         self.ctrl.setTcp([0] * 6)

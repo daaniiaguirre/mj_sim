@@ -1,6 +1,6 @@
 from pathlib import Path
 import pickle
-from typing import List
+from typing import Dict, List
 
 import glfw
 import mujoco as mj
@@ -45,12 +45,16 @@ class MjSim(BaseSim):
 
         load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 
-        self.h = 0.04
-        self.theta = np.deg2rad(25)
-        self.delta = 0.05
+        self.h = 0.05
+        self.theta = np.deg2rad(30)
+        self.delta = 0.1
 
-        self.traj = []
-
+        self.traj = self.get_check_point_frames()
+        with open("data/checkpoints.pickle","wb") as f:
+            pickle.dump(self.traj,f)
+        print("done")
+        quit()
+        self.begin = True
 
     def init(self):
         # root
@@ -157,6 +161,20 @@ class MjSim(BaseSim):
         right_pad.axisangle = [1, 0, 0, 0.4]
         # quit()
 
+        board_body = board.worldbody.find("body", "task_board")
+        board_body.pos[0] -= 0.2
+        wire_washer_3 = board.worldbody.find("geom", "wire_washer_3")
+        wire_washer_2 = board.worldbody.find("geom", "wire_washer_2")
+        wire_washer_1 = board.worldbody.find("geom", "wire_washer_1")
+        wire_bolt_3 = board.worldbody.find("geom", "wire_bolt_3")
+        wire_bolt_2 = board.worldbody.find("geom", "wire_bolt_2")
+        wire_bolt_1 = board.worldbody.find("geom", "wire_bolt_1")
+        wire_washer_3.pos[0] -= 0.2
+        wire_washer_2.pos[0] -= 0.2
+        wire_washer_1.pos[0] -= 0.2
+        wire_bolt_3.pos[0] -= 0.2
+        wire_bolt_2.pos[0] -= 0.2
+        wire_bolt_1.pos[0] -= 0.2
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
@@ -170,34 +188,73 @@ class MjSim(BaseSim):
         while True:
             ss.step()
 
-    def test(self, ss: SimSync):
-        DEFAULT_VEL = 1
+    def get_check_point_frames(self) -> Dict[str, sm.SE3]:
+
+        traj = {}
+        traj["init"] = self.twof85.get_ee_pose()
+
         o_name =self.spec["o0"]["name"]
         o_dir = self.spec["o0"]["dir"]
         z_height = self.twof85.get_ee_pose().t[2]
         T = self.init_orientation(o_name)
-        self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
+        traj["init_orientation"] = T
         N_SPEC = len(self.spec.keys())
         for i in range(N_SPEC):
             o_name =self.spec[f"o{i}"]["name"]
             o_dir = self.spec[f"o{i}"]["dir"]
-            T = self.move_close(o_name)
-            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
-            T = self.opp1(self.h, o_name)
-            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
-            T = self.opp2(self.theta, o_dir, o_name)
-            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
-            T = self.opp3(self.delta, self.theta, o_dir, o_name)
-            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
-            T = self.opp4(z_height)
-            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
-            if i <= N_SPEC - 1:
+            T = self.move_close(o_name, T_init = T)
+            traj[f"move_close_{i}"] = T
+            T = self.opp1(self.h, o_name, T_init = T)
+            traj[f"opp1_{i}"] = T
+            T = self.opp2(self.theta, o_dir, o_name, T_init = T)
+            traj[f"opp2_{i}"] = T
+            T = self.opp3(self.delta, self.theta, o_dir, o_name, T_init = T)
+            traj[f"opp3_{i}"] = T
+            T = self.opp4(z_height, T_init = T)
+            traj[f"opp4_{i}"] = T
+            if i <= N_SPEC - 2:
                 o_next_name =self.spec[f"o{i+1}"]["name"]
-                phi = self.angle_to_next_alignment(o_name, o_next_name)
-                T = self.rotate_about(o_name, o_dir, phi)
-                for Ti in T:
-                    self.mocap.move_l(Ti @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
+                phi = self.angle_to_next_alignment(i, o_name, o_next_name, T_init = T)
+                T = self.rotate_about(o_name, o_dir, phi, T_init = T)
+                for j, Ti in enumerate(T):
+                    traj[f"rotate_about_{i}_{j}"] = Ti
+                T = T[-1]
+        for k,v in traj.items():
+            print(k)
+        return traj
+    
+    def test(self, ss: SimSync):
+        while not self.begin:
+            ss.step()
 
+        DEFAULT_VEL = 0.1
+        SPEEEEED = 5
+        o_name =self.spec["o0"]["name"]
+        o_dir = self.spec["o0"]["dir"]
+        z_height = self.twof85.get_ee_pose().t[2]
+        T = self.init_orientation(o_name)
+        self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=SPEEEEED)
+        N_SPEC = len(self.spec.keys())
+        for i in range(N_SPEC):
+            o_name =self.spec[f"o{i}"]["name"]
+            o_dir = self.spec[f"o{i}"]["dir"]
+            T = self.move_close(o_name, T_init = T)
+            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
+            T = self.opp1(self.h, o_name, T_init = T)
+            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
+            T = self.opp2(self.theta, o_dir, o_name, T_init = T)
+            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=SPEEEEED)
+            T = self.opp3(self.delta, self.theta, o_dir, o_name, T_init = T)
+            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=SPEEEEED)
+            T = self.opp4(z_height, T_init = T)
+            self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
+            if i <= N_SPEC - 2:
+                o_next_name =self.spec[f"o{i+1}"]["name"]
+                phi = self.angle_to_next_alignment(i, o_name, o_next_name, T_init = T)
+                T = self.rotate_about(o_name, o_dir, phi, T_init = T)
+                for Ti in T:
+                    self.mocap.move_l(Ti @ self.T_mocap_tcp.inv(), ss, velocity=SPEEEEED)
+                T = T[-1]
 
     def weaving(self, ss: SimSync):
 
@@ -270,7 +327,13 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            self.begin = True
+            self.traj = self.get_check_point_frames()
+            with open("data/checkpoints.pickle","wb") as f:
+                pickle.dump(self.traj,f)
+            print("done")
             save_keyframe(self.model, self.data, "s0", self.keyframe_path)
+            quit()
 
     def init_orientation(self, geom_name: str, vel: float = 0.3, T_init: sm.SE3 = None):
         """
@@ -288,19 +351,19 @@ class MjSim(BaseSim):
         else: 
             T_w_tcp = T_init
 
-        rx_T_w_tcp = T_w_tcp.R[:2, 0]  # Extract the x-axis of the TCP's rotation matrix
+        ry_T_w_tcp = T_w_tcp.R[:2, 1]  # Extract the x-axis of the TCP's rotation matrix
 
         T_w_o = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
 
         p_tcp_p_o = T_w_o.t[:2] - T_w_tcp.t[:2]  # Relative 2D position from TCP to object
 
         # Normalize vectors for angle calculation
-        rx_T_w_tcp /= np.linalg.norm(rx_T_w_tcp)
+        ry_T_w_tcp /= np.linalg.norm(ry_T_w_tcp)
         p_tcp_p_o /= np.linalg.norm(p_tcp_p_o)
 
         # Compute the angle between the TCP's x-axis and the relative position vector
-        phi = angle(rx_T_w_tcp, p_tcp_p_o)  # Angle between current x-axis and target direction
-        cross = np.cross(rx_T_w_tcp, p_tcp_p_o)  # Determine rotation direction (2D cross product)
+        phi = angle(ry_T_w_tcp, p_tcp_p_o)  # Angle between current x-axis and target direction
+        cross = np.cross(ry_T_w_tcp, p_tcp_p_o)  # Determine rotation direction (2D cross product)
 
         if cross < 0:
             theta = -phi  # Rotate counter-clockwise
@@ -320,7 +383,7 @@ class MjSim(BaseSim):
         return T_target
 
     def move_close(
-        self, geom_name: str, radius: float = 0.05, vel: float = 0.3
+        self, geom_name: str, radius: float = 0.06, vel: float = 0.3, T_init: sm.SE3 = None
     ) -> sm.SE3:
         """
         Move towards the object specified by geom_name until within a given radius with constant velocity.
@@ -334,7 +397,10 @@ class MjSim(BaseSim):
         - List[SE3], list of interpolated SE3 transformation matrices representing the trajectory.
         """
 
-        T_w_tcp = self.twof85.get_ee_pose()
+        if T_init is None:
+            T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+        else: 
+            T_w_tcp = T_init
         T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
         dpos = T_w_geom.t - T_w_tcp.t
         dt = np.linalg.norm(dpos)
@@ -360,7 +426,7 @@ class MjSim(BaseSim):
         # return c_traj
         return T1
 
-    def angle_to_next_alignment(self, current_geom_name: str, next_geom_name: str) -> float:
+    def angle_to_next_alignment(self, geom_indx: int, current_geom_name: str, next_geom_name: str, T_init: sm.SE3 = None) -> float:
 
         def tangent_points(cx, cy, r, px, py):
             """
@@ -446,36 +512,46 @@ class MjSim(BaseSim):
 
             return angle
 
-        T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+        if T_init is None:
+            T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+        else: 
+            T_w_tcp = T_init
 
         T_w_geom = get_pose(self.model, self.data, current_geom_name, ObjType.GEOM)
         p = get_pose(self.model, self.data, next_geom_name, ObjType.GEOM).t
         c = T_w_geom.t
 
-        t1, t2 = tangent_points(cx=c[0], cy=c[1], r=0.05, px=p[0], py=p[1])
+        d = np.linalg.norm(T_w_geom.t - T_w_tcp.t)
+
+        t1, t2 = tangent_points(cx=c[0], cy=c[1], r=d, px=p[0], py=p[1])
 
         u = T_w_tcp.t[:2] - T_w_geom.t[:2]
         v1 = t1 - T_w_geom.t[:2]
         v2 = t2 - T_w_geom.t[:2]
-        theta1 = angle_between_vectors(u,v1, direction=self.spec["o0"]["dir"])
-        theta2 = angle_between_vectors(u,v2, direction=self.spec["o0"]["dir"])
 
+        theta1 = angle_between_vectors(u,v1, direction=self.spec[f"o{geom_indx}"]["dir"])
+        theta2 = angle_between_vectors(u,v2, direction=self.spec[f"o{geom_indx}"]["dir"])
         theta = -min(theta1,theta2)
 
         return theta
 
     def rotate_about(
-        self, geom_name: str, dir: str, phi: float, n_steps: int = 10
+        self, geom_name: str, dir: str, phi: float, n_steps: int = 20, T_init: sm.SE3 = None
     ) -> sm.SE3:
-        T_washer = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
-        T_ee = self.twof85.get_ee_pose()
-        c_traj = [T_ee]
+    
+        if T_init is None:
+            T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+        else: 
+            T_w_tcp = T_init
+
+        T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
+        c_traj = [T_w_tcp]
         phi = -phi if dir == "ccw" else phi
         for phi in np.linspace(0, phi, n_steps):
-            T_ee_washer = T_washer.inv() * T_ee
+            T_tcp_geom = T_w_geom.inv() * T_w_tcp
             Rz = sm.SE3.Rz(phi)
-            T_ee_new = T_washer * Rz * T_ee_washer
-            c_traj.append(T_ee_new)
+            T_w_tcp_new = T_w_geom * Rz * T_tcp_geom
+            c_traj.append(T_w_tcp_new)
         return c_traj
 
     def opp1(self, h: float, geom_name: str, T_init: sm.SE3 = None
@@ -561,8 +637,8 @@ class MjSim(BaseSim):
 
         # angle to slign axis with direction towards obstacle
         def get_phi() -> float:
-            tcp_x = T_w_tcp.R[:2, 0]
-            a = -tcp_x
+            tcp_y = T_w_tcp.R[:2, 1]
+            a = -tcp_y
             b = T_w_geom.t[:2] - T_w_tcp.t[:2]
             return angle(a, b)
 
@@ -578,23 +654,39 @@ class MjSim(BaseSim):
             T_w_tcp = T_init
 
         T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
+
         t_tcp_geom = T_w_geom.t[:2] - T_w_tcp.t[:2]
         t_tcp_geom_norm = t_tcp_geom / np.linalg.norm(t_tcp_geom)
         t_tcp_target = (delta * (t_tcp_geom_norm)) + t_tcp_geom
-        t_tcp_target_rot = rotate_vector_2d(t_tcp_target, -theta)
+
+        if dir == "ccw":
+            theta = -theta
+
+        t_tcp_target_rot = rotate_vector_2d(t_tcp_target, theta)
 
         p = T_w_tcp.t + np.append(t_tcp_target_rot, 0)
 
         rz = np.array([0, 0, -1])
-        ry = np.append((T_w_geom.t[:2] - p[:2]) / np.linalg.norm(T_w_geom.t[:2] - p[:2]),0)
-        if dir == "cw":
-            ry *= -1
-        rx = np.cross(rz, ry) / np.linalg.norm(np.cross(rz, ry))
+        rx = np.append((T_w_geom.t[:2] - p[:2]) / np.linalg.norm(T_w_geom.t[:2] - p[:2]),0)
+        if dir == "ccw":
+            rx *= -1
+        ry = np.cross(rz, rx) / np.linalg.norm(np.cross(rz, rx))
+        
         R = np.column_stack((rx,ry,rz))
 
         if np.linalg.det(R) < 0:
-            rx *= -1
+            ry *= -1
             R = np.column_stack((rx,ry,rz))
+            
+        # ry = np.append((T_w_geom.t[:2] - p[:2]) / np.linalg.norm(T_w_geom.t[:2] - p[:2]),0)
+        # if dir == "cw":
+        #     ry *= -1
+        # rx = np.cross(rz, ry) / np.linalg.norm(np.cross(rz, ry))
+        # R = np.column_stack((rx,ry,rz))
+
+        # if np.linalg.det(R) < 0:
+        #     rx *= -1
+        #     R = np.column_stack((rx,ry,rz))
 
         T_w_target = make_tf(
             pos = p,
