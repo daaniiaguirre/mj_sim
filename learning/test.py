@@ -240,7 +240,8 @@ for i in range(10):
 
 train_fn = functools.partial(
     ppo.train,
-    num_timesteps=20_000_000,
+    num_timesteps=20_000,
+    # num_timesteps=20_000_000,
     num_evals=5,
     reward_scaling=0.1,
     episode_length=1000,
@@ -287,7 +288,11 @@ def progress(num_steps, metrics: dict):
     # plt.show()
 
 
-make_inference_fn, params, _ = train_fn(environment=env, progress_fn=progress)
+make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)
+
+print(f"{make_inference_fn=}")
+print(f"{params=}")
+print(f"{metrics=}")
 
 print(f"time to jit: {times[1] - times[0]}")
 print(f"time to train: {times[-1] - times[1]}")
