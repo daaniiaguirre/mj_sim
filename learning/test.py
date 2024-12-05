@@ -15,23 +15,8 @@ from mujoco import mjx
 class Humanoid(PipelineEnv):
     def __init__(
         self,
-        # forward_reward_weight=1.25,
-        # ctrl_cost_weight=0.1,
-        # healthy_reward=5.0,
-        # terminate_when_unhealthy=True,
-        # healthy_z_range=(1.0, 2.0),
-        # reset_noise_scale=1e-2,
-        # exclude_current_positions_from_observation=True,
         **kwargs,
     ):
-        # path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        # mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        # mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
-        # mj_model.opt.iterations = 6
-        # mj_model.opt.ls_iterations = 6
-
-        # sys = mjcf.load_model(mj_model)
-
         sys = self.init()
 
         physics_steps_per_control_step = 5
@@ -39,14 +24,6 @@ class Humanoid(PipelineEnv):
         kwargs["backend"] = "mjx"
         super().__init__(sys, **kwargs)
 
-        # forward_reward_weight = (1.25,)
-        # ctrl_cost_weight = (0.1,)
-        # healthy_reward = (5.0,)
-        # terminate_when_unhealthy = (True,)
-        # healthy_z_range = ((1.0, 2.0),)
-        # reset_noise_scale = 1e-2
-        # reset_noise_scale = (1e-2,)
-        # exclude_current_positions_from_observation = (True,)
         forward_reward_weight = 1.25
         ctrl_cost_weight = 0.1
         healthy_reward = 5.0
@@ -65,15 +42,60 @@ class Humanoid(PipelineEnv):
             exclude_current_positions_from_observation
         )
 
-        # wandb.init(
-        #     # set the wandb project where this run will be logged
-        #     project="humanoid",
-        #     # track hyperparameters and run metadata
-        #     config={
-        #         "learning_rate": 0.02,
-        #         "epochs": 10,
-        #     },
-        # )
+        # metrics = {
+        #     "forward_reward": zero,
+        #     "reward_linvel": zero,
+        #     "reward_quadctrl": zero,
+        #     "reward_alive": zero,
+        #     "x_position": zero,
+        #     "y_position": zero,
+        #     "distance_from_origin": zero,
+        #     "x_velocity": zero,
+        #     "y_velocity": zero,
+        # }
+
+    # to track metrics while running
+    # eval/walltime
+    # training/sps
+    # training/walltime
+    # training/entropy_loss
+    # training/policy_loss
+    # training/total_loss
+    # training/v_loss
+
+    # eval/episode_distance_from_origin
+    # eval/episode_forward_reward
+    # eval/episode_reward
+    # eval/episode_reward_alive
+    # eval/episode_reward_linvel
+    # eval/episode_reward_quadctrl
+    # eval/episode_x_position
+    # eval/episode_x_velocity
+    # eval/episode_y_position
+    # eval/episode_y_velocity
+    # eval/episode_distance_from_origin_std
+    # eval/episode_forward_reward_std
+    # eval/episode_reward_std
+    # eval/episode_reward_alive_std
+    # eval/episode_reward_linvel_std
+    # eval/episode_reward_quadctrl_std
+    # eval/episode_x_position_std
+    # eval/episode_x_velocity_std
+    # eval/episode_y_position_std
+    # eval/episode_y_velocity_std
+    # eval/avg_episode_length
+    # eval/epoch_eval_time
+    # eval/sps
+
+    # wandb.init(
+    #     # set the wandb project where this run will be logged
+    #     project="humanoid",
+    #     # track hyperparameters and run metadata
+    #     config={
+    #         "learning_rate": 0.02,
+    #         "epochs": 10,
+    #     },
+    # )
 
     def init(self) -> System:
         # get root path
@@ -125,6 +147,8 @@ class Humanoid(PipelineEnv):
         return State(data, obs, reward, done, metrics)
 
     def reward(self, state: State, action: jp.ndarray) -> float:
+        print("reward state", type(state))
+        quit()
         data0 = state.pipeline_state
         data = self.pipeline_step(data0, action)
 
@@ -243,10 +267,10 @@ max_y, min_y = 13000, 0
 
 
 def progress(num_steps, metrics: dict):
-    for k, v in metrics:
-        print(k, v)
-
-    quit()
+    for k, v in metrics.items():
+        print(k)
+    print("--------------------------------------")
+    # quit()
     times.append(datetime.now())
     x_data.append(num_steps)
     y_data.append(metrics["eval/episode_reward"])
@@ -267,3 +291,35 @@ make_inference_fn, params, _ = train_fn(environment=env, progress_fn=progress)
 
 print(f"time to jit: {times[1] - times[0]}")
 print(f"time to train: {times[-1] - times[1]}")
+
+
+# eval/walltime
+# training/sps
+# training/walltime
+# training/entropy_loss
+# training/policy_loss
+# training/total_loss
+# training/v_loss
+# eval/episode_distance_from_origin
+# eval/episode_forward_reward
+# eval/episode_reward
+# eval/episode_reward_alive
+# eval/episode_reward_linvel
+# eval/episode_reward_quadctrl
+# eval/episode_x_position
+# eval/episode_x_velocity
+# eval/episode_y_position
+# eval/episode_y_velocity
+# eval/episode_distance_from_origin_std
+# eval/episode_forward_reward_std
+# eval/episode_reward_std
+# eval/episode_reward_alive_std
+# eval/episode_reward_linvel_std
+# eval/episode_reward_quadctrl_std
+# eval/episode_x_position_std
+# eval/episode_x_velocity_std
+# eval/episode_y_position_std
+# eval/episode_y_velocity_std
+# eval/avg_episode_length
+# eval/epoch_eval_time
+# eval/sps
