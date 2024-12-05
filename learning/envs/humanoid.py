@@ -1,9 +1,10 @@
 import jax
 import mujoco as mj
 from brax.envs.base import PipelineEnv, State
-from dm_control import mjcf
+from brax.io import mjcf
 from etils import epath
 from jax import numpy as jp
+from mujoco import mjx
 
 
 class Humanoid(PipelineEnv):

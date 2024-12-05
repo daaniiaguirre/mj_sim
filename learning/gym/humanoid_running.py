@@ -1,0 +1,91 @@
+import functools
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Callable
+
+import jax
+import tyro
+from brax import envs
+from brax.training.agents.ppo import train as ppo
+
+import wandb
+from learning.envs import Humanoid
+from utils.args import Args
+
+
+@dataclass(frozen=True)
+class HumanoidArgs(Args):
+    """
+    Configuration arguments for training and environment setup.
+    """
+
+    algo: Callable = ppo.train
+    """Algorithm to use for training."""
+
+    env_name: str = "humanoid"
+    """Name of the environment to train on."""
+
+    reward_scaling: float = 0.1
+    """Scaling factor for rewards."""
+
+
+args = tyro.cli(HumanoidArgs, description=__doc__)
+
+wandb.init(
+    # set the wandb project where this run will be logged
+    project=args.env_name,
+    # track hyperparameters and run metadata
+    config=args,
+)
+
+# register enfironment
+envs.register_environment(args.env_name, Humanoid)
+
+# instantiate the environment
+env = envs.get_environment(args.env_name)
+
+# define training function
+train_fn = functools.partial(
+    args.algo,
+    num_timesteps=args.num_timesteps,
+    num_evals=args.num_evals,
+    reward_scaling=args.reward_scaling,
+    episode_length=args.episode_length,
+    normalize_observations=args.normalize_observations,
+    action_repeat=args.action_repeat,
+    unroll_length=args.unroll_length,
+    num_minibatches=args.num_minibatches,
+    num_updates_per_batch=args.num_updates_per_batch,
+    discounting=args.discounting,
+    learning_rate=args.learning_rate,
+    entropy_cost=args.entropy_cost,
+    num_envs=args.num_envs,
+    batch_size=args.batch_size,
+    seed=args.seed,
+)
+
+
+times = [datetime.now()]
+
+
+# progress logger
+def progress(num_steps, metrics: dict):
+    times.append(datetime.now())
+    wandb.log(metrics)
+
+
+# train the algorithm
+make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)
+
+
+print(f"time to jit: {times[1] - times[0]}")
+print(f"time to train: {times[-1] - times[1]}")
+
+jit_inference_fn = jax.jit(make_inference_fn(params, deterministic=True))
+rng = jax.random.PRNGKey(0)
+act_rng, rng = jax.random.split(rng)
+jit_reset = jax.jit(env.reset)
+jit_step = jax.jit(env.step)
+state = jit_reset(rng)
+
+ctrl, _ = jit_inference_fn(state.obs, act_rng)
