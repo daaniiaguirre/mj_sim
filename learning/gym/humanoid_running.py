@@ -1,16 +1,16 @@
 import functools
+import pickle
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
 
-import jax
 import tyro
 from brax import envs
 from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs import Humanoid
-from utils.args import Args
+from utils.args import Args, mk_data_dir
 
 
 @dataclass(frozen=True)
@@ -31,12 +31,15 @@ class HumanoidArgs(Args):
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
 
-wandb.init(
+session = wandb.init(
     # set the wandb project where this run will be logged
     project=args.env_name,
     # track hyperparameters and run metadata
     config=args,
 )
+
+# save path init
+session_path = mk_data_dir(env_name=args.env_name, session_name=session.name)
 
 # register enfironment
 envs.register_environment(args.env_name, Humanoid)
@@ -77,15 +80,27 @@ def progress(num_steps, metrics: dict):
 # train the algorithm
 make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)
 
+metrics["time to jit"] = times[1].second - times[0].second
+metrics["time to train"] = times[-1].second - times[1].second
+wandb.log(metrics)
 
-print(f"time to jit: {times[1] - times[0]}")
-print(f"time to train: {times[-1] - times[1]}")
+# save model
+with open(session_path / "model.pickle", "wb") as f:
+    pickle.dump(params, f)
 
-jit_inference_fn = jax.jit(make_inference_fn(params, deterministic=True))
-rng = jax.random.PRNGKey(0)
-act_rng, rng = jax.random.split(rng)
-jit_reset = jax.jit(env.reset)
-jit_step = jax.jit(env.step)
-state = jit_reset(rng)
+print(params.shape, type(params))
 
-ctrl, _ = jit_inference_fn(state.obs, act_rng)
+# from brax.training.acme import running_statistics
+# from brax.training.agents.ppo import networks as ppo_networks
+
+# network_factory = ppo_networks.make_ppo_networks
+# if args.normalize_observations:
+#     normalize = running_statistics.normalize
+# ppo_network = network_factory(
+#     env.obs.shape[-1], env.action_size, preprocess_observations_fn=normalize
+# )
+# make_policy = ppo_networks.make_inference_fn(ppo_network)
+
+# # save inference function
+# with open(session_path / "inference_fn.pickle", "wb") as f:
+#     pickle.dump(make_inference_fn, f)

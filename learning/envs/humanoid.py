@@ -27,8 +27,6 @@ class Humanoid(PipelineEnv):
 
         sys = mjcf.load_model(mj_model)
 
-        physics_steps_per_control_step = 5
-        kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
         kwargs["backend"] = "mjx"
 
         super().__init__(sys, **kwargs)
@@ -92,6 +90,7 @@ class Humanoid(PipelineEnv):
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
         obs = self._get_obs(data, action)
+
         reward = forward_reward + healthy_reward - ctrl_cost
         done = 1.0 - is_healthy if self._terminate_when_unhealthy else 0.0
         state.metrics.update(

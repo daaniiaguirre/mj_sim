@@ -1,5 +1,6 @@
 from abc import ABC
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable
 
 from brax.training.agents.ppo import train as ppo
@@ -58,3 +59,12 @@ class Args(ABC):
 
     seed: int = 0
     """Random seed for reproducibility."""
+
+
+def mk_data_dir(env_name: str, session_name: str):
+    _ROOT = Path(__file__).parent.parent
+    _DATA = _ROOT / "learning" / "data"
+    _SESSION = _DATA / env_name / session_name
+    _SESSION.mkdir(parents=True, exist_ok=True)
+    print(f"Created directories for session: {_SESSION}")
+    return _SESSION
