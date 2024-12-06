@@ -20,6 +20,8 @@ spatialmath-python = "==1.1.9"
 glfw = "==2.7.0"
 pandas= "==2.2.2"
 
+pybind11-stubgen = ">=2.5.1"
+
 [tool.poetry.group.learning]
 optional = true
 

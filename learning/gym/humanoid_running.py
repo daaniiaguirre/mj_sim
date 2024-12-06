@@ -10,7 +10,7 @@ from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs import Humanoid
-from utils.args import Args, mk_data_dir
+from utils.args import Args, create_data_directory
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ class HumanoidArgs(Args):
     reward_scaling: float = 0.1
     """Scaling factor for rewards."""
 
+    num_timesteps: int = 100
+
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
 
@@ -39,7 +41,7 @@ session = wandb.init(
 )
 
 # save path init
-session_path = mk_data_dir(env_name=args.env_name, session_name=session.name)
+session_path = create_data_directory(env_name=args.env_name, session_name=session.name)
 
 # register enfironment
 envs.register_environment(args.env_name, Humanoid)
@@ -87,20 +89,3 @@ wandb.log(metrics)
 # save model
 with open(session_path / "model.pickle", "wb") as f:
     pickle.dump(params, f)
-
-print(params.shape, type(params))
-
-# from brax.training.acme import running_statistics
-# from brax.training.agents.ppo import networks as ppo_networks
-
-# network_factory = ppo_networks.make_ppo_networks
-# if args.normalize_observations:
-#     normalize = running_statistics.normalize
-# ppo_network = network_factory(
-#     env.obs.shape[-1], env.action_size, preprocess_observations_fn=normalize
-# )
-# make_policy = ppo_networks.make_inference_fn(ppo_network)
-
-# # save inference function
-# with open(session_path / "inference_fn.pickle", "wb") as f:
-#     pickle.dump(make_inference_fn, f)
