@@ -1,10 +1,13 @@
-
-
-
+import jax
+import mujoco as mj
+from brax.envs.base import PipelineEnv, State
+from brax.io import mjcf
+from etils import epath
+from jax import numpy as jp
+from mujoco import mjx
 
 
 class Humanoid(PipelineEnv):
-
     def __init__(
         self,
         forward_reward_weight=1.25,
@@ -16,21 +19,15 @@ class Humanoid(PipelineEnv):
         exclude_current_positions_from_observation=True,
         **kwargs,
     ):
-        path = epath.Path(epath.resource_path('mujoco')) / (
-            'mjx/test_data/humanoid'
-        )
-        mj_model = mujoco.MjModel.from_xml_path(
-            (path / 'humanoid.xml').as_posix())
-        mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
+        path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
+        mj_model = mj.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
+        mj_model.opt.solver = mj.mjtSolver.mjSOL_CG
         mj_model.opt.iterations = 6
         mj_model.opt.ls_iterations = 6
 
         sys = mjcf.load_model(mj_model)
 
-        physics_steps_per_control_step = 5
-        kwargs['n_frames'] = kwargs.get(
-            'n_frames', physics_steps_per_control_step)
-        kwargs['backend'] = 'mjx'
+        kwargs["backend"] = "mjx"
 
         super().__init__(sys, **kwargs)
 
@@ -52,24 +49,22 @@ class Humanoid(PipelineEnv):
         qpos = self.sys.qpos0 + jax.random.uniform(
             rng1, (self.sys.nq,), minval=low, maxval=hi
         )
-        qvel = jax.random.uniform(
-            rng2, (self.sys.nv,), minval=low, maxval=hi
-        )
+        qvel = jax.random.uniform(rng2, (self.sys.nv,), minval=low, maxval=hi)
 
         data = self.pipeline_init(qpos, qvel)
 
         obs = self._get_obs(data, jp.zeros(self.sys.nu))
         reward, done, zero = jp.zeros(3)
         metrics = {
-            'forward_reward': zero,
-            'reward_linvel': zero,
-            'reward_quadctrl': zero,
-            'reward_alive': zero,
-            'x_position': zero,
-            'y_position': zero,
-            'distance_from_origin': zero,
-            'x_velocity': zero,
-            'y_velocity': zero,
+            "forward_reward": zero,
+            "reward_linvel": zero,
+            "reward_quadctrl": zero,
+            "reward_alive": zero,
+            "x_position": zero,
+            "y_position": zero,
+            "distance_from_origin": zero,
+            "x_velocity": zero,
+            "y_velocity": zero,
         }
         return State(data, obs, reward, done, metrics)
 
@@ -95,6 +90,7 @@ class Humanoid(PipelineEnv):
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
         obs = self._get_obs(data, action)
+
         reward = forward_reward + healthy_reward - ctrl_cost
         done = 1.0 - is_healthy if self._terminate_when_unhealthy else 0.0
         state.metrics.update(
@@ -109,23 +105,21 @@ class Humanoid(PipelineEnv):
             y_velocity=velocity[1],
         )
 
-        return state.replace(
-            pipeline_state=data, obs=obs, reward=reward, done=done
-        )
+        return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
-    def _get_obs(
-        self, data: mjx.Data, action: jp.ndarray
-    ) -> jp.ndarray:
+    def _get_obs(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
         """Observes humanoid body position, velocities, and angles."""
         position = data.qpos
         if self._exclude_current_positions_from_observation:
             position = position[2:]
 
         # external_contact_forces are excluded
-        return jp.concatenate([
-            position,
-            data.qvel,
-            data.cinert[1:].ravel(),
-            data.cvel[1:].ravel(),
-            data.qfrc_actuator,
-        ])
+        return jp.concatenate(
+            [
+                position,
+                data.qvel,
+                data.cinert[1:].ravel(),
+                data.cvel[1:].ravel(),
+                data.qfrc_actuator,
+            ]
+        )

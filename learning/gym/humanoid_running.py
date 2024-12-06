@@ -1,0 +1,91 @@
+import functools
+import pickle
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Callable
+
+import tyro
+from brax import envs
+from brax.training.agents.ppo import train as ppo
+
+import wandb
+from learning.envs import Humanoid
+from utils.args import Args, create_data_directory
+
+
+@dataclass(frozen=True)
+class HumanoidArgs(Args):
+    """
+    Configuration arguments for training and environment setup.
+    """
+
+    algo: Callable = ppo.train
+    """Algorithm to use for training."""
+
+    env_name: str = "humanoid"
+    """Name of the environment to train on."""
+
+    reward_scaling: float = 0.1
+    """Scaling factor for rewards."""
+
+    num_timesteps: int = 100
+
+
+args = tyro.cli(HumanoidArgs, description=__doc__)
+
+session = wandb.init(
+    # set the wandb project where this run will be logged
+    project=args.env_name,
+    # track hyperparameters and run metadata
+    config=args,
+)
+
+# save path init
+session_path = create_data_directory(env_name=args.env_name, session_name=session.name)
+
+# register enfironment
+envs.register_environment(args.env_name, Humanoid)
+
+# instantiate the environment
+env = envs.get_environment(args.env_name)
+
+# define training function
+train_fn = functools.partial(
+    args.algo,
+    num_timesteps=args.num_timesteps,
+    num_evals=args.num_evals,
+    reward_scaling=args.reward_scaling,
+    episode_length=args.episode_length,
+    normalize_observations=args.normalize_observations,
+    action_repeat=args.action_repeat,
+    unroll_length=args.unroll_length,
+    num_minibatches=args.num_minibatches,
+    num_updates_per_batch=args.num_updates_per_batch,
+    discounting=args.discounting,
+    learning_rate=args.learning_rate,
+    entropy_cost=args.entropy_cost,
+    num_envs=args.num_envs,
+    batch_size=args.batch_size,
+    seed=args.seed,
+)
+
+
+times = [datetime.now()]
+
+
+# progress logger
+def progress(num_steps, metrics: dict):
+    times.append(datetime.now())
+    wandb.log(metrics)
+
+
+# train the algorithm
+make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)
+
+metrics["time to jit"] = times[1].second - times[0].second
+metrics["time to train"] = times[-1].second - times[1].second
+wandb.log(metrics)
+
+# save model
+with open(session_path / "model.pickle", "wb") as f:
+    pickle.dump(params, f)
