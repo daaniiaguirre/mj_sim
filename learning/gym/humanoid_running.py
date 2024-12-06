@@ -28,8 +28,6 @@ class HumanoidArgs(Args):
     reward_scaling: float = 0.1
     """Scaling factor for rewards."""
 
-    num_timesteps: int = 100
-
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
 
@@ -41,7 +39,9 @@ session = wandb.init(
 )
 
 # save path init
-session_path = create_data_directory(env_name=args.env_name, session_name=session.name)
+session_path = create_data_directory(
+    environment_name=args.env_name, session_name=session.name
+)
 
 # register enfironment
 envs.register_environment(args.env_name, Humanoid)
