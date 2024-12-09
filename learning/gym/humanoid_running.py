@@ -1,4 +1,5 @@
 import functools
+import pickle
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
@@ -24,6 +25,8 @@ class HumanoidArgs(Args):
 
     env_name: str = "humanoid"
     """Name of the environment to train on."""
+
+    num_timesteps: int = 2_000
 
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
@@ -95,5 +98,8 @@ demo_video_frames = generate_demo_video(
     session_path=session_path,
 )
 
+with open("learning/data/test/test.pickle", "wb") as f:
+    pickle.dump(demo_video_frames, f)
+
 # send demo video to wandb
-wandb.log(demo_video_frames)
+wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=4)})

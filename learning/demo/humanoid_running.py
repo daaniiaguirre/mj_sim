@@ -42,7 +42,7 @@ rng = jax.random.PRNGKey(0)
 jit_inference_fn = jax.jit(make_inference_fn(params))
 act_rng, rng = jax.random.split(rng)
 
-mj_model = eval_env.sys.mj_model
+mj_model: mj.MjModel = eval_env.sys.mj_model
 mj_data = mujoco.MjData(mj_model)
 
 

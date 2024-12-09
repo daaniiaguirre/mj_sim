@@ -154,4 +154,6 @@ def generate_demo_video(
         if i % render_every == 0:
             renderer.update_scene(mj_data, camera="side")
             frames.append(renderer.render())
+
+    frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
     return frames
