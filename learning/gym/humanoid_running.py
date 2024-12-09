@@ -25,9 +25,6 @@ class HumanoidArgs(Args):
     env_name: str = "humanoid"
     """Name of the environment to train on."""
 
-    reward_scaling: float = 0.1
-    """Scaling factor for rewards."""
-
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
 
@@ -91,9 +88,12 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-generate_demo_video(
+demo_video_frames = generate_demo_video(
     args=args,
     make_inference_fn=make_inference_fn,
     params=params,
     session_path=session_path,
 )
+
+# send demo video to wandb
+wandb.log(demo_video_frames)

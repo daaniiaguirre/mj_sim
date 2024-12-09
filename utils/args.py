@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
 import jax
-import mediapy as media
 import mujoco as mj
 import numpy as np
 from brax import envs
@@ -68,6 +67,9 @@ class Args(ABC):
 
     seed: int = 0
     """Random seed for reproducibility."""
+
+    reward_scaling: float = 0.1
+    """Scaling factor for rewards."""
 
 
 def create_data_directory(environment_name: str, session_name: str) -> Path:
@@ -138,7 +140,7 @@ def generate_demo_video(
     renderer = mj.Renderer(mj_model)
     ctrl = jp.zeros(mj_model.nu)
 
-    images = []
+    frames = []
     for i in range(n_steps):
         act_rng, rng = jax.random.split(rng)
 
@@ -151,9 +153,5 @@ def generate_demo_video(
 
         if i % render_every == 0:
             renderer.update_scene(mj_data, camera="side")
-            images.append(renderer.render())
-
-    # Save video to demo.mp4
-    fps = 1.0 / eval_env.dt / render_every
-    media.write_video(session_path / "demo.mp4", images, fps=fps)
-    print(f"Wrote a demo video to {session_path / 'demo.mp4'}")
+            frames.append(renderer.render())
+    return frames
