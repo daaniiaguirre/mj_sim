@@ -1,11 +1,12 @@
 import pickle
 import time
+from pathlib import Path
 
 import jax
 import mujoco as mj
 import mujoco.viewer
 from brax import envs
-from brax.training import types
+from brax.io import model
 from brax.training.acme import running_statistics
 from brax.training.agents.ppo import networks as ppo_networks
 from etils import epath
@@ -40,8 +41,11 @@ jit_reset = jax.jit(eval_env.reset)
 jit_step = jax.jit(eval_env.step)
 rng = jax.random.PRNGKey(0)
 state = jit_reset(rng)
-
-jit_policy: types.Policy = make_policy(params, deterministic=True)
+session_path = Path("learning/data/humanoid/fresh-wind-45")
+params = model.load_params(str(session_path / "model"))
+inference_fn = make_policy(params)
+jit_inference_fn = inference_fn
+# jit_inference_fn = jax.jit(inference_fn)
 
 rng = jax.random.PRNGKey(0)
 o = jp.zeros(o_dim)
@@ -89,7 +93,7 @@ with mj.viewer.launch_passive(
 
         o = get_obs(d)
 
-        ctrl, _ = jit_policy(o, act_rng)
+        ctrl, _ = jit_inference_fn(o, act_rng)
 
         d.ctrl = ctrl
 
