@@ -54,6 +54,7 @@ class Humanoid(PipelineEnv):
         data = self.pipeline_init(qpos, qvel)
 
         obs = self._get_obs(data, jp.zeros(self.sys.nu))
+
         reward, done, zero = jp.zeros(3)
         metrics = {
             "forward_reward": zero,

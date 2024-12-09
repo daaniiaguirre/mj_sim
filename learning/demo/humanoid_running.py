@@ -4,29 +4,42 @@ import time
 import jax
 import mujoco as mj
 import mujoco.viewer
+from brax import envs
 from brax.training import types
 from brax.training.acme import running_statistics
 from brax.training.agents.ppo import networks as ppo_networks
 from etils import epath
 from jax import numpy as jp
 
+from learning.envs.humanoid import Humanoid
 from utils.args import get_dimensions_from_params
 
-with open("learning/docs/humanoid_running_demo_model.pickle", "rb") as f:
+with open("learning/docs/model-2.pickle", "rb") as f:
     params: tuple = pickle.load(f)
 
 o_dim, a_dim = get_dimensions_from_params(params)
 
 network_factory = ppo_networks.make_ppo_networks
-if False:
-    normalize = running_statistics.normalize
+normalize = running_statistics.normalize
 
 ppo_network = network_factory(
-    observation_size=o_dim,
-    action_size=a_dim,
-    # observation_size=o_dim, action_size=a_dim, preprocess_observations_fn=normalize
+    observation_size=o_dim, action_size=a_dim, preprocess_observations_fn=normalize
 )
 make_policy = ppo_networks.make_inference_fn(ppo_network)
+
+inference_fn = make_policy(params)
+jit_inference_fn = jax.jit(inference_fn)
+
+# initialize the state
+rng = jax.random.PRNGKey(0)
+
+# register enfironment
+envs.register_environment("humanoid", Humanoid)
+eval_env = envs.get_environment("humanoid")
+jit_reset = jax.jit(eval_env.reset)
+jit_step = jax.jit(eval_env.step)
+rng = jax.random.PRNGKey(0)
+state = jit_reset(rng)
 
 jit_policy: types.Policy = make_policy(params, deterministic=True)
 
@@ -42,6 +55,9 @@ path = (
 
 m = mj.MjModel.from_xml_path(path.as_posix())
 d = mj.MjData(m)
+m.opt.solver = mujoco.mjtSolver.mjSOL_CG
+m.opt.iterations = 6
+m.opt.ls_iterations = 6
 
 
 def get_obs(data: mj.MjData) -> jp.ndarray:
@@ -77,13 +93,11 @@ with mj.viewer.launch_passive(
 
         d.ctrl = ctrl
 
-        # step simulation one time step
         mj.mj_step(m, d)
 
         viewer.sync()
 
         # Rudimentary time keeping, will drift relative to wall clock.
-
         time_until_next_step = m.opt.timestep - (time.time() - step_start)
         if time_until_next_step > 0:
             time.sleep(time_until_next_step)
