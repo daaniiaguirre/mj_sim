@@ -1,16 +1,16 @@
 import functools
-import pickle
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
 
 import tyro
 from brax import envs
+from brax.io import model
 from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs import Humanoid
-from utils.args import Args, create_data_directory
+from utils.args import Args, create_data_directory, generate_demo_video
 
 
 @dataclass(frozen=True)
@@ -82,10 +82,18 @@ def progress(num_steps, metrics: dict):
 # train the algorithm
 make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)
 
+# add the training time and JIT time to metrics
 metrics["time to jit"] = times[1].second - times[0].second
 metrics["time to train"] = times[-1].second - times[1].second
 wandb.log(metrics)
 
 # save model
-with open(session_path / "model.pickle", "wb") as f:
-    pickle.dump(params, f)
+model.save_params(session_path / "model", params)
+
+# generate a short video demonstrating the capabilities of the policy
+generate_demo_video(
+    args=args,
+    make_inference_fn=make_inference_fn,
+    params=params,
+    session_path=session_path,
+)
