@@ -123,7 +123,7 @@ def generate_demo_video(
     session_path: Path,
     n_steps: int = 5000,
     render_every: int = 2,
-):
+) -> list[np.ndarray]:
     params = model.load_params(str(session_path / "model"))
     inference_fn = make_inference_fn(params)
     jit_inference_fn = jax.jit(inference_fn)
