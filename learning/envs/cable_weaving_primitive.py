@@ -1,5 +1,5 @@
 import jax
-import mujoco as mj
+import mujoco
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils import epath
@@ -7,7 +7,7 @@ from jax import numpy as jp
 from mujoco import mjx
 
 
-class Humanoid(PipelineEnv):
+class CableWeavingPrimitive(PipelineEnv):
     def __init__(
         self,
         forward_reward_weight=1.25,
@@ -20,13 +20,15 @@ class Humanoid(PipelineEnv):
         **kwargs,
     ):
         path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        mj_model = mj.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        mj_model.opt.solver = mj.mjtSolver.mjSOL_CG
+        mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
+        mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
         mj_model.opt.iterations = 6
         mj_model.opt.ls_iterations = 6
 
         sys = mjcf.load_model(mj_model)
 
+        physics_steps_per_control_step = 5
+        kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
         kwargs["backend"] = "mjx"
 
         super().__init__(sys, **kwargs)
@@ -54,7 +56,6 @@ class Humanoid(PipelineEnv):
         data = self.pipeline_init(qpos, qvel)
 
         obs = self._get_obs(data, jp.zeros(self.sys.nu))
-
         reward, done, zero = jp.zeros(3)
         metrics = {
             "forward_reward": zero,
@@ -73,7 +74,6 @@ class Humanoid(PipelineEnv):
         """Runs one timestep of the environment's dynamics."""
         data0 = state.pipeline_state
         data = self.pipeline_step(data0, action)
-        # data: brax.mjx.base.State = self.pipeline_step(data0, action)
 
         com_before = data0.subtree_com[1]
         com_after = data.subtree_com[1]

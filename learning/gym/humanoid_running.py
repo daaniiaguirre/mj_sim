@@ -1,17 +1,18 @@
 import functools
-import pickle
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
 
+import jax
 import tyro
 from brax import envs
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
 
 import wandb
-from learning.envs import Humanoid
-from utils.args import Args, create_data_directory, generate_demo_video
+from learning.envs.humanoid_running import HumanoidRunning
+from utils.args import Args
+from utils.learning import create_data_directory, generate_demo_video
 
 
 @dataclass(frozen=True)
@@ -25,8 +26,6 @@ class HumanoidArgs(Args):
 
     env_name: str = "humanoid"
     """Name of the environment to train on."""
-
-    num_timesteps: int = 2_000
 
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
@@ -44,10 +43,12 @@ session_path = create_data_directory(
 )
 
 # register enfironment
-envs.register_environment(args.env_name, Humanoid)
-
-# instantiate the environment
+envs.register_environment(args.env_name, HumanoidRunning)
 env = envs.get_environment(args.env_name)
+
+# define the jit reset/step functions
+jit_reset = jax.jit(env.reset)
+jit_step = jax.jit(env.step)
 
 # define training function
 train_fn = functools.partial(
@@ -69,7 +70,6 @@ train_fn = functools.partial(
     seed=args.seed,
 )
 
-
 times = [datetime.now()]
 
 
@@ -85,6 +85,8 @@ make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progr
 # add the training time and JIT time to metrics
 metrics["time to jit"] = times[1].second - times[0].second
 metrics["time to train"] = times[-1].second - times[1].second
+
+# upload all metrics along with times
 wandb.log(metrics)
 
 # save model
@@ -98,8 +100,5 @@ demo_video_frames = generate_demo_video(
     session_path=session_path,
 )
 
-with open("learning/data/test/test.pickle", "wb") as f:
-    pickle.dump(demo_video_frames, f)
-
 # send demo video to wandb
-wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=4)})
+wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
