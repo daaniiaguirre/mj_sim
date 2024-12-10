@@ -16,12 +16,14 @@ from utils.args import get_dimensions_from_params
 _LEARNING = Path(__file__).parent.parent
 
 _MODEL = _LEARNING / "docs" / "mjx_brax_policy"
+_MODEL = _LEARNING / "data" / "electric-armadillo" / "model"
 
 session_path = Path("learning")
 
-stats, actor_params, critic_params = model.load_params(_MODEL)
+# stats, actor_params = model.load_params(_MODEL)
+params = model.load_params(_MODEL)
 
-params = (stats, actor_params)
+params = (params[0], params[1])
 
 o_dim, a_dim = get_dimensions_from_params(params)
 
