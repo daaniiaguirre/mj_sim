@@ -11,11 +11,11 @@ from brax.training.agents.ppo import networks as ppo_networks
 from jax import numpy as jp
 
 from learning.envs.humanoid_running import HumanoidRunning
-from utils.args import get_dimensions_from_params
+from utils.learning import get_dimensions_from_params
 
 _LEARNING = Path(__file__).parent.parent
 
-_MODEL = _LEARNING / "docs" / "model"
+_MODEL = _LEARNING / "docs" / "model.pickle"
 
 params = model.load_params(_MODEL)
 
