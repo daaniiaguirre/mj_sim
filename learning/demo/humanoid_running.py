@@ -10,20 +10,14 @@ from brax.training.acme import running_statistics
 from brax.training.agents.ppo import networks as ppo_networks
 from jax import numpy as jp
 
-from learning.envs.humanoid import Humanoid
+from learning.envs.humanoid_running import HumanoidRunning
 from utils.args import get_dimensions_from_params
 
 _LEARNING = Path(__file__).parent.parent
 
-_MODEL = _LEARNING / "docs" / "mjx_brax_policy"
-_MODEL = _LEARNING / "data" / "electric-armadillo" / "model"
+_MODEL = _LEARNING / "docs" / "model"
 
-session_path = Path("learning")
-
-# stats, actor_params = model.load_params(_MODEL)
 params = model.load_params(_MODEL)
-
-params = (params[0], params[1])
 
 o_dim, a_dim = get_dimensions_from_params(params)
 
@@ -36,7 +30,7 @@ ppo_network = ppo_networks.make_ppo_networks(
 make_inference_fn = ppo_networks.make_inference_fn(ppo_network)
 
 # register enfironment
-envs.register_environment("humanoid", Humanoid)
+envs.register_environment("humanoid", HumanoidRunning)
 eval_env = envs.get_environment("humanoid")
 
 rng = jax.random.PRNGKey(0)

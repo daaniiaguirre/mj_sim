@@ -1,1 +1,1 @@
-from .humanoid import Humanoid
+from .humanoid_running import HumanoidRunning
