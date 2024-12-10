@@ -17,6 +17,7 @@ from utils.mj import (
     get_pose,
     id2name,
 )
+from utils.physics import amperes_law
 
 
 class CableWeavingPrimitive(PipelineEnv):
@@ -240,22 +241,22 @@ class CableWeavingPrimitive(PipelineEnv):
         timeout = data.time > self.episode_timeout
 
         # has the cable been dropped
-        has_dropped = is_dropped(args, robot)
+        has_dropped = self.__is_dropped(data)
 
         # is cable below
-        csoi = self.get_cs_of_interest(data)
-        T_w_csoi = get_geom_pose(robot._data, robot._model, csoi)
-        T_w_obstacle = get_geom_pose(
-            robot._data, robot._model, self.spec[self.which_spec]["o"]
+        csoi = self.__get_cs_of_interest(data)
+        T_w_csoi = get_pose(self.twof85.model, data, csoi, ObjType.GEOM)
+        T_w_obstacle = get_pose(
+            self.twof85.model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
         )
         p_obstacle = T_w_obstacle.t
         is_cable_below = p_obstacle[2] > T_w_csoi.t[2]
 
         # same homotopy class
-        reference_path = robot.reference_paths[args.which_spec]
-        cable_path = get_local_cable_pts(args, robot, args.d_min, args.d_max)[:, :2].T
+        reference_path = self.reference_paths[self.which_spec]
+        cable_path = self.get_local_cable_pts(data, self.d_min, self.d_max)[:, :2].T
         I_wire = 10
-        fused_paths = fuse_curves(reference_path, cable_path).T
+        fused_paths = self.__fuse_curves(reference_path, cable_path).T
         I_fused_paths = amperes_law(fused_paths, I_wire, p_obstacle[:2])
 
         curves_enclose_obs = (I_wire - I_fused_paths) < I_wire / 2.0
@@ -284,7 +285,19 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return done
 
-    def get_cs_of_interest(self, data: mjx.Data) -> str:
+    def __is_dropped(self, data):
+        def in_grasp(data) -> bool:
+            dT = d_cable_to_tcp(args, robot)
+            twof85_pad_width = 0.022  # m
+            twof85_pad_height = 0.0375  # m
+            radius = (
+                np.linalg.norm([twof85_pad_width / 2.0, twof85_pad_height / 2.0]) + 0.01
+            )
+            return radius > dT
+
+        return not in_grasp(data)
+
+    def __get_cs_of_interest(self, data: mjx.Data) -> str:
         # find the poses of all the cable geometries
         all_geom_names = get_names(self.twof85.model, ObjType.GEOM)
         cable_names = [gn for gn in all_geom_names if "cable" in gn]
@@ -307,7 +320,9 @@ class CableWeavingPrimitive(PipelineEnv):
     def wire_mani_reward(self, data) -> float:
         def r_grasp() -> float:
             r_max = 10
-            csoi_pose = get_pose(self.twof85.model, data, self.get_cs_of_interest(data))
+            csoi_pose = get_pose(
+                self.twof85.model, data, self.__get_cs_of_interest(data)
+            )
             d = jp.linalg.norm(csoi_pose.t - self.twof85.get_ee_pose().t)
             twof85_pad_width = 0.022  # m
             twof85_pad_height = 0.0375  # m
@@ -324,7 +339,7 @@ class CableWeavingPrimitive(PipelineEnv):
             reference_path = self.reference_paths[self.which_spec]
             cable_path = self.get_local_cable_pts(data, self.d_min, self.d_max)[:, :2].T
             I_wire = 10
-            fused_paths = fuse_curves(reference_path, cable_path).T
+            fused_paths = self.__fuse_curves(reference_path, cable_path).T
             I_fused_paths = amperes_law(fused_paths, I_wire, p_obstacle[:2])
             return 1 / (max(I_fused_paths, 0.1))
 
@@ -384,3 +399,10 @@ class CableWeavingPrimitive(PipelineEnv):
         #     o = o[len(o) - expected_length :]
 
         return jp.array(o, dtype=jp.float32)
+
+    def __fuse_curves(self, curve_1: jp.ndarray, curve_2: jp.ndarray) -> jp.ndarray:
+        x = jp.append(curve_1[0], curve_2[0])
+        y = jp.append(curve_1[1], curve_2[1])
+        x = jp.append(x, x[0])
+        y = jp.append(y, y[0])
+        return jp.array([x, y])
