@@ -41,6 +41,7 @@ class HumanoidRunning(PipelineEnv):
 
         sys = mjcf.load_model(mj_model)
 
+        # the number of times to step the physics pipeline for each environment step
         physics_steps_per_control_step = 5
         kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
         kwargs["backend"] = "mjx"

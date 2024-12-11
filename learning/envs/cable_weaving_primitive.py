@@ -16,6 +16,7 @@ from utils.mj import (
     get_number_of,
     get_pose,
     id2name,
+    load_keyframe,
 )
 from utils.physics import amperes_law
 
@@ -26,12 +27,12 @@ class CableWeavingPrimitive(PipelineEnv):
         **kwargs,
     ):
         path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
-        mj_model.opt.iterations = 6
-        mj_model.opt.ls_iterations = 6
+        self.mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
+        self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
+        self.mj_model.opt.iterations = 6
+        self.mj_model.opt.ls_iterations = 6
 
-        sys = mjcf.load_model(mj_model)
+        sys = mjcf.load_model(self.mj_model)
 
         physics_steps_per_control_step = 5
         kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
@@ -62,6 +63,7 @@ class CableWeavingPrimitive(PipelineEnv):
         self.reference_paths = load_ref_data()
 
         self.episode_timeout = 500
+        self._reset_noise_scale = 1e-2
 
     def init() -> mj.MjModel:
         pass
@@ -93,25 +95,41 @@ class CableWeavingPrimitive(PipelineEnv):
         }
         return State(data, obs, reward, done, metrics)
 
-    def _reset(self, args, robot: BaseRobot, lock: Lock) -> tuple[jp.ndarray, dict]:
-        # with timer("reset"):
-        # get number of different s0
-        n_key_frames = get_number_of(self.twof85.model, ObjType.KEY)
+    def _reset(self, data: mjx.Data, rng: jp.ndarray) -> State:
+        rng, rng1, rng2 = jax.random.split(rng, 3)
+        low, hi = -self._reset_noise_scale, self._reset_noise_scale
 
-        # select one at random
+        # get the number of keys (init states)
+        n_key_frames = get_number_of(self.mj_model, ObjType.KEY)
+
+        # pick an init state (s0) at random
         keyframe_id = jp.random.randint(0, n_key_frames)
 
         # NOTE: Comment this out as it ensures consistent s0
         keyframe_id = 0
 
         # select the primitive parameters based on the s0
-        args.which_spec = keyframe_id
+        self.which_spec = keyframe_id
 
         # get the s0 name
-        keyframe_name = id2name(robot._model, keyframe_id)
+        keyframe_name = id2name(self.mj_model, keyframe_id)
 
         # load s0
-        load_mj_state(robot._model, robot._data, keyframe_name, log=False, lock=lock)
+        load_keyframe(self.mj_model, data, keyframe_name, log=False)
+
+        # generate a small amount of noise and add is to the current qpos for state randomization
+        qpos = self.sys.qpos + jax.random.uniform(
+            rng1, (self.sys.nq,), minval=low, maxval=hi
+        )
+        # generate a small amount of noise and add is to the current qvel for derivative state randomization
+        qvel = self.sys.qvel + jax.random.uniform(
+            rng1, (self.sys.nq,), minval=low, maxval=hi
+        )
+
+        # get the data corresponding to this qpos and qvel
+        data = self.pipeline_init(qpos, qvel)
+
+        # get the initial observation fromm
 
         # reset robot dmp
         robot.dmp.reset()
@@ -170,7 +188,45 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
-    def get_local_cable_pts(
+    def _step(self, state: State, action: jp.ndarray) -> State:
+        data0 = state.pipeline_state
+
+        data = self.pipeline_step(data0, action)
+
+        com_before = data0.subtree_com[1]
+        com_after = data.subtree_com[1]
+        velocity = (com_after - com_before) / self.dt
+        forward_reward = self._forward_reward_weight * velocity[0]
+
+        min_z, max_z = self._healthy_z_range
+        is_healthy = jp.where(data.q[2] < min_z, 0.0, 1.0)
+        is_healthy = jp.where(data.q[2] > max_z, 0.0, is_healthy)
+        if self._terminate_when_unhealthy:
+            healthy_reward = self._healthy_reward
+        else:
+            healthy_reward = self._healthy_reward * is_healthy
+
+        ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
+
+        obs = self._get_obs(data, action)
+
+        reward = forward_reward + healthy_reward - ctrl_cost
+        done = 1.0 - is_healthy if self._terminate_when_unhealthy else 0.0
+        state.metrics.update(
+            forward_reward=forward_reward,
+            reward_linvel=forward_reward,
+            reward_quadctrl=-ctrl_cost,
+            reward_alive=healthy_reward,
+            x_position=com_after[0],
+            y_position=com_after[1],
+            distance_from_origin=jp.linalg.norm(com_after),
+            x_velocity=velocity[0],
+            y_velocity=velocity[1],
+        )
+
+        return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
+
+    def __get_local_cable_pts(
         self, data: mjx.Data, d_min: int, d_max: int
     ) -> list[list[float]]:
         """
@@ -185,10 +241,10 @@ class CableWeavingPrimitive(PipelineEnv):
         - list[list[float]]: Local cable points.
         """
         # find the poses of all the cable geometries
-        all_geom_names = get_names(self.twof85.model, ObjType.GEOM)
+        all_geom_names = get_names(self.mj_model, ObjType.GEOM)
         cable_names = [gn for gn in all_geom_names if "cable" in gn]
         cable_poses = [
-            get_pose(self.twof85.model, data, cn, ObjType.GEOM) for cn in cable_names
+            get_pose(self.mj_model, data, cn, ObjType.GEOM) for cn in cable_names
         ]
 
         # get gripper ee pose
@@ -213,7 +269,7 @@ class CableWeavingPrimitive(PipelineEnv):
             zeros_to_add = required_length - current_length
             zeros = [[0, 0, 0]] * zeros_to_add
 
-            cnsoi = [get_pose(self.twof85.model, data, cnoi).t for cnoi in cnsoi]
+            cnsoi = [get_pose(self.mj_model, data, cnoi).t for cnoi in cnsoi]
 
             # Append zeros on the left if idT < d_min
             if idT < d_min:
@@ -224,6 +280,25 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return jp.array(cnsoi)
 
+    def __get_local_cable_name(self, data):
+        # find the poses of all the cable geometries
+        all_geom_names = get_names(self.mj_model, ObjType.GEOM)
+        cable_names = [gn for gn in all_geom_names if "cable" in gn]
+        cable_poses = [
+            get_pose(self.mj_model, data, cn, ObjType.GEOM) for cn in cable_names
+        ]
+
+        # get gripper ee pose
+        T_w_tcp = self.twof85.get_ee_pose()
+
+        # compute the euclidean distance between each cable segment and the tcp
+        dT = [jp.linalg.norm(cp.t - T_w_tcp.t) for cp in cable_poses]
+
+        # determine the index of the cable segment closest to the tcp
+        idT = jp.argmin(dT)
+
+        return cable_names[idT]
+
     def done(self, data: mjx.Data) -> bool:
         """
         Placeholder function.
@@ -232,12 +307,6 @@ class CableWeavingPrimitive(PipelineEnv):
             bool: A boolean value.
         """
 
-        # done is spcified by these properties:
-        #  - have we timed out
-        #  - has the cable been dropped
-        #  - is cable below + same homotopy class
-        # with timer("d"):
-        # have we timed out
         timeout = data.time > self.episode_timeout
 
         # has the cable been dropped
@@ -245,16 +314,16 @@ class CableWeavingPrimitive(PipelineEnv):
 
         # is cable below
         csoi = self.__get_cs_of_interest(data)
-        T_w_csoi = get_pose(self.twof85.model, data, csoi, ObjType.GEOM)
+        T_w_csoi = get_pose(self.mj_model, data, csoi, ObjType.GEOM)
         T_w_obstacle = get_pose(
-            self.twof85.model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
+            self.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
         )
         p_obstacle = T_w_obstacle.t
         is_cable_below = p_obstacle[2] > T_w_csoi.t[2]
 
         # same homotopy class
         reference_path = self.reference_paths[self.which_spec]
-        cable_path = self.get_local_cable_pts(data, self.d_min, self.d_max)[:, :2].T
+        cable_path = self.__get_local_cable_pts(data, self.d_min, self.d_max)[:, :2].T
         I_wire = 10
         fused_paths = self.__fuse_curves(reference_path, cable_path).T
         I_fused_paths = amperes_law(fused_paths, I_wire, p_obstacle[:2])
@@ -266,32 +335,21 @@ class CableWeavingPrimitive(PipelineEnv):
         failure = has_dropped or timeout
 
         done = success or failure
-        # print("--------------------------------------------------------")
-        # print(f"{done=}")
-        # print(f"\t{success=}")
-        # print(f"\t\t{same_homotopy_class=} {is_cable_below=}")
-        # print(f"\t{failure=}")
-        # print(f"\t\t{has_dropped=} {timeout=} {args.t % args.episode_timeout}/{args.episode_timeout}")
-        # print(f"{done=}",f"{same_homotopy_class=}", f"{is_cable_below=}", f"{has_dropped=}", f"{timeout=}")
-        # global i, Ts
-
-        # if done:
-        #     path_path = Path(args.base_path + "/paths/")
-        #     path_path.mkdir(parents=True, exist_ok=True)
-        #     with open(path_path / f"{i}.pickle", "wb") as f:
-        #         pickle.dump((Ts, success), f)
-        #         Ts = []
-        #         i += 1
 
         return done
 
-    def __is_dropped(self, data):
-        def in_grasp(data) -> bool:
-            dT = d_cable_to_tcp(args, robot)
+    def __is_dropped(self, data: mj.MjData, buffer: float = 0.01):
+        def in_grasp(data: mj.MjData) -> bool:
+            csoi_name = self.__get_local_cable_name(data)
+            t_w_csoi = get_pose(self.mj_model, data, csoi_name, ObjType.GEOM).t
+            t_w_wcp = self.twof85.get_ee_pose().t
+            dT = jp.linalg.norm(t_w_csoi - t_w_wcp)
+
             twof85_pad_width = 0.022  # m
             twof85_pad_height = 0.0375  # m
             radius = (
-                np.linalg.norm([twof85_pad_width / 2.0, twof85_pad_height / 2.0]) + 0.01
+                jp.linalg.norm([twof85_pad_width / 2.0, twof85_pad_height / 2.0])
+                + buffer
             )
             return radius > dT
 
@@ -299,10 +357,10 @@ class CableWeavingPrimitive(PipelineEnv):
 
     def __get_cs_of_interest(self, data: mjx.Data) -> str:
         # find the poses of all the cable geometries
-        all_geom_names = get_names(self.twof85.model, ObjType.GEOM)
+        all_geom_names = get_names(self.mj_model, ObjType.GEOM)
         cable_names = [gn for gn in all_geom_names if "cable" in gn]
         cable_poses = [
-            get_pose(self.twof85.model, data, cn, ObjType.GEOM) for cn in cable_names
+            get_pose(self.mj_model, data, cn, ObjType.GEOM) for cn in cable_names
         ]
 
         # get gripper ee pose
@@ -317,12 +375,10 @@ class CableWeavingPrimitive(PipelineEnv):
         # return the name of the cable segment closest to the tcp
         return cable_names[idT]
 
-    def wire_mani_reward(self, data) -> float:
+    def reward(self, data) -> float:
         def r_grasp() -> float:
             r_max = 10
-            csoi_pose = get_pose(
-                self.twof85.model, data, self.__get_cs_of_interest(data)
-            )
+            csoi_pose = get_pose(self.mj_model, data, self.__get_cs_of_interest(data))
             d = jp.linalg.norm(csoi_pose.t - self.twof85.get_ee_pose().t)
             twof85_pad_width = 0.022  # m
             twof85_pad_height = 0.0375  # m
@@ -333,30 +389,35 @@ class CableWeavingPrimitive(PipelineEnv):
 
         def r_class() -> float:
             T_w_obstacle = get_pose(
-                self.twof85.model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
+                self.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
             )
             p_obstacle = T_w_obstacle.t
             reference_path = self.reference_paths[self.which_spec]
-            cable_path = self.get_local_cable_pts(data, self.d_min, self.d_max)[:, :2].T
+            cable_path = self.__get_local_cable_pts(data, self.d_min, self.d_max)[
+                :, :2
+            ].T
             I_wire = 10
             fused_paths = self.__fuse_curves(reference_path, cable_path).T
             I_fused_paths = amperes_law(fused_paths, I_wire, p_obstacle[:2])
             return 1 / (max(I_fused_paths, 0.1))
 
         def r_wrench() -> float:
-            css_l = get_contact_states(self.twof85.model, data, "left_pad")
-            css_r = get_contact_states(self.twof85.model, data, "right_pad")
+            l_in_contact, css_l = get_contact_states(self.mj_model, data, "left_pad")
+            r_in_contact, css_r = get_contact_states(self.mj_model, data, "right_pad")
 
-            # not in contact
-            if (len(css_l) == 0) and (len(css_r) == 0):
+            # no contact
+            if not l_in_contact and not r_in_contact:
                 return 0
 
-            if (len(css_l) == 0) and (len(css_r) != 0):
+            # right pad only contact
+            if r_in_contact and not l_in_contact:
                 return -jp.mean([jp.mean(cs.wrench) for cs in css_r])
 
-            if (len(css_l) != 0) and (len(css_r) == 0):
+            # left pad only contact
+            if l_in_contact and not r_in_contact:
                 return -jp.mean([jp.mean(cs.wrench) for cs in css_l])
 
+            # both pads contact
             mu_css_l = jp.mean([jp.mean(cs.wrench) for cs in css_l])
             mu_css_r = jp.mean([jp.mean(cs.wrench) for cs in css_r])
 
@@ -375,28 +436,16 @@ class CableWeavingPrimitive(PipelineEnv):
 
         # observation space [ *[all cable segment points of interest], *[obstacle of interest]     ]
         o = []
-        cable_pts = self.get_local_cable_pts(data, self.d_min, self.d_max)
+        cable_pts = self.__get_local_cable_pts(data, self.d_min, self.d_max)
 
         flat_cp = [item for sublist in cable_pts for item in sublist]
 
         flat_pp = get_pose(
-            self.twof85.model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
+            self.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
         ).t
 
         o.extend(flat_cp)
         o.extend(flat_pp)
-
-        # # Calculate the expected length
-        # expected_length = (self.d_min + self.d_max + 1) * 3
-
-        # # Ensure length of `o` matches the expected length
-        # if len(o) < expected_length:
-        #     # Pad with zeros at the beginning if the length is too short
-        #     padding = [0.0] * (expected_length - len(o))
-        #     o = padding + o
-        # elif len(o) > expected_length:
-        #     # Truncate from the beginning if the length is too long
-        #     o = o[len(o) - expected_length :]
 
         return jp.array(o, dtype=jp.float32)
 
