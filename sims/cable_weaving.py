@@ -1,4 +1,3 @@
-import pickle
 from pathlib import Path
 from typing import Dict, List
 
@@ -15,7 +14,7 @@ from robots.twof85 import Twof85
 from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.math import angle, rotate_vector_2d
-from utils.mj import ObjType, get_pose, load_keyframe, save_keyframe
+from utils.mj import ObjType, get_pose, load_keyframe
 from utils.sm import ctraj, make_tf
 
 
@@ -232,7 +231,8 @@ class MjSim(BaseSim):
         z_height = self.twof85.get_ee_pose().t[2]
         T = self.init_orientation(o_name)
         self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=SPEEEEED)
-        N_SPEC = len(self.spec.keys())
+
+        N_SPEC = len(self.spec.keys()) - 1
         for i in range(N_SPEC):
             o_name = self.spec[f"o{i}"]["name"]
             o_dir = self.spec[f"o{i}"]["dir"]
@@ -331,13 +331,9 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
-            self.begin = True
-            self.traj = self.get_check_point_frames()
-            with open("data/checkpoints.pickle", "wb") as f:
-                pickle.dump(self.traj, f)
-            print("done")
-            save_keyframe(self.model, self.data, "s0", self.keyframe_path)
-            quit()
+            load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
+        if key is glfw.KEY_PERIOD:
+            print("saving keyframe")
 
     def init_orientation(self, geom_name: str, vel: float = 0.3, T_init: sm.SE3 = None):
         """
@@ -685,6 +681,27 @@ class MjSim(BaseSim):
         geom_name: str,
         T_init: sm.SE3 = None,
     ) -> sm.SE3:
+        """
+        Compute a target pose for the robot's end-effector based on positional and rotational offsets.
+
+        Parameters
+        ----------
+        delta : float
+            Distance offset from the current end-effector position towards the target geometry in the xy-plane.
+        theta : float
+            Angle of rotation around the z-axis (in radians).
+        dir : str
+            Direction of rotation ("ccw" for counterclockwise, any other value for clockwise).
+        geom_name : str
+            Name of the target geometry to compute the offset and rotation with respect to.
+        T_init : sm.SE3, optional
+            Initial pose of the end-effector. If None, the current pose is fetched from the robot, by default None.
+
+        Returns
+        -------
+        sm.SE3
+            The computed target pose in the world frame.
+        """
         if T_init is None:
             T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
         else:
@@ -717,21 +734,26 @@ class MjSim(BaseSim):
             ry *= -1
             R = np.column_stack((rx, ry, rz))
 
-        # ry = np.append((T_w_geom.t[:2] - p[:2]) / np.linalg.norm(T_w_geom.t[:2] - p[:2]),0)
-        # if dir == "cw":
-        #     ry *= -1
-        # rx = np.cross(rz, ry) / np.linalg.norm(np.cross(rz, ry))
-        # R = np.column_stack((rx,ry,rz))
-
-        # if np.linalg.det(R) < 0:
-        #     rx *= -1
-        #     R = np.column_stack((rx,ry,rz))
-
         T_w_target = make_tf(pos=p, ori=R)
 
         return T_w_target
 
     def opp4(self, z_height: float, T_init: sm.SE3 = None) -> sm.SE3:
+        """
+        Compute a target pose for the robot's end-effector with a specified z-height.
+
+        Parameters
+        ----------
+        z_height : float
+            Desired height (z-coordinate) for the end-effector in the world frame.
+        T_init : sm.SE3, optional
+            Initial pose of the end-effector. If None, the current pose is fetched from the robot, by default None.
+
+        Returns
+        -------
+        sm.SE3
+            The computed target pose with the specified z-height.
+        """
         if T_init is None:
             T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
         else:

@@ -175,6 +175,8 @@ if __name__ == "__main__":
 
             sh = ShadowHand(self._model, self._data)
 
+            sh.info.print()
+
         def init(self) -> Tuple[mj.MjModel, mj.MjData]:
             # root
             _HERE = Path(__file__).parent.parent

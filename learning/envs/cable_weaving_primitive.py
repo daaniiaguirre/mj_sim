@@ -1,13 +1,18 @@
 import jax
 import mujoco
 import mujoco as mj
+
+# from mujoco import mjx
+import mujoco.mjx as mjx
 import pandas as pd
+import spatialmath as sm
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils import epath
+from etils.epath import Path
 from jax import numpy as jp
-from mujoco import mjx
 
+from ctrl.dmp_cartesian import DMPCartesian
 from robots import Twof85
 from utils.mj import (
     ObjType,
@@ -17,6 +22,7 @@ from utils.mj import (
     get_pose,
     id2name,
     load_keyframe,
+    name2id,
 )
 from utils.physics import amperes_law
 
@@ -65,8 +71,143 @@ class CableWeavingPrimitive(PipelineEnv):
         self.episode_timeout = 500
         self._reset_noise_scale = 1e-2
 
-    def init() -> mj.MjModel:
-        pass
+        # build two OPP trajectories: one for each of the two cases
+
+        # build two DMP's 1 for s0_0 and one for s0_1
+        self.dmp_0 = DMPCartesian()
+        self.dmp_1 = DMPCartesian()
+
+    def init(self) -> mj.MjModel:
+        # root
+        _HERE = Path(__file__).parent.parent
+
+        # create keyframe file
+        self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
+
+        # Ensure the parent directory exists
+        self.keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Create an empty file if it doesn't exist
+        if not self.keyframe_path.exists():
+            self.keyframe_path.touch()
+            # Define the XML content you want to append
+            xml_content = """
+            <mujoco>
+            </mujoco>
+            """
+            # Open the file in append mode and write the XML content
+            with open(self.keyframe_path, "a") as file:
+                file.write(xml_content)
+
+        else:
+            # find keyframes file and load in
+            keyframe = mjcf.from_path(self.keyframe_path)
+
+        # scene path
+        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        scene = mjcf.from_path(_XML_SCENE)
+
+        scene.attach(keyframe)
+
+        # 2f85 path
+        _XML_2F85 = Path(_HERE / "assets/robotiq_2f85/2f85.xml")
+        # _XML_2F85 = Path(_HERE / "assets/robotiq_2f85/2f85-gs.xml")
+        twof85 = mjcf.from_path(_XML_2F85)
+
+        mocap_body = scene.worldbody.add(
+            "body",
+            name="mocap",
+            pos="0 0 0.1",
+            mocap="true",
+        )
+        mocap_body.add(
+            "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
+        )
+        mocap_site = mocap_body.add("site", name="mocap_site")
+
+        mocap_site.attach(twof85)
+
+        # rgmc practice board
+        _XML_BOARD = Path(_HERE / "assets/rgmc_practice_task_board_2020/task_board.xml")
+        board = mjcf.from_path(_XML_BOARD)
+        scene.attach(board)
+
+        # <site name="usb_clamp" pos="0.36343917 0.2985863  0.0279117" quat="0.50484706  0.50039569 -0.49581474  0.49890014" />
+
+        # attach site to usb_clamp
+        usb_clamp_body = board.find("body", "usb_clamp")
+        usb_clamp_body.add(
+            "site",
+            name="usb_clamp",
+            pos="0.36343917 0.173  0.0279117",
+            euler="0 0 1.57",
+        )
+
+        # make usb_clamp non colliding
+        usb_clamp_geom = board.find("geom", "usb_clamp")
+        usb_clamp_geom.contype = 0
+        usb_clamp_geom.conaffinity = 0
+
+        # table
+        _XML_TABLE = Path(_HERE / "assets/props/flexcell_top.xml")
+        table = mjcf.from_path(_XML_TABLE)
+        scene.attach(table)
+
+        # cable
+        _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
+        cable = mjcf.from_path(_XML_CABLE)
+        usb_clamp_site = board.find("site", "usb_clamp")
+
+        b = usb_clamp_site.attach(cable)
+        # print(b, type(b), b.all_children()[0].name ,"-----")
+
+        # scene.exclude("exclude", body1=b.all_children()[0].name, body2="task_board/usb_clamp")
+        # scene.contact.add("exclude", body1="cable/", body2="task_board/usb_clamp")
+
+        # gelsight mini 1 and 2
+        # _XML_GS_MINI = Path(_HERE / "assets/gelsight_mini/gelsight_mini.xml")
+        # gs_left = mjcf.from_path(_XML_GS_MINI)
+        # gs_left.model = "left"
+        # gs_l_body = gs_left.find("body", "gelsight_mini")
+        # gs_l_body.euler = [1.57, 0, 0.3]
+        # gs_right = mjcf.from_path(_XML_GS_MINI)
+        # gs_right.model = "right"
+        # gs_r_body = gs_right.find("body", "gelsight_mini")
+        # gs_r_body.euler = [1.57, 0, 0.3]
+
+        # twof85_left_attach_site = twof85.find("site", "left_attachment_site")
+        # twof85_right_attach_site = twof85.find("site", "right_attachment_site")
+
+        # twof85_left_attach_site.attach(gs_left)
+        # twof85_right_attach_site.attach(gs_right)
+
+        left_pad = twof85.find("body", "left_pad")
+        left_pad.axisangle = [1, 0, 0, 0.4]
+        right_pad = twof85.find("body", "right_pad")
+        right_pad.axisangle = [1, 0, 0, 0.4]
+
+        board_body = board.worldbody.find("body", "task_board")
+        board_body.pos[0] -= 0.2
+        wire_washer_3 = board.worldbody.find("geom", "wire_washer_3")
+        wire_washer_2 = board.worldbody.find("geom", "wire_washer_2")
+        wire_washer_1 = board.worldbody.find("geom", "wire_washer_1")
+        wire_bolt_3 = board.worldbody.find("geom", "wire_bolt_3")
+        wire_bolt_2 = board.worldbody.find("geom", "wire_bolt_2")
+        wire_bolt_1 = board.worldbody.find("geom", "wire_bolt_1")
+        wire_washer_3.pos[0] -= 0.2
+        wire_washer_2.pos[0] -= 0.2
+        wire_washer_1.pos[0] -= 0.2
+        wire_bolt_3.pos[0] -= 0.2
+        wire_bolt_2.pos[0] -= 0.2
+        wire_bolt_1.pos[0] -= 0.2
+
+        m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+        d = mj.MjData(m)
+
+        # step once to compute the poses of objects
+        mj.mj_step(m, d)
+
+        return m, d
 
     def reset(self, rng: jp.ndarray) -> State:
         """Resets the environment to an initial state."""
@@ -102,8 +243,21 @@ class CableWeavingPrimitive(PipelineEnv):
         # get the number of keys (init states)
         n_key_frames = get_number_of(self.mj_model, ObjType.KEY)
 
-        # pick an init state (s0) at random
-        keyframe_id = jp.random.randint(0, n_key_frames)
+        # only some keyframes are of interest. These are the ones formatted as s0_0 or s0_1
+        all_keyframe_names = [
+            id2name(self.mj_model, key_id, ObjType.KEY)
+            for key_id in range(n_key_frames)
+        ]
+        key_frame_names = [
+            key_name for key_name in all_keyframe_names if "_" in key_name
+        ]
+        key_frame_ids = [
+            name2id(self.mj_model, key_name, ObjType.KEY)
+            for key_name in key_frame_names
+        ]
+
+        # pick an init state at random
+        keyframe_id = jax.random.choice(rng1, key_frame_ids)
 
         # NOTE: Comment this out as it ensures consistent s0
         keyframe_id = 0
@@ -129,13 +283,13 @@ class CableWeavingPrimitive(PipelineEnv):
         # get the data corresponding to this qpos and qvel
         data = self.pipeline_init(qpos, qvel)
 
-        # get the initial observation fromm
+        # reset dmp
 
         # reset robot dmp
         robot.dmp.reset()
 
         # generate opp based on args.which_spec for the correct primitive direction
-        Traj = opp(
+        primitive = opp(
             robot=robot,
             h=args.h,
             delta=args.delta,
@@ -147,8 +301,10 @@ class CableWeavingPrimitive(PipelineEnv):
         # load the trajectory into the dmp
         robot.dmp.load(Traj=Traj, dt=args.dt)
 
+        reward, done, zero = jp.zeros(3)
+
         # return the observation form s0 i.e. o0
-        return obs(args, robot), {}
+        return State(data, obs, reward, done, metrics)
 
     def step(self, state: State, action: jp.ndarray) -> State:
         """Runs one timestep of the environment's dynamics."""
@@ -300,20 +456,13 @@ class CableWeavingPrimitive(PipelineEnv):
         return cable_names[idT]
 
     def done(self, data: mjx.Data) -> bool:
-        """
-        Placeholder function.
-
-        Returns:
-            bool: A boolean value.
-        """
-
         timeout = data.time > self.episode_timeout
 
         # has the cable been dropped
         has_dropped = self.__is_dropped(data)
 
         # is cable below
-        csoi = self.__get_cs_of_interest(data)
+        csoi = self._get_cs_of_interest(data)
         T_w_csoi = get_pose(self.mj_model, data, csoi, ObjType.GEOM)
         T_w_obstacle = get_pose(
             self.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
@@ -325,7 +474,7 @@ class CableWeavingPrimitive(PipelineEnv):
         reference_path = self.reference_paths[self.which_spec]
         cable_path = self.__get_local_cable_pts(data, self.d_min, self.d_max)[:, :2].T
         I_wire = 10
-        fused_paths = self.__fuse_curves(reference_path, cable_path).T
+        fused_paths = self._fuse_curves(reference_path, cable_path).T
         I_fused_paths = amperes_law(fused_paths, I_wire, p_obstacle[:2])
 
         curves_enclose_obs = (I_wire - I_fused_paths) < I_wire / 2.0
@@ -355,30 +504,10 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return not in_grasp(data)
 
-    def __get_cs_of_interest(self, data: mjx.Data) -> str:
-        # find the poses of all the cable geometries
-        all_geom_names = get_names(self.mj_model, ObjType.GEOM)
-        cable_names = [gn for gn in all_geom_names if "cable" in gn]
-        cable_poses = [
-            get_pose(self.mj_model, data, cn, ObjType.GEOM) for cn in cable_names
-        ]
-
-        # get gripper ee pose
-        T_w_tcp = self.twof85.get_ee_pose()
-
-        # compute the euclidean distance between each cable segment and the tcp
-        dT = [jp.linalg.norm(cp.t - T_w_tcp.t) for cp in cable_poses]
-
-        # determine the index of the cable segment closest to the tcp
-        idT = jp.argmin(dT)
-
-        # return the name of the cable segment closest to the tcp
-        return cable_names[idT]
-
-    def reward(self, data) -> float:
+    def reward(self, data: mjx.Data) -> float:
         def r_grasp() -> float:
             r_max = 10
-            csoi_pose = get_pose(self.mj_model, data, self.__get_cs_of_interest(data))
+            csoi_pose = get_pose(self.mj_model, data, self._get_cs_of_interest(data))
             d = jp.linalg.norm(csoi_pose.t - self.twof85.get_ee_pose().t)
             twof85_pad_width = 0.022  # m
             twof85_pad_height = 0.0375  # m
@@ -397,7 +526,7 @@ class CableWeavingPrimitive(PipelineEnv):
                 :, :2
             ].T
             I_wire = 10
-            fused_paths = self.__fuse_curves(reference_path, cable_path).T
+            fused_paths = self._fuse_curves(reference_path, cable_path).T
             I_fused_paths = amperes_law(fused_paths, I_wire, p_obstacle[:2])
             return 1 / (max(I_fused_paths, 0.1))
 
@@ -426,6 +555,26 @@ class CableWeavingPrimitive(PipelineEnv):
         r = r_grasp() + r_class() + r_wrench()
         return r
 
+    def _get_cs_of_interest(self, data: mjx.Data) -> str:
+        # find the poses of all the cable geometries
+        all_geom_names = get_names(self.mj_model, ObjType.GEOM)
+        cable_names = [gn for gn in all_geom_names if "cable" in gn]
+        cable_poses = [
+            get_pose(self.mj_model, data, cn, ObjType.GEOM) for cn in cable_names
+        ]
+
+        # get gripper ee pose
+        T_w_tcp = self.twof85.get_ee_pose()
+
+        # compute the euclidean distance between each cable segment and the tcp
+        dT = [jp.linalg.norm(cp.t - T_w_tcp.t) for cp in cable_poses]
+
+        # determine the index of the cable segment closest to the tcp
+        idT = jp.argmin(dT)
+
+        # return the name of the cable segment closest to the tcp
+        return cable_names[idT]
+
     def _get_obs(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
         """
         Placeholder function.
@@ -449,9 +598,196 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return jp.array(o, dtype=jp.float32)
 
-    def __fuse_curves(self, curve_1: jp.ndarray, curve_2: jp.ndarray) -> jp.ndarray:
+    def _fuse_curves(self, curve_1: jp.ndarray, curve_2: jp.ndarray) -> jp.ndarray:
         x = jp.append(curve_1[0], curve_2[0])
         y = jp.append(curve_1[1], curve_2[1])
         x = jp.append(x, x[0])
         y = jp.append(y, y[0])
         return jp.array([x, y])
+
+    def _opp(model: mj.MjModel, data: mj.MjData, T_init: sm.SE3):
+        def opp1(h: float, geom_name: str, T_init: sm.SE3 = None) -> sm.SE3:
+            """
+            Generate a Cartesian trajectory from the end effector pose to a new pose above an obstacle.
+
+            Parameters
+            ----------
+            poses : List[sm.SE3]
+                List of poses (SE3 transformations).
+            h : float
+                Height above the obstacle.
+            obs_name : str
+                Name of the obstacle geometry.
+            n_steps : int, optional
+                Number of steps in the generated trajectory, by default 1000.
+
+            Returns
+            -------
+            List[sm.SE3]
+                Updated list of poses with the generated trajectory appended.
+            """
+            if T_init is None:
+                T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+            else:
+                T_w_tcp = T_init
+
+            T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
+            Tz = sm.SE3.Tz(h + (T_w_geom.t[2] - T_w_tcp.t[2]))
+            T_w_up = Tz @ T_w_tcp
+
+            # T = ctraj(T_start=T_w_tcp, T_end=T_world_up, t=n_steps)
+            # # T = rtb.ctraj(T0=T_world_tcp, T1=T_world_up, t=n_steps)
+            # poses.extend(T)
+            # return poses
+            return T_w_up
+
+        def opp2(
+            self, theta: float, dir: str, geom_name: str, T_init: sm.SE3 = None
+        ) -> sm.SE3:
+            """
+            Generate a Cartesian trajectory around an obstacle.
+
+            Parameters
+            ----------
+            poses : List[sm.SE3]
+                List of poses (SE3 transformations).
+            delta : float
+                Distance over the obstacle.
+            theta : float
+                Angle of rotation around the obstacle (in radians).
+            dir : str
+                Direction of rotation ("ccw" for counterclockwise, "cw" for clockwise).
+            obs_name : str
+                Name of the obstacle geometry.
+            n_steps : int, optional
+                Number of steps in the generated trajectory, by default 1000.
+
+            Returns
+            -------
+            List[sm.SE3]
+                Updated list of poses with the generated trajectory appended.
+            """
+
+            if dir == "ccw":
+                theta = theta
+            elif dir == "cw":
+                theta = -theta
+            else:
+                raise ValueError(
+                    f'dir must be either "ccw" or "cw", but "{dir}" was given'
+                )
+
+            if T_init is None:
+                T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+            else:
+                T_w_tcp = T_init
+
+            T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
+
+            # angle to slign axis with direction towards obstacle
+            def get_phi() -> float:
+                tcp_y = T_w_tcp.R[:2, 1]
+                a = -tcp_y
+                b = T_w_geom.t[:2] - T_w_tcp.t[:2]
+                return angle(a, b)
+
+            # the angle to correct the direction and the deviation angle theta
+            theta = get_phi() + theta
+
+            return T_w_tcp @ sm.SE3.Rz(theta)
+
+        def opp3(
+            self,
+            delta: float,
+            theta: float,
+            dir: str,
+            geom_name: str,
+            T_init: sm.SE3 = None,
+        ) -> sm.SE3:
+            """
+            Compute a target pose for the robot's end-effector based on positional and rotational offsets.
+
+            Parameters
+            ----------
+            delta : float
+                Distance offset from the current end-effector position towards the target geometry in the xy-plane.
+            theta : float
+                Angle of rotation around the z-axis (in radians).
+            dir : str
+                Direction of rotation ("ccw" for counterclockwise, any other value for clockwise).
+            geom_name : str
+                Name of the target geometry to compute the offset and rotation with respect to.
+            T_init : sm.SE3, optional
+                Initial pose of the end-effector. If None, the current pose is fetched from the robot, by default None.
+
+            Returns
+            -------
+            sm.SE3
+                The computed target pose in the world frame.
+            """
+            if T_init is None:
+                T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+            else:
+                T_w_tcp = T_init
+
+            T_w_geom = get_pose(self.model, self.data, geom_name, ObjType.GEOM)
+
+            t_tcp_geom = T_w_geom.t[:2] - T_w_tcp.t[:2]
+            t_tcp_geom_norm = t_tcp_geom / np.linalg.norm(t_tcp_geom)
+            t_tcp_target = (delta * (t_tcp_geom_norm)) + t_tcp_geom
+
+            if dir == "ccw":
+                theta = -theta
+
+            t_tcp_target_rot = rotate_vector_2d(t_tcp_target, theta)
+
+            p = T_w_tcp.t + np.append(t_tcp_target_rot, 0)
+
+            rz = np.array([0, 0, -1])
+            rx = np.append(
+                (T_w_geom.t[:2] - p[:2]) / np.linalg.norm(T_w_geom.t[:2] - p[:2]), 0
+            )
+            if dir == "ccw":
+                rx *= -1
+            ry = np.cross(rz, rx) / np.linalg.norm(np.cross(rz, rx))
+
+            R = np.column_stack((rx, ry, rz))
+
+            if np.linalg.det(R) < 0:
+                ry *= -1
+                R = np.column_stack((rx, ry, rz))
+
+            T_w_target = make_tf(pos=p, ori=R)
+
+            return T_w_target
+
+        def opp4(self, z_height: float, T_init: sm.SE3 = None) -> sm.SE3:
+            """
+            Compute a target pose for the robot's end-effector with a specified z-height.
+
+            Parameters
+            ----------
+            z_height : float
+                Desired height (z-coordinate) for the end-effector in the world frame.
+            T_init : sm.SE3, optional
+                Initial pose of the end-effector. If None, the current pose is fetched from the robot, by default None.
+
+            Returns
+            -------
+            sm.SE3
+                The computed target pose with the specified z-height.
+            """
+            if T_init is None:
+                T_w_tcp = self.twof85.get_ee_pose()  # Current TCP pose in world frame
+            else:
+                T_w_tcp = T_init
+
+            end_pos = T_w_tcp.t.copy()  # Make a copy of the translation vector
+            end_pos[2] = z_height
+            T_target = make_tf(pos=end_pos, ori=T_w_tcp.R)
+
+            return T_target
+
+        traj = []
+
+        return traj

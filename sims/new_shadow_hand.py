@@ -2,11 +2,9 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
-import numpy as np
 import spatialmath as sm
 import spatialmath.base as smb
 from dm_control import mjcf
-from matplotlib import pyplot as plt
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
@@ -56,31 +54,6 @@ class MjSim(BaseSim):
         self.begin = False
 
         self.N_SENSORS = N_SENSORS
-        self.touch_data = None
-        self.fig, self.ax = plt.subplots()
-        self.heatmap = None
-
-        plt.ion()  # Turn on interactive mode for live updates
-        self.setup_heatmap()
-
-    def setup_heatmap(self):
-        # Initialize heatmap for the touch grid data
-        self.touch_data = np.zeros((self.N_SENSORS, self.N_SENSORS))
-        self.heatmap = self.ax.imshow(
-            self.touch_data, cmap="hot", interpolation="nearest"
-        )
-        self.ax.set_title("Touch Grid Heatmap")
-        plt.colorbar(self.heatmap, ax=self.ax)
-
-    def update_heatmap(self):
-        # Retrieve sensor data from MuJoCo
-        sensor_data = self.data.sensordata
-        print(sensor_data)
-        self.touch_data = sensor_data.reshape((self.N_SENSORS, self.N_SENSORS))
-
-        # Update heatmap data
-        self.heatmap.set_data(self.touch_data)
-        plt.pause(0.01)
 
     def init(self):
         # root
@@ -158,7 +131,6 @@ class MjSim(BaseSim):
 
     def script(self, ss: SimSync):
         while not self.begin:
-            self.update_heatmap()
             ss.step()
         print("Move to (0,0,1) in meters...")
         self.mocap.move_l(sm.SE3.Ty(0.6) @ self.mocap.T_world_base, ss)
