@@ -6,6 +6,7 @@ from dm_control import mjcf
 
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils.mj import get_contact_states
 
 
 class MjSim(BaseSim):
@@ -32,18 +33,6 @@ class MjSim(BaseSim):
         # scene path
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
-
-        print(scene.visual.all_children()[0].azimuth)
-        scene.visual.all_children()[0].azimuth = -20
-        scene.visual.all_children()[0].elevation = -1
-        print(scene.visual.all_children()[0].azimuth)
-        a = scene.visual.find("geom", "floor")
-        # quit()
-        print(a)
-
-        # a = scene.find("geom", identifier="floor")
-        # del a
-
         # Load finger asset
         _XML_FINGER = Path(_HERE / "assets/shadow_hand/finger.xml")
         finger = mjcf.from_path(_XML_FINGER)
@@ -78,6 +67,8 @@ class MjSim(BaseSim):
     def spin(self, ss: SimSync):
         set_ctrl = True
         while True:
+            is_in_contact, css = get_contact_states(self.data, self.model)
+            print(css)
             if self.data.time < 5:
                 pass
             # else:
