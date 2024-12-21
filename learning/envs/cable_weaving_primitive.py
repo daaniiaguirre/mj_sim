@@ -221,7 +221,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         data = self.pipeline_init(qpos, qvel)
 
-        obs = self._get_obs(data, jp.zeros(self.sys.nu))
+        obs = self.get_obs(data, jp.zeros(6))
         reward, done, zero = jp.zeros(3)
         metrics = {
             "forward_reward": zero,
@@ -283,28 +283,27 @@ class CableWeavingPrimitive(PipelineEnv):
         # get the data corresponding to this qpos and qvel
         data = self.pipeline_init(qpos, qvel)
 
-        # reset dmp
+        # reset canonical system
+        data.userdata = 1
 
-        # reset robot dmp
-        robot.dmp.reset()
-
-        # generate opp based on args.which_spec for the correct primitive direction
-        primitive = opp(
-            robot=robot,
-            h=args.h,
-            delta=args.delta,
-            theta=args.theta,
-            obs_name=args.spec[args.which_spec]["o"],
-            dir=args.spec[args.which_spec]["dir"],
-        )
-
-        # load the trajectory into the dmp
-        robot.dmp.load(Traj=Traj, dt=args.dt)
+        o = self.get_obs(data, jp.zeros(self.sys.nu))
 
         reward, done, zero = jp.zeros(3)
 
+        metrics = {
+            "in_grasp": zero,
+            "homotopy_class": zero,
+            "reward_quadctrl": zero,
+            "reward_alive": zero,
+            "x_position": zero,
+            "y_position": zero,
+            "distance_from_origin": zero,
+            "x_velocity": zero,
+            "y_velocity": zero,
+        }
+
         # return the observation form s0 i.e. o0
-        return State(data, obs, reward, done, metrics)
+        return State(data, o, reward, done, metrics)
 
     def step(self, state: State, action: jp.ndarray) -> State:
         """Runs one timestep of the environment's dynamics."""
@@ -326,7 +325,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
-        obs = self._get_obs(data, action)
+        obs = self.get_obs(data, action)
 
         reward = forward_reward + healthy_reward - ctrl_cost
         done = 1.0 - is_healthy if self._terminate_when_unhealthy else 0.0
@@ -345,9 +344,30 @@ class CableWeavingPrimitive(PipelineEnv):
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
     def _step(self, state: State, action: jp.ndarray) -> State:
+        # this is the data from the current state
         data0 = state.pipeline_state
 
+        # by applying the action we attain the next state
         data = self.pipeline_step(data0, action)
+
+        # perform the action (normally this is done automatically)
+        df = action[:3]
+        dtau = action[3:]
+
+        # we here need to build these things:
+        #  1. reward
+        #  2. observation
+        #  3. done
+        # we should be using the new data labeled 'data' for checking the state
+
+        # get the done flag:
+        done = self.get_done(data)
+
+        # get the current reward as produced by 'action'
+        reward = self.get_reward(data)
+
+        # get the observation
+        obs = self.get_obs(data, action)
 
         com_before = data0.subtree_com[1]
         com_after = data.subtree_com[1]
@@ -364,7 +384,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
-        obs = self._get_obs(data, action)
+        obs = self.get_obs(data, action)
 
         reward = forward_reward + healthy_reward - ctrl_cost
         done = 1.0 - is_healthy if self._terminate_when_unhealthy else 0.0
@@ -455,11 +475,11 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return cable_names[idT]
 
-    def done(self, data: mjx.Data) -> bool:
+    def get_done(self, data: mjx.Data) -> bool:
         timeout = data.time > self.episode_timeout
 
         # has the cable been dropped
-        has_dropped = self.__is_dropped(data)
+        has_dropped = self._is_dropped(data)
 
         # is cable below
         csoi = self._get_cs_of_interest(data)
@@ -487,7 +507,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return done
 
-    def __is_dropped(self, data: mj.MjData, buffer: float = 0.01):
+    def _is_dropped(self, data: mj.MjData, buffer: float = 0.01):
         def in_grasp(data: mj.MjData) -> bool:
             csoi_name = self.__get_local_cable_name(data)
             t_w_csoi = get_pose(self.mj_model, data, csoi_name, ObjType.GEOM).t
@@ -504,7 +524,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         return not in_grasp(data)
 
-    def reward(self, data: mjx.Data) -> float:
+    def get_reward(self, data: mjx.Data) -> float:
         def r_grasp() -> float:
             r_max = 10
             csoi_pose = get_pose(self.mj_model, data, self._get_cs_of_interest(data))
@@ -575,7 +595,7 @@ class CableWeavingPrimitive(PipelineEnv):
         # return the name of the cable segment closest to the tcp
         return cable_names[idT]
 
-    def _get_obs(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
+    def get_obs(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
         """
         Placeholder function.
 

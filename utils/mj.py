@@ -1370,6 +1370,12 @@ class ContactState:
         The first geometry index.
     geom2 : int
         The second geometry index.
+    geom_names : np.ndarray
+        A 2-element array of strings representing the names of the geometries in contact.
+    geom1_name : str
+        The name of the first geometry.
+    geom2_name : str
+        The name of the second geometry.
     includemargin : float
         The inclusion margin for the contact; includes if dist < includemargin = margin - gap.
     mu : float
@@ -1390,13 +1396,18 @@ class ContactState:
         The MuJoCo model object.
     data : mj.MjData
         The MuJoCo data object.
-    wrench : np.ndarray
-        A 6-element array representing the wrench (force and torque) at the contact.
+    c_wrench : np.ndarray
+        A 6-element array representing the wrench (force and torque) at the contact in the contact frame.
+    w_wrench : np.ndarray
+        A 6-element array representing the wrench (force and torque) at the contact in the world frame.
 
     Methods
     -------
     _compute_wrench():
         Computes the wrench for the contact based on the model, data, and contact index.
+
+    _transform_wrench_to_global(wrench: np.ndarray):
+        Transforms the contact wrench from the contact frame to the world frame.
 
     from_mjcontact(cls, mjcontact, model, data, index=-1):
         Creates a ContactState instance from a given MjContact object.
@@ -1429,14 +1440,16 @@ class ContactState:
     solreffriction: np.ndarray = field(default_factory=lambda: np.zeros(2))
     vert: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
     index: int = -1
-    wrench: np.ndarray = field(init=False)
+    c_wrench: np.ndarray = field(init=False)
+    w_wrench: np.ndarray = field(init=False)
 
     def __repr__(self):
-        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
+        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.c_wrench=},\n\t{self.w_wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
         return s
 
     def __post_init__(self):
-        self.wrench = self._compute_wrench()
+        self.c_wrench = self._compute_wrench()
+        self.w_wrench = self._transform_wrench_to_global(self.c_wrench)
         self.geom1_name = id2name(self.model, self.geom1, ObjType.GEOM)
         self.geom2_name = id2name(self.model, self.geom2, ObjType.GEOM)
         self.geom_names = np.array([self.geom1_name, self.geom2_name])
@@ -1446,6 +1459,15 @@ class ContactState:
         if self.index >= 0 and self.model is not None and self.data is not None:
             mj.mj_contactForce(self.model, self.data, self.index, c_array)
         return c_array
+
+    def _transform_wrench_to_global(self, wrench: np.ndarray):
+        # Contact frame as 3x3 matrix
+        contact_frame = self.frame.reshape(3, 3)
+        w_wrench = np.ones_like(wrench)
+        # Transform force (first 3 elements of wrench)
+        w_wrench[:3] = contact_frame.T @ wrench[:3]
+        w_wrench[3:] = contact_frame.T @ wrench[3:]
+        return w_wrench
 
     @classmethod
     def from_mjcontact(

@@ -67,7 +67,14 @@ class MjSim(BaseSim):
     def spin(self, ss: SimSync):
         set_ctrl = True
         while True:
-            is_in_contact, css = get_contact_states(self.data, self.model)
+            is_in_contact, css = get_contact_states(
+                # self.data,
+                # self.model,
+                # "test",
+                self.data,
+                self.model,
+                "finger/finger_tip",
+            )
             print(css)
             if self.data.time < 5:
                 pass
