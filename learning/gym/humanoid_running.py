@@ -8,6 +8,8 @@ import tyro
 from brax import envs
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
+from flax.training import orbax_utils
+from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.humanoid_running import HumanoidRunning
@@ -50,6 +52,15 @@ env = envs.get_environment(args.env_name)
 jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
+
+def policy_params_fn(current_step, make_policy, params):
+    # save checkpoints
+    orbax_checkpointer = ocp.PyTreeCheckpointer()
+    save_args = orbax_utils.save_args_from_target(params)
+    path = session_path / "checkpoints" / f"{current_step}"
+    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+
+
 # define training function
 train_fn = functools.partial(
     args.algo,
@@ -68,12 +79,15 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     seed=args.seed,
+    policy_params_fn=policy_params_fn,
 )
 
 times = [datetime.now()]
 
 
 # progress logger
+
+
 def progress(num_steps, metrics: dict):
     times.append(datetime.now())
     wandb.log(metrics)

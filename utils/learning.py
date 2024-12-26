@@ -28,6 +28,10 @@ def create_data_directory(environment_name: str, session_name: str) -> Path:
     data_dir = root_dir / "learning" / "data"
     session_dir = data_dir / environment_name / session_name
     session_dir.mkdir(parents=True, exist_ok=True)
+
+    checkpoint_dir = session_dir / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
     print(f"Created directories for session: {session_dir}")
     return session_dir
 
