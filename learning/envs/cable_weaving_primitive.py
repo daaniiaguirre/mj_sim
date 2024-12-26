@@ -1,14 +1,14 @@
 import jax
-import mujoco
 import mujoco as mj
 
 # from mujoco import mjx
 import mujoco.mjx as mjx
 import pandas as pd
 import spatialmath as sm
+from brax.base import System
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
-from etils import epath
+from dm_control import mjcf as dm_mjcf
 from etils.epath import Path
 from jax import numpy as jp
 
@@ -32,13 +32,7 @@ class CableWeavingPrimitive(PipelineEnv):
         self,
         **kwargs,
     ):
-        path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        self.mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
-        self.mj_model.opt.iterations = 6
-        self.mj_model.opt.ls_iterations = 6
-
-        sys = mjcf.load_model(self.mj_model)
+        sys = self.init()
 
         physics_steps_per_control_step = 5
         kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
@@ -77,12 +71,14 @@ class CableWeavingPrimitive(PipelineEnv):
         self.dmp_0 = DMPCartesian()
         self.dmp_1 = DMPCartesian()
 
-    def init(self) -> mj.MjModel:
+    def init(self) -> System:
         # root
-        _HERE = Path(__file__).parent.parent
+        _HERE = Path(__file__).parent.parent.parent
+
+        print(_HERE)
 
         # create keyframe file
-        self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
+        self.keyframe_path = Path(_HERE, "keyframes", "cable_weaving" + ".xml")
 
         # Ensure the parent directory exists
         self.keyframe_path.parent.mkdir(parents=True, exist_ok=True)
@@ -101,18 +97,19 @@ class CableWeavingPrimitive(PipelineEnv):
 
         else:
             # find keyframes file and load in
-            keyframe = mjcf.from_path(self.keyframe_path)
+            # keyframe = dm_mjcf.from_path(self.keyframe_path)
+            pass
 
         # scene path
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
-        scene = mjcf.from_path(_XML_SCENE)
+        scene = dm_mjcf.from_path(_XML_SCENE)
 
-        scene.attach(keyframe)
+        # scene.attach(keyframe)
 
         # 2f85 path
         _XML_2F85 = Path(_HERE / "assets/robotiq_2f85/2f85.xml")
         # _XML_2F85 = Path(_HERE / "assets/robotiq_2f85/2f85-gs.xml")
-        twof85 = mjcf.from_path(_XML_2F85)
+        twof85 = dm_mjcf.from_path(_XML_2F85)
 
         mocap_body = scene.worldbody.add(
             "body",
@@ -129,7 +126,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         # rgmc practice board
         _XML_BOARD = Path(_HERE / "assets/rgmc_practice_task_board_2020/task_board.xml")
-        board = mjcf.from_path(_XML_BOARD)
+        board = dm_mjcf.from_path(_XML_BOARD)
         scene.attach(board)
 
         # <site name="usb_clamp" pos="0.36343917 0.2985863  0.0279117" quat="0.50484706  0.50039569 -0.49581474  0.49890014" />
@@ -150,12 +147,12 @@ class CableWeavingPrimitive(PipelineEnv):
 
         # table
         _XML_TABLE = Path(_HERE / "assets/props/flexcell_top.xml")
-        table = mjcf.from_path(_XML_TABLE)
+        table = dm_mjcf.from_path(_XML_TABLE)
         scene.attach(table)
 
         # cable
         _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
-        cable = mjcf.from_path(_XML_CABLE)
+        cable = dm_mjcf.from_path(_XML_CABLE)
         usb_clamp_site = board.find("site", "usb_clamp")
 
         b = usb_clamp_site.attach(cable)
@@ -202,12 +199,8 @@ class CableWeavingPrimitive(PipelineEnv):
         wire_bolt_1.pos[0] -= 0.2
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
-        d = mj.MjData(m)
 
-        # step once to compute the poses of objects
-        mj.mj_step(m, d)
-
-        return m, d
+        return mjcf.load_model(m)
 
     def reset(self, rng: jp.ndarray) -> State:
         """Resets the environment to an initial state."""

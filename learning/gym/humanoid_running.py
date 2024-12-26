@@ -53,12 +53,17 @@ jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
 
-def policy_params_fn(current_step, make_policy, params):
+def checkpoint_callback(current_step, make_policy, params):
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
     path = session_path / "checkpoints" / f"{current_step}"
     orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+
+
+def evaluation_callback(num_steps, metrics: dict):
+    times.append(datetime.now())
+    wandb.log(metrics)
 
 
 # define training function
@@ -79,7 +84,7 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     seed=args.seed,
-    policy_params_fn=policy_params_fn,
+    policy_params_fn=checkpoint_callback,
 )
 
 times = [datetime.now()]
@@ -88,13 +93,10 @@ times = [datetime.now()]
 # progress logger
 
 
-def progress(num_steps, metrics: dict):
-    times.append(datetime.now())
-    wandb.log(metrics)
-
-
 # train the algorithm
-make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)
+make_inference_fn, params, metrics = train_fn(
+    environment=env, progress_fn=evaluation_callback
+)
 
 # add the training time and JIT time to metrics
 metrics["time to jit"] = times[1].second - times[0].second

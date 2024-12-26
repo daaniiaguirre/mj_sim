@@ -12,7 +12,7 @@ from brax.training.agents.ppo import train as ppo
 import wandb
 from learning.envs.cable_weaving_primitive import CableWeavingPrimitive
 from utils.args import Args
-from utils.learning import create_data_directory, generate_demo_video
+from utils.learning import generate_demo_video
 
 
 @dataclass(frozen=True)
@@ -30,17 +30,17 @@ class CableWeavingPrimitiveArgs(Args):
 
 args = tyro.cli(CableWeavingPrimitiveArgs, description=__doc__)
 
-session = wandb.init(
-    # set the wandb project where this run will be logged
-    project=args.env_name,
-    # track hyperparameters and run metadata
-    config=args,
-)
+# session = wandb.init(
+#     # set the wandb project where this run will be logged
+#     project=args.env_name,
+#     # track hyperparameters and run metadata
+#     config=args,
+# )
 
 # save path init
-session_path = create_data_directory(
-    environment_name=args.env_name, session_name=session.name
-)
+# session_path = create_data_directory(
+#     environment_name=args.env_name, session_name=session.name
+# )
 
 # register enfironment
 envs.register_environment(args.env_name, CableWeavingPrimitive)
@@ -78,6 +78,10 @@ def progress(num_steps, metrics: dict):
     times.append(datetime.now())
     wandb.log(metrics)
 
+
+print(f"{env.action_size=}")
+
+quit()
 
 # train the algorithm
 make_inference_fn, params, metrics = train_fn(environment=env, progress_fn=progress)

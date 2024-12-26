@@ -16,6 +16,8 @@ class Twof85(BaseRobot):
 
         self._info = RobotInfo(self._model, self.name)
 
+        self._info.print()
+
         self._task_queue = deque()
 
         self.tcp_name = [sn for sn in self._info.site_names if "tcp" in sn][0]

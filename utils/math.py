@@ -2,6 +2,8 @@ import math
 from typing import List, Tuple, Union
 
 import numpy as np
+import quaternion
+from scipy.spatial.transform import Rotation as R
 
 # Type alias for vectors
 Vector = Union[List[float], Tuple[float, ...], np.ndarray]
@@ -189,3 +191,105 @@ def lcm(a: Union[float, List[float]], b: float = None) -> float:
         for i in range(2, len(a)):
             out = lcm(out, a[i])
         return out
+
+
+def arbitrary_orthogonal_vector(vec: np.ndarray) -> np.ndarray:
+    """
+    Find an arbitrary vector orthogonal to the given vector.
+
+    Parameters
+    ----------
+    vec : np.ndarray
+        The input vector.
+
+    Returns
+    -------
+    np.ndarray
+        An orthogonal vector.
+    """
+    Ax, Ay, Az = np.abs(vec)
+    if Ax < Ay:
+        return (
+            np.array([0, -vec[2], vec[1]])
+            if Ax < Az
+            else np.array([-vec[1], vec[0], 0])
+        )
+    else:
+        return (
+            np.array([vec[2], 0, -vec[0]])
+            if Ay < Az
+            else np.array([-vec[1], vec[0], 0])
+        )
+
+
+def normalize_vector(v: np.ndarray) -> np.ndarray:
+    """
+    Normalize a vector.
+
+    Parameters
+    ----------
+    v : np.ndarray
+        The vector to normalize.
+
+    Returns
+    -------
+    np.ndarray
+        The normalized vector.
+    """
+    return v / np.linalg.norm(v)
+
+
+def calculate_rotation_between_vectors(
+    v_from: np.ndarray, v_to: np.ndarray
+) -> np.ndarray:
+    """
+    Calculate the rotation matrix that rotates one vector to another.
+
+    Parameters
+    ----------
+    v_from : np.ndarray
+        The initial vector.
+    v_to : np.ndarray
+        The target vector.
+
+    Returns
+    -------
+    np.ndarray
+        The rotation matrix.
+    """
+    v_from = normalize_vector(v_from)
+    v_to = normalize_vector(v_to)
+
+    angle = np.arccos(
+        np.dot(v_from, v_to) / (np.linalg.norm(v_from) * np.linalg.norm(v_to))
+    )
+    axis = np.cross(v_from, v_to)
+    axis_norm = np.linalg.norm(axis)
+
+    if axis_norm < 1e-5:
+        if angle < 1e-5:
+            return np.identity(3)
+        elif np.pi - angle < 1e-5:
+            axis = arbitrary_orthogonal_vector(v_from)
+            axis_norm = np.linalg.norm(axis)
+
+    axis /= axis_norm
+    r = R.from_rotvec(axis * angle)
+    return r.as_matrix()
+
+
+def npq2np(npq: quaternion.quaternion) -> np.ndarray:
+    """
+    Convert a numpy quaternion to a numpy array.
+
+    Parameters
+    ----------
+    npq : np.quaternion
+        A quaternion from the numpy.quaternion library.
+
+    Returns
+    -------
+    np.ndarray
+        A numpy array with 4 elements representing the quaternion (w, x, y, z).
+    """
+    return np.array([npq.w, npq.x, npq.y, npq.z])
