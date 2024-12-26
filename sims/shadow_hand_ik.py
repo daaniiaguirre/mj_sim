@@ -1,3 +1,4 @@
+from enum import Enum
 from pathlib import Path
 
 import glfw
@@ -5,7 +6,6 @@ import mujoco as mj
 import numpy as np
 import spatialmath as sm
 from dm_control import mjcf
-from prometheus_client import Enum
 
 from robots import Mocap, ShadowHand
 from robots.base_robot import BaseRobot

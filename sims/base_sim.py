@@ -2,6 +2,7 @@ import queue
 import time
 import warnings
 from abc import ABC, abstractmethod
+from pathlib import Path
 from threading import Lock, Thread
 from typing import Callable, List
 
@@ -189,13 +190,19 @@ class BaseSim(ABC):
         # in order to enable camera rendering in main thread, queue the key events
         key_queue = queue.Queue()
 
-        with mj.viewer.launch_passive(
+        with mujoco.viewer.launch_passive(
             model=self.model,
             data=self.data,
             key_callback=lambda key: key_queue.put(key),
             show_left_ui=show_left_ui,
             show_right_ui=show_right_ui,
         ) as viewer:
+            # set gui camera to the specified in the model
+            viewer.cam.azimuth = self.model.vis.global_.azimuth
+            viewer.cam.elevation = self.model.vis.global_.elevation
+            viewer.cam.lookat = self.model.stat.center
+            viewer.cam.distance = self.model.stat.extent
+
             while viewer.is_running():
                 step_start = time.time()
 
@@ -205,6 +212,9 @@ class BaseSim(ABC):
                 # if a task is done delete the
                 for t in threads:
                     if not t.is_alive():
+                        print(
+                            f"[{Path(__file__).stem}]: Process '{t.name}' terminated successfully..."
+                        )
                         del threads[i], sim_syncs[i]
 
                 # wait for all sim synchs to acquire their lock i.e.

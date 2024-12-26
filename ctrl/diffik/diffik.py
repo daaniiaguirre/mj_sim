@@ -5,7 +5,6 @@ import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
 from robots import BaseRobot
-from utils.mj import get_joint_dim
 
 
 class DiffIk(BaseController):
@@ -41,7 +40,8 @@ class DiffIk(BaseController):
         self.error_quat = np.zeros(4)
 
         self.robot = robot
-        self.tcp_id = self.robot.tcp_id
+        self.tcp_id = [sn for sn in robot.info.site_names if "tcp" in sn]
+        print(self.tcp_id)
 
         self.T_target = robot.get_ee_pose()
 
@@ -92,20 +92,13 @@ class DiffIk(BaseController):
 
         qpos = np.zeros(shape=len(self._data.qpos))
 
-        indexes = self.robot.info._joint_indxs
+        indexes = np.array(self.robot.info._joint_indxs).flatten()
 
-        qpos_dims = [
-            get_joint_dim(self._data, self._model, jid)
-            for jid in self.robot.info._joint_ids
-        ]
-
-        for i, indx in enumerate(indexes):
-            s = slice(indx, indx + qpos_dims[i])
-            qpos[s] = q[i]
+        qpos[indexes] = q.squeeze()
 
         qvel = self._data.qvel
 
-        qvel[self.robot.info._dof_indxs] = dq
+        qvel[np.array(self.robot.info._dof_indxs).flatten()] = dq.squeeze()
 
         mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
 

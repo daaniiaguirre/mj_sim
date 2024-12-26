@@ -20,8 +20,8 @@ class MjSim(BaseSim):
 
         self.mocap = Mocap(self.model, self.data)
 
-        self.tasks = [self.spin]
-        # self.tasks = [self.script, self.spin]
+        # self.tasks = [self.spin]
+        self.tasks = [self.script, self.spin]
         # self.tasks = [self.script, self.log, self.spin]
 
     def init(self):
@@ -48,7 +48,7 @@ class MjSim(BaseSim):
 
         mocap_site.attach(shadow_hand)
 
-        cube = scene.add("body", name="cube", pos="0 0 0.1")
+        cube = scene.worldbody.add("body", name="cube", pos="0 0 0.1")
         cube.add("geom", name="cube", size="0.002 0.002 0.002")
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
@@ -60,7 +60,8 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
-        ss.step()
+        while True:
+            ss.step()
 
     def script(self, ss: SimSync):
         print("Move to (0,0,1) in meters...")

@@ -5,7 +5,6 @@ from pathlib import Path
 from threading import Lock
 from typing import Tuple
 
-import cv2
 import glfw
 import mujoco as mj
 import numpy as np
@@ -15,7 +14,7 @@ from dm_control import mjcf
 from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.vis import pcwrite
+from utils.mj import ObjType, get_names
 
 
 class MjSim(BaseSim):
@@ -30,11 +29,8 @@ class MjSim(BaseSim):
         # UR5e robot interface
         self.ur5e = URRobot(self._model, self._data, robot_type=URRobot.Type.UR5e)
 
-        # camera in scene
-        # self.cam = Camera(self._model, self._data, "cam")
-
-        self.tasks = [self.move]
-        # self.tasks = [self.move, self.log]
+        # self.tasks = [self.move]
+        self.tasks = [self.move, self.log]
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root
@@ -58,12 +54,8 @@ class MjSim(BaseSim):
             0.0012299899999999998,
             0.98007799,
         ]  # from hand to table calibration
-        scene.attach(ur5e)
 
-        # spawn camera
-        cam = scene.worldbody.add(
-            "camera", name="cam", pos="0.5 1 1", euler=f"{-np.pi / 4} 0 {np.pi}"
-        )
+        scene.attach(ur5e)
 
         # spawn flange tool
         flange_tool = mjcf.from_path(_HERE / "assets/props/flange_tool.xml")
@@ -83,6 +75,12 @@ class MjSim(BaseSim):
 
         # step once to compute the poses of objects
         mj.mj_step(m, d)
+
+        # get the init pose of the ur5e
+        ur_joint_names = [jn for jn in get_names(m, ObjType.JOINT) if "ur5e" in jn]
+        j0 = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
+        for i, jn in enumerate(ur_joint_names):
+            d.joint(jn).qpos = j0[i]
 
         return m, d
 
@@ -115,12 +113,6 @@ class MjSim(BaseSim):
 
         if key is glfw.KEY_PERIOD:
             print("UR5e force/torque measurement: ", self.ur5e.w)
-
-        if key is glfw.KEY_COMMA:
-            print("capture!")
-            img, _, pc, _ = self.cam.capture()
-            pcwrite("data/pc/test.pcd", pc)
-            cv2.imwrite("data/pc/test.png", img)
 
 
 _logger = logging.getLogger("mj_sim")

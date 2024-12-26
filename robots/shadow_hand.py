@@ -9,7 +9,9 @@ from dm_control import mjcf
 
 from robots import BaseRobot
 from sims import BaseSim
+from sims.base_sim import SimSync, sleep
 from utils.mj import ObjType, RobotInfo, get_names, get_pose, id2name, name2id
+from utils.sm import jtraj
 
 
 class ShadowHand(BaseRobot):
@@ -122,6 +124,102 @@ class ShadowHand(BaseRobot):
         def step(self) -> None:
             return
 
+        def set_ctrl(
+            self, x: Union[List, np.ndarray], ss: SimSync, time: float = 5.0
+        ) -> None:
+            assert len(x) == self.info.n_actuators
+
+            if isinstance(x, list):
+                x = np.array(x)
+
+            duration = time
+            trajectory_samples = int(duration * int(1 / self.model.opt.timestep))
+            t_array = np.linspace(0.0, duration, num=trajectory_samples)
+            a_limits = self.info.actuator_limits.T
+
+            Q = jtraj(self.ctrl, x, t_array, interp_type="linear")
+
+            x_total = x[0] + x[1]
+            is_curling = np.sum(x[:2]) > np.sum(self.ctrl[:2])
+            in_overflow = x_total >= a_limits[1][1]
+
+            half_duration = duration / 2
+            half_samples = trajectory_samples // 2
+            t_array_1 = np.linspace(0.0, half_duration, num=half_samples)
+
+            if is_curling:
+                if not in_overflow:
+                    x[1], x[0] = x_total, 0
+                    Q[:, 0] = np.zeros_like(t_array)
+                    Q[:, 1] = jtraj(
+                        self.ctrl[1], x_total, t_array, interp_type="linear"
+                    ).flatten()
+                else:  # is overflow
+                    # Fill out first phase
+                    Q[: len(t_array_1), 1] = jtraj(
+                        self.ctrl[1],
+                        a_limits[1][1],
+                        t_array_1,
+                        interp_type="linear",
+                    ).flatten()
+                    Q[: len(t_array_1), 0] = np.zeros_like(t_array_1)
+
+                    # Fill out second phase
+                    Q[len(t_array_1) :, 1] = (
+                        np.ones(len(t_array) - len(t_array_1)) * a_limits[1][1]
+                    )
+                    Q[len(t_array_1) :, 0] = jtraj(
+                        self.ctrl[0],
+                        x_total - a_limits[1][1],
+                        t_array[len(t_array_1) :],
+                        interp_type="linear",
+                    ).flatten()
+
+            else:  # is extending
+                in_overflow = x_total > a_limits[1][1]
+                is_overflow = np.sum(self.ctrl[:2]) > a_limits[1][1]
+
+                if in_overflow and is_overflow:
+                    # When we extend from a fully curled position
+                    Q[:, 1] = np.ones_like(t_array) * self.ctrl[1]
+                    Q[:, 0] = jtraj(
+                        self.ctrl[0],
+                        np.sum(self.ctrl[:2]) - x_total,
+                        t_array,
+                        interp_type="linear",
+                    ).flatten()
+
+                if not in_overflow and is_overflow:
+                    # Fill out first phase
+                    Q[: len(t_array_1), 0] = jtraj(
+                        self.ctrl[0],
+                        a_limits[0][0],
+                        t_array_1,
+                        interp_type="linear",
+                    ).flatten()
+                    Q[: len(t_array_1), 1] = np.ones_like(t_array_1) * self.ctrl[1]
+
+                    # Fill out second phase
+                    Q[len(t_array_1) :, 0] = (
+                        np.ones(len(t_array) - len(t_array_1)) * a_limits[0][0]
+                    )
+
+                    Q[len(t_array_1) :, 1] = jtraj(
+                        self.ctrl[1],
+                        x_total,
+                        t_array[len(t_array_1) :],
+                        interp_type="linear",
+                    ).flatten()
+
+            def _set_ctrl(q):
+                for i, qi in enumerate(q):
+                    self.data.actuator(self.info.actuator_ids[i]).ctrl = qi
+
+            # execute Q
+            for q in Q:
+                _set_ctrl(q)
+                sleep(self.model.opt.timestep, ss, self.model)
+
     def __init__(
         self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT, args=None
     ) -> None:
@@ -160,9 +258,6 @@ class ShadowHand(BaseRobot):
         if self._task_queue:
             ctrl_target = self._task_queue.popleft()
             self.set_ctrl(ctrl_target)
-
-    def set_q(self, q: Union[List, np.ndarray]) -> None:
-        pass
 
 
 if __name__ == "__main__":

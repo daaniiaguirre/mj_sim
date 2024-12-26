@@ -2,7 +2,6 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
-import spatialmath as sm
 from dm_control import mjcf
 
 from robots.base_robot import BaseRobot
@@ -10,9 +9,7 @@ from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import (
     RobotInfo,
-    get_bodies_in_contact,
     get_contact_states,
-    get_geoms_in_contact,
 )
 
 
@@ -22,7 +19,7 @@ class HandE(BaseRobot):
         self._model = model
         self._data = data
         self._name = "hande"
-        self._info = RobotInfo(self._model, self._data, self._name)
+        self._info = RobotInfo(self._model, self._name)
 
     @property
     def name(self) -> str:
@@ -53,15 +50,7 @@ class MjSim(BaseSim):
 
         self.hande = HandE(self._model, self._data)
 
-        gs = get_geoms_in_contact(self._data, self._model)
-        bs = get_bodies_in_contact(self._data, self._model)
-
-        print(gs)
-        print(bs)
-
         self.tasks = [self.spin]
-        # self.tasks = [self.script, self.spin]
-        # self.tasks = [self.script, self.log, self.spin]
 
     def init(self):
         # root
@@ -74,8 +63,8 @@ class MjSim(BaseSim):
         _XML_HANDE = Path(_HERE / "assets/robotiq_hande/hande.xml")
         hande = mjcf.from_path(_XML_HANDE)
 
-        cube = scene.worldbody.add("body", name="test", pos="0 0 0.13")
-        cube.add("geom", name="test", type="box", size="0.01 0.01 0.01")
+        cube = scene.worldbody.add("body", name="prop", pos="0 0 0.13")
+        cube.add("geom", name="prop", type="box", size="0.01 0.01 0.01")
 
         scene.attach(hande)
 
@@ -89,22 +78,8 @@ class MjSim(BaseSim):
 
     def spin(self, ss: SimSync):
         while True:
-            css = get_contact_states(self._data, self._model, "test")
+            css = get_contact_states(self._data, self._model, "prop")
             print(css)
-            ss.step()
-
-    def script(self, ss: SimSync):
-        print("Move to (0,0,1) in meters...")
-        self.mocap.move_l(sm.SE3.Tz(1), ss)
-        print("Move to (1,0,0) in meters...")
-        self.mocap.move_l(sm.SE3.Tx(1), ss)
-
-        # once moved, make sure that the target of the mocap is where it currently is
-        self.mocap.T_target = self.mocap.T_world_base
-
-    def log(self, ss: SimSync):
-        for i in range(100):
-            print(f"I logged {i}")
             ss.step()
 
     @property

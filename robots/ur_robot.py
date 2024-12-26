@@ -44,19 +44,11 @@ class URRobot(BaseRobot):
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
         self._task_queue = deque()
 
-        self._info = RobotInfo(self._model, self._data, self.name)
+        self._info = RobotInfo(self._model, self.name)
 
         self.tcp_id = name2id(self._model, f"{self.name}/attachment_site", ObjType.SITE)
-        self.controller = DiffIk(self)
         self.controller = OpSpace(self)
-        self.init()
-
-    def init(self):
-        [
-            set_joint_q(self._data, self._model, jn, self.home_qpos[i])
-            for i, jn in enumerate(self.info.joint_names)
-        ]
-        self.controller.T_target = self.get_ee_pose()
+        self.controller = DiffIk(self)
 
     def step(self):
         """
@@ -121,8 +113,8 @@ class URRobot(BaseRobot):
                 np.ndarray: The sensor data as a NumPy array.
         """
         return np.append(
-            self.data.sensor("force").data,
-            self.data.sensor("torque").data,
+            self.data.sensor(f"{self.name}/force").data,
+            self.data.sensor(f"{self.name}/torque").data,
         )
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:

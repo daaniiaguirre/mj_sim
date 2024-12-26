@@ -103,11 +103,6 @@ class MjSim(BaseSim):
                     sens.add("config", key="fov", value="10 10")
                     sens.add("config", key="gamma", value="0")
                     sens.add("config", key="nchannel", value="3")
-                    # scene.sensor.add(
-                    #     "force",
-                    #     name=f"{body.name}_{i}",
-                    #     site=f"{shadow_hand.model}/{body.name}_{i}",
-                    # )
 
         mocap_body = scene.worldbody.add(
             "body",
