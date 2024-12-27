@@ -11,8 +11,6 @@ from etils import epath
 from jax import numpy as jp
 from ml_collections import config_dict
 
-BARKOUR_ROOT_PATH = epath.Path("mujoco_menagerie/google_barkour_vb")
-
 
 def get_config():
     """Returns reward config for barkour quadruped environment."""
@@ -84,8 +82,11 @@ class BarkourEnv(PipelineEnv):
         scene_file: str = "scene_mjx.xml",
         **kwargs,
     ):
-        path = BARKOUR_ROOT_PATH / scene_file
-        sys = mjcf.load(path.as_posix())
+        path = epath.Path(epath.resource_path("mujoco")) / (
+            "mjx/test_data/barkour_v0/assets"
+        )
+        # path = BARKOUR_ROOT_PATH / scene_file
+        sys = mjcf.load((path / "barkour_v0_mjx.xml").as_posix())
         self._dt = 0.02  # this environment is 50 fps
         sys = sys.tree_replace({"opt.timestep": 0.004})
 
@@ -111,8 +112,10 @@ class BarkourEnv(PipelineEnv):
         self._action_scale = action_scale
         self._obs_noise = obs_noise
         self._kick_vel = kick_vel
-        self._init_q = jp.array(sys.mj_model.keyframe("home").qpos)
-        self._default_pose = sys.mj_model.keyframe("home").qpos[7:]
+        self._init_q = jp.array(sys.mj_model.keyframe("standing").qpos)
+        # self._init_q = jp.array(sys.mj_model.keyframe("home").qpos)
+        self._default_pose = sys.mj_model.keyframe("standing").qpos[7:]
+        # self._default_pose = sys.mj_model.keyframe("home").qpos[7:]
         self.lowers = jp.array([-0.7, -1.0, 0.05] * 4)
         self.uppers = jp.array([0.52, 2.1, 2.1] * 4)
         feet_site = [
@@ -125,6 +128,7 @@ class BarkourEnv(PipelineEnv):
             mujoco.mj_name2id(sys.mj_model, mujoco.mjtObj.mjOBJ_SITE.value, f)
             for f in feet_site
         ]
+        print(f"{feet_site_id=}")
         assert not any(id_ == -1 for id_ in feet_site_id), "Site not found."
         self._feet_site_id = np.array(feet_site_id)
         lower_leg_body = [
