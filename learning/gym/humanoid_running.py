@@ -54,6 +54,10 @@ jit_step = jax.jit(env.step)
 
 
 def checkpoint_callback(current_step, make_policy, params):
+    """
+    A user-defined callback function that can be used for saving
+    policy checkpoints
+    """
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
@@ -62,6 +66,9 @@ def checkpoint_callback(current_step, make_policy, params):
 
 
 def evaluation_callback(num_steps, metrics: dict):
+    """
+    A user-defined callback function for reporting/plotting metrics
+    """
     times.append(datetime.now())
     wandb.log(metrics)
 
@@ -88,9 +95,6 @@ train_fn = functools.partial(
 )
 
 times = [datetime.now()]
-
-
-# progress logger
 
 
 # train the algorithm
