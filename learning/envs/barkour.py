@@ -82,11 +82,11 @@ class BarkourEnv(PipelineEnv):
         scene_file: str = "scene_mjx.xml",
         **kwargs,
     ):
-        path = epath.Path(epath.resource_path("mujoco")) / (
-            "mjx/test_data/barkour_v0/assets"
-        )
+        _HERE = epath.Path(__file__).parent.parent.parent
+
+        path = _HERE / "assets" / "google_barkour_vb"
         # path = BARKOUR_ROOT_PATH / scene_file
-        sys = mjcf.load((path / "barkour_v0_mjx.xml").as_posix())
+        sys = mjcf.load((path / scene_file).as_posix())
         self._dt = 0.02  # this environment is 50 fps
         sys = sys.tree_replace({"opt.timestep": 0.004})
 
@@ -128,7 +128,6 @@ class BarkourEnv(PipelineEnv):
             mujoco.mj_name2id(sys.mj_model, mujoco.mjtObj.mjOBJ_SITE.value, f)
             for f in feet_site
         ]
-        print(f"{feet_site_id=}")
         assert not any(id_ == -1 for id_ in feet_site_id), "Site not found."
         self._feet_site_id = np.array(feet_site_id)
         lower_leg_body = [

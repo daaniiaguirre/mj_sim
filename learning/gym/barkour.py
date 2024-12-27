@@ -6,13 +6,11 @@ from typing import Callable
 import jax
 import tyro
 from brax import envs
-from brax.io import model
 from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs.barkour import BarkourEnv
 from utils.args import Args
-from utils.learning import generate_demo_video
 
 
 @dataclass(frozen=True)
@@ -90,15 +88,15 @@ metrics["time to train"] = times[-1].second - times[1].second
 wandb.log(metrics)
 
 # save model
-model.save_params(session_path / "model", params)
+# model.save_params(session_path / "model", params)
 
-# generate a short video demonstrating the capabilities of the policy
-demo_video_frames = generate_demo_video(
-    args=args,
-    make_inference_fn=make_inference_fn,
-    params=params,
-    session_path=session_path,
-)
+# # generate a short video demonstrating the capabilities of the policy
+# demo_video_frames = generate_demo_video(
+#     args=args,
+#     make_inference_fn=make_inference_fn,
+#     params=params,
+#     session_path=session_path,
+# )
 
-# send demo video to wandb
-wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+# # send demo video to wandb
+# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
