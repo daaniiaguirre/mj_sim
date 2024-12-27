@@ -1,4 +1,6 @@
 # custom
+Dockerfile
+docker_go.sh
 data/*
 sandbox.ipynb
 MUJOCO_LOG.TXT
