@@ -6,16 +6,18 @@ from typing import Callable
 import jax
 import tyro
 from brax import envs
+from brax.base import System
 from brax.io import model
 from brax.training.agents.ppo import networks as ppo_networks
 from brax.training.agents.ppo import train as ppo
 from flax.training import orbax_utils
+from jax import numpy as jp
 from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.barkour import BarkourEnv
 from utils.args import Args
-from utils.learning import create_data_directory, generate_demo_video
+from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
@@ -26,20 +28,21 @@ class BarkourArgs(Args):
 
     algo: Callable = ppo.train
     env_name: str = "barkour"
-    num_timesteps = 100_000_000
-    num_evals = 10
-    reward_scaling = 1
-    episode_length = 1000
-    normalize_observations = True
-    action_repeat = 1
-    unroll_length = 20
-    num_minibatches = 32
-    num_updates_per_batch = 4
-    discounting = 0.97
-    learning_rate = 3.0e-4
-    entropy_cost = 1e-2
-    num_envs = 8192
-    batch_size = 256
+    num_timesteps: int = 100_000_000
+    num_evals: int = 10
+    reward_scaling: int = 1
+    episode_length: int = 1000
+    normalize_observations: bool = True
+    action_repeat: int = 1
+    unroll_length: int = 20
+    num_minibatches: int = 32
+    num_updates_per_batch: int = 4
+    discounting: float = 0.97
+    learning_rate: float = 3.0e-4
+    entropy_cost: float = 1e-2
+    num_envs: int = 8192
+    batch_size: int = 256
+    seed: int = 0
 
 
 args = tyro.cli(BarkourArgs, description=__doc__)
@@ -85,11 +88,11 @@ def evaluation_callback(num_steps, metrics: dict):
     wandb.log(metrics)
 
 
-def domain_randomize(sys, rng):
+def domain_randomize(sys: System, rng: jp.ndarray):
     """Randomizes the mjx.Model."""
 
-    # @jax.vmap
-    def rand(rng):
+    @jax.vmap
+    def rand(rng: jp.ndarray):
         _, key = jax.random.split(rng, 2)
         # friction
         friction = jax.random.uniform(key, (1,), minval=0.6, maxval=1.4)
@@ -105,10 +108,7 @@ def domain_randomize(sys, rng):
         bias = sys.actuator_biasprm.at[:, 1].set(-param)
         return friction, gain, bias
 
-    # friction, gain, bias = rand(rng)
-
-    batched_rand = jax.vmap(rand, in_axes=(0, None))
-    friction, gain, bias, _ = batched_rand(rng, sys)
+    friction, gain, bias = rand(rng)
 
     in_axes = jax.tree_util.tree_map(lambda x: None, sys)
     in_axes = in_axes.tree_replace(
@@ -130,6 +130,7 @@ def domain_randomize(sys, rng):
     return sys, in_axes
 
 
+# define the size of my network
 make_networks_factory = functools.partial(
     ppo_networks.make_ppo_networks, policy_hidden_layer_sizes=(128, 128, 128, 128)
 )
@@ -151,7 +152,7 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     network_factory=make_networks_factory,
-    randomization_fn=domain_randomize,
+    # randomization_fn=domain_randomize,
     policy_params_fn=checkpoint_callback,
     seed=args.seed,
 )
@@ -174,12 +175,13 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-demo_video_frames = generate_demo_video(
-    args=args,
-    make_inference_fn=make_inference_fn,
-    params=params,
-    session_path=session_path,
-)
+# demo_video_frames = generate_demo_video(
+#     args=args,
+#     make_inference_fn=make_inference_fn,
+#     params=params,
+#     session_path=session_path,
+#     camera_name="tracking",
+# )
 
 # send demo video to wandb
-wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})

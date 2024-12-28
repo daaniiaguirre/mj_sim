@@ -2,7 +2,6 @@ from typing import Any, List, Sequence
 
 import jax
 import mujoco
-import numpy as np
 from brax import base, math
 from brax.base import Motion, Transform
 from brax.envs.base import PipelineEnv, State
@@ -129,7 +128,7 @@ class BarkourEnv(PipelineEnv):
             for f in feet_site
         ]
         assert not any(id_ == -1 for id_ in feet_site_id), "Site not found."
-        self._feet_site_id = np.array(feet_site_id)
+        self._feet_site_id = jp.array(feet_site_id)
         lower_leg_body = [
             "lower_leg_front_left",
             "lower_leg_hind_left",
@@ -141,7 +140,7 @@ class BarkourEnv(PipelineEnv):
             for l in lower_leg_body
         ]
         assert not any(id_ == -1 for id_ in lower_leg_body_id), "Body not found."
-        self._lower_leg_body_id = np.array(lower_leg_body_id)
+        self._lower_leg_body_id = jp.array(lower_leg_body_id)
         self._foot_radius = 0.0175
         self._nv = sys.nv
 
@@ -411,6 +410,6 @@ class BarkourEnv(PipelineEnv):
         camera: str | None = None,
         width: int = 240,
         height: int = 320,
-    ) -> Sequence[np.ndarray]:
+    ) -> Sequence[jp.ndarray]:
         camera = camera or "track"
         return super().render(trajectory, camera=camera, width=width, height=height)

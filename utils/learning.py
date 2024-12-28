@@ -3,12 +3,12 @@ from typing import Callable, Dict, List, Tuple
 
 import jax
 import mujoco as mj
+import mujoco.mjx as mjx
 import numpy as np
 from brax import envs
 from brax.io import model
 from brax.training.acme.running_statistics import RunningStatisticsState
 from jax import numpy as jp
-from mujoco import mjx
 
 from utils.args import Args
 
@@ -70,6 +70,7 @@ def generate_demo_video(
     session_path: Path,
     n_steps: int = 500,
     render_every: int = 2,
+    camera_name: str = "side",
 ) -> list[np.ndarray]:
     """
     Generates a demonstration video of a reinforcement learning agent's performance.
@@ -120,7 +121,7 @@ def generate_demo_video(
         mj.mj_step(mj_model, mj_data)  # Physics step using MuJoCo mj_step.
 
         if i % render_every == 0:
-            renderer.update_scene(mj_data, camera="side")
+            renderer.update_scene(mj_data, camera=camera_name)
             frames.append(renderer.render())
 
     frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
