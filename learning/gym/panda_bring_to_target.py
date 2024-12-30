@@ -28,24 +28,25 @@ class PandaBringToTargetArgs(Args):
 
     algo: Callable = ppo.train
     env_name: str = "panda_bring_to_target"
-    num_timesteps: int = 100_000_000
-    num_evals: int = 10
-    reward_scaling: int = 1
-    episode_length: int = 1000
+    num_timesteps: int = 1_000_000
+    # num_timesteps: int = 20_000_000
+    num_evals: int = 4
+    reward_scaling: int = 0.1
+    episode_length: int = 150
     normalize_observations: bool = True
     action_repeat: int = 1
-    unroll_length: int = 20
+    unroll_length: int = 10
     num_minibatches: int = 32
-    num_updates_per_batch: int = 4
+    num_updates_per_batch: int = 8
     discounting: float = 0.97
-    learning_rate: float = 3.0e-4
-    entropy_cost: float = 1e-2
-    num_envs: int = 8192
-    batch_size: int = 256
+    learning_rate: float = 1e-3
+    entropy_cost: float = 2e-2
+    num_envs: int = 2048
+    batch_size: int = 512
     seed: int = 0
 
 
-args = tyro.cli(PandaBringToTarget, description=__doc__)
+args = tyro.cli(PandaBringToTargetArgs, description=__doc__)
 
 session = wandb.init(
     # set the wandb project where this run will be logged
@@ -61,7 +62,7 @@ session_path = create_data_directory(
 
 # register enfironment
 envs.register_environment(args.env_name, PandaBringToTarget)
-env = envs.get_environment(args.env_name)
+env: PandaBringToTarget = envs.get_environment(args.env_name)
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
@@ -175,13 +176,11 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-# demo_video_frames = generate_demo_video(
-#     args=args,
-#     make_inference_fn=make_inference_fn,
-#     params=params,
-#     session_path=session_path,
-#     camera_name="tracking",
-# )
+demo_video_frames = env.get_demo_video(
+    model_path=session_path / "model",
+    make_inference_fn=make_inference_fn,
+    env_name=args.env_name,
+)
 
 # send demo video to wandb
-# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})

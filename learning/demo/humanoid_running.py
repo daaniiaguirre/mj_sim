@@ -39,7 +39,7 @@ jit_inference_fn = jax.jit(make_inference_fn(params))
 act_rng, rng = jax.random.split(rng)
 
 mj_model: mj.MjModel = eval_env.sys.mj_model
-mj_data = mujoco.MjData(mj_model)
+mj_data = mj.MjData(mj_model)
 
 
 def get_obs(data: mj.MjData) -> jp.ndarray:
@@ -62,7 +62,7 @@ def get_obs(data: mj.MjData) -> jp.ndarray:
 
 inference_fn = make_inference_fn(params)
 
-with mj.viewer.launch_passive(
+with mujoco.viewer.launch_passive(
     model=mj_model,
     data=mj_data,
     show_left_ui=False,
