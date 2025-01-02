@@ -1,6 +1,7 @@
 import functools
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 import jax
@@ -27,9 +28,8 @@ class BarkourArgs(Args):
     """
 
     algo: Callable = ppo.train
-    env_name: str = "barkour"
-    num_timesteps: int = 20_000_000
-    # num_timesteps: int = 100_000_000
+    env_name: str = Path(__file__).stem
+    num_timesteps: int = 100_000_000
     num_evals: int = 10
     reward_scaling: int = 1
     episode_length: int = 1000
@@ -176,7 +176,9 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-demo_video_frames = env.get_demo_video(make_inference_fn=make_inference_fn)
+demo_video_frames = env.get_demo_video(
+    make_inference_fn=make_inference_fn, params=params
+)
 
 # send demo video to wandb
 wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})

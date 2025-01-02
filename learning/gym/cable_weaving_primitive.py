@@ -1,6 +1,7 @@
 import functools
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 import jax
@@ -24,7 +25,7 @@ class CableWeavingPrimitiveArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    env_name: str = "cable_weaving_primitive"
+    env_name: str = Path(__file__).stem
     """Name of the environment to train on."""
 
 

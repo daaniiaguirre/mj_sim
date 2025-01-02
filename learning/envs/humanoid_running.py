@@ -3,6 +3,7 @@ from typing import Callable, List, Sequence
 import jax
 import mujoco
 import mujoco.mjx as mjx
+import numpy as np
 from brax import base
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
@@ -208,12 +209,15 @@ class HumanoidRunning(PipelineEnv):
     def get_demo_video(
         self,
         make_inference_fn: Callable,
+        params: tuple,
         n_steps: int = 500,
         render_every: int = 2,
-    ):
+    ) -> np.ndarray:
         jit_reset = jax.jit(self.reset)
-        jit_inference_fn = jax.jit(make_inference_fn)
         jit_step = jax.jit(self.step)
+        inference_fn = make_inference_fn(params)
+        jit_inference_fn = jax.jit(inference_fn)
+
         # initialize the state
         rng = jax.random.PRNGKey(0)
         state = jit_reset(rng)
@@ -225,7 +229,10 @@ class HumanoidRunning(PipelineEnv):
             state = jit_step(state, ctrl)
             rollout.append(state.pipeline_state)
 
-            if state.done:
-                break
+        # convert to numpy array
+        frames = np.array(self.render(rollout[::render_every]))
 
-        return self.render(rollout[::render_every])
+        # proper dimensions of frames
+        frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
+
+        return frames

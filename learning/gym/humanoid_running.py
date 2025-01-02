@@ -1,6 +1,7 @@
 import functools
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 import jax
@@ -23,11 +24,10 @@ class HumanoidArgs(Args):
     Configuration arguments for training and environment setup.
     """
 
+    env_name: str = Path(__file__).stem
+
     algo: Callable = ppo.train
     """Algorithm to use for training."""
-
-    env_name: str = "humanoid"
-    """Name of the environment to train on."""
 
 
 args = tyro.cli(HumanoidArgs, description=__doc__)
@@ -113,7 +113,9 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-demo_video_frames = env.get_demo_video(make_inference_fn=make_inference_fn)
+demo_video_frames = env.get_demo_video(
+    make_inference_fn=make_inference_fn, params=params
+)
 
 # send demo video to wandb
 wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})

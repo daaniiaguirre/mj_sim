@@ -1,6 +1,7 @@
 import functools
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Callable
 
 import jax
@@ -27,7 +28,7 @@ class PandaBringToTargetArgs(Args):
     """
 
     algo: Callable = ppo.train
-    env_name: str = "panda_bring_to_target"
+    env_name: str = Path(__file__).stem
     num_timesteps: int = 1_000_000
     # num_timesteps: int = 20_000_000
     num_evals: int = 4

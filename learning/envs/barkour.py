@@ -2,6 +2,7 @@ from typing import Any, Callable, List, Sequence
 
 import jax
 import mujoco
+import numpy as np
 from brax import base, math
 from brax.base import Motion, Transform
 from brax.envs.base import PipelineEnv, State
@@ -417,15 +418,25 @@ class BarkourEnv(PipelineEnv):
     def get_demo_video(
         self,
         make_inference_fn: Callable,
+        params: tuple,
         n_steps: int = 500,
         render_every: int = 2,
-    ):
+    ) -> np.ndarray:
         jit_reset = jax.jit(self.reset)
-        jit_inference_fn = jax.jit(make_inference_fn)
         jit_step = jax.jit(self.step)
+        inference_fn = make_inference_fn(params)
+        jit_inference_fn = jax.jit(inference_fn)
+
+        x_vel = 1.0
+        y_vel = 0.0
+        ang_vel = -0.5
+
+        the_command = jp.array([x_vel, y_vel, ang_vel])
+
         # initialize the state
         rng = jax.random.PRNGKey(0)
         state = jit_reset(rng)
+        state.info["command"] = the_command
         rollout = [state.pipeline_state]
 
         for i in range(n_steps):
@@ -434,7 +445,10 @@ class BarkourEnv(PipelineEnv):
             state = jit_step(state, ctrl)
             rollout.append(state.pipeline_state)
 
-            if state.done:
-                break
+        # convert to numpy array
+        frames = np.array(self.render(rollout[::render_every], camera="track"))
 
-        return self.render(rollout[::render_every])
+        # proper dimensions of frames
+        frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
+
+        return frames
