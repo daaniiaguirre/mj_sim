@@ -28,7 +28,8 @@ class BarkourArgs(Args):
 
     algo: Callable = ppo.train
     env_name: str = "barkour"
-    num_timesteps: int = 100_000_000
+    num_timesteps: int = 20_000_000
+    # num_timesteps: int = 100_000_000
     num_evals: int = 10
     reward_scaling: int = 1
     episode_length: int = 1000
@@ -61,7 +62,7 @@ session_path = create_data_directory(
 
 # register enfironment
 envs.register_environment(args.env_name, BarkourEnv)
-env = envs.get_environment(args.env_name)
+env: BarkourEnv = envs.get_environment(args.env_name)
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
@@ -175,13 +176,7 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-# demo_video_frames = generate_demo_video(
-#     args=args,
-#     make_inference_fn=make_inference_fn,
-#     params=params,
-#     session_path=session_path,
-#     camera_name="tracking",
-# )
+demo_video_frames = env.get_demo_video(make_inference_fn=make_inference_fn)
 
 # send demo video to wandb
-# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})

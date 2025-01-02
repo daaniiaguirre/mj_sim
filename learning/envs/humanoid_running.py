@@ -1,6 +1,9 @@
+from typing import Callable, List, Sequence
+
 import jax
 import mujoco
 import mujoco.mjx as mjx
+from brax import base
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils import epath
@@ -191,3 +194,38 @@ class HumanoidRunning(PipelineEnv):
                 data.qfrc_actuator,
             ]
         )
+
+    def render(
+        self,
+        trajectory: List[base.State],
+        camera: str | None = None,
+        width: int = 240,
+        height: int = 320,
+    ) -> Sequence[jp.ndarray]:
+        camera = camera or "side"
+        return super().render(trajectory, camera=camera, width=width, height=height)
+
+    def get_demo_video(
+        self,
+        make_inference_fn: Callable,
+        n_steps: int = 500,
+        render_every: int = 2,
+    ):
+        jit_reset = jax.jit(self.reset)
+        jit_inference_fn = jax.jit(make_inference_fn)
+        jit_step = jax.jit(self.step)
+        # initialize the state
+        rng = jax.random.PRNGKey(0)
+        state = jit_reset(rng)
+        rollout = [state.pipeline_state]
+
+        for i in range(n_steps):
+            act_rng, rng = jax.random.split(rng)
+            ctrl, _ = jit_inference_fn(state.obs, act_rng)
+            state = jit_step(state, ctrl)
+            rollout.append(state.pipeline_state)
+
+            if state.done:
+                break
+
+        return self.render(rollout[::render_every])
