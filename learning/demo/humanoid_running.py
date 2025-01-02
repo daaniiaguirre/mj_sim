@@ -15,7 +15,7 @@ from utils.learning import get_dimensions_from_params
 
 _LEARNING = Path(__file__).parent.parent
 
-_MODEL = _LEARNING / "docs" / "model.pickle"
+_MODEL = _LEARNING / "docs" / "humanoid_running"
 
 params = model.load_params(_MODEL)
 

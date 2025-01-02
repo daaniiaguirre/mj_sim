@@ -1,15 +1,11 @@
-import time
-from pathlib import Path
 from typing import Any, Callable, Optional, Tuple
 
 import jax
 import mujoco
-import mujoco as mj
 import numpy as np
-from brax import envs
 from brax.base import System
 from brax.envs.base import PipelineEnv, State
-from brax.io import mjcf, model
+from brax.io import mjcf
 from etils import epath
 from jax import numpy as jp
 from ml_collections import ConfigDict, config_dict
@@ -249,102 +245,31 @@ class PandaBringToTarget(PipelineEnv):
 
     def get_demo_video(
         self,
-        model_path: Path,
         make_inference_fn: Callable,
-        env_name: str,
+        params: tuple,
         n_steps: int = 500,
         render_every: int = 2,
-    ):
-        """
-        Generate a video of a simulated environment using a Mujoco model and an inference function.
-
-        Args:
-            model_path (Path): Path to the trained model parameters.
-            make_inference_fn (Callable): Function to generate the inference function from model parameters.
-            env_name (str): Name of the environment.
-            n_steps (int, optional): Total number of simulation steps. Defaults to 500.
-            render_every (int, optional): Render frame every this many steps. Defaults to 2.
-
-        Returns:
-            np.ndarray: Video frames in (n_frames, height, width, channels).
-        """
-
-        def _get_obs(data: mj.MjData, info: dict[str, Any]) -> jax.Array:
-            gripper_pos = data.site_xpos[self._gripper_site]
-            gripper_mat = data.site_xmat[self._gripper_site].ravel()
-            obs = jp.concatenate(
-                [
-                    data.qpos,
-                    data.qvel,
-                    gripper_pos,
-                    gripper_mat[3:],
-                    data.xmat[self._box_body].ravel()[3:],
-                    data.xpos[self._box_body] - data.site_xpos[self._gripper_site],
-                    info["target_pos"] - data.xpos[self._box_body],
-                    data.ctrl - data.qpos[self._robot_qposadr[:-1]],
-                ]
-            )
-
-            return obs
-
-        self._init_box_pos = np.array(
-            self._init_q[self._box_qposadr : self._box_qposadr + 3],
-            dtype=jp.float32,
-        )
-
-        target_pos = (
-            np.random.uniform(
-                size=3,
-                low=np.array([-0.2, -0.2, 0.2]),
-                high=np.array([0.2, 0.2, 0.4]),
-            )
-            + self._init_box_pos
-        )
-
-        self.info = {"target_pos": target_pos, "reached_box": 0.0}
-
-        # Load parameters and initialize inference function
-        params = model.load_params(model_path)
+    ) -> np.ndarray:
+        jit_reset = jax.jit(self.reset)
+        jit_step = jax.jit(self.step)
         inference_fn = make_inference_fn(params)
         jit_inference_fn = jax.jit(inference_fn)
 
-        # Setup environment
-        eval_env = envs.get_environment(env_name)
+        # initialize the state
         rng = jax.random.PRNGKey(0)
+        state = jit_reset(rng)
+        rollout = [state.pipeline_state]
 
-        # Initialize Mujoco model and data
-        mj_model: mj.MjModel = eval_env.sys.mj_model
-        mj_data = mj.MjData(mj_model)
-
-        # Setup Mujoco renderer
-        renderer = mj.Renderer(mj_model)
-
-        frames = []
-        ctrl = jp.zeros(mj_model.nu)
-
-        for step in range(n_steps):
-            # Split RNG for reproducibility
+        for i in range(n_steps):
             act_rng, rng = jax.random.split(rng)
+            ctrl, _ = jit_inference_fn(state.obs, act_rng)
+            state = jit_step(state, ctrl)
+            rollout.append(state.pipeline_state)
 
-            # Get observations and compute actions
-            obs = _get_obs(mj_data, self.info)
-            ctrl, _ = jit_inference_fn(obs, act_rng)
+        # convert to numpy array
+        frames = np.array(self.render(rollout[::render_every]))
 
-            # Apply control and step the simulation
-            mj_data.ctrl = ctrl
-            mj.mj_step(mj_model, mj_data)
-
-            # Render frames at specified intervals
-            if step % render_every == 0:
-                renderer.update_scene(mj_data, camera=self.camera_name)
-                frames.append(renderer.render())
-
-            # Optional: Introduce timekeeping to better match simulation timestep
-            step_start = time.time()
-            time_until_next_step = mj_model.opt.timestep - (time.time() - step_start)
-            if time_until_next_step > 0:
-                time.sleep(time_until_next_step)
-
-        # Convert frames to desired format
+        # proper dimensions of frames
         frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
+
         return frames

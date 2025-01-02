@@ -29,8 +29,8 @@ class PandaBringToTargetArgs(Args):
 
     algo: Callable = ppo.train
     env_name: str = Path(__file__).stem
-    num_timesteps: int = 1_000_000
-    # num_timesteps: int = 20_000_000
+    # num_timesteps: int = 1_000_000
+    num_timesteps: int = 20_000_000
     num_evals: int = 4
     reward_scaling: int = 0.1
     episode_length: int = 150
@@ -178,9 +178,7 @@ model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
 demo_video_frames = env.get_demo_video(
-    model_path=session_path / "model",
-    make_inference_fn=make_inference_fn,
-    env_name=args.env_name,
+    make_inference_fn=make_inference_fn, params=params
 )
 
 # send demo video to wandb
