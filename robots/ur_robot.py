@@ -543,6 +543,9 @@ class URRobot(BaseRobot):
                 T (Union[sm.SE3, List]): List of desired end-effector poses in the base frame.
         """
         # add task poses to the robot task queue
+
         for task_pose in T:
             self.controller.T_target = task_pose
+            x = self.controller.step()
+            self.set_ctrl(x)
             sleep(self.model.opt.timestep, ss, self.model)

@@ -18,7 +18,6 @@ from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import ObjType, get_names
-from utils.sm import make_tf
 
 
 class MjSim(BaseSim):
@@ -43,9 +42,7 @@ class MjSim(BaseSim):
 
         self.dmp.load(self.pose_matrices)
 
-        p, v, a, q, w, dw = self.dmp.rollout(self.dmp.ts, self.dmp.tau)
-
-        self.tasks = [self.move]
+        self.tasks = [self.spin]
 
     def df_2_se3(self, df: pd.DataFrame, pose_columns_prefix: str) -> List[sm.SE3]:
         """
@@ -185,12 +182,16 @@ class MjSim(BaseSim):
             )
             ss.step()
 
-    def move(self, ss: SimSync):
-        for i in range(len(self.dmp.ts)):
-            x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
-            p, v, a, q, w, dw = self.dmp.step(x, self.dmp.dt, self.dmp.tau)
-            T = make_tf(pos=p, ori=q)
-            self.ur5e.controller.T_target = T
+    def spin(self, ss: SimSync):
+        T_new = [sm.SE3.Rz(np.pi) @ T for T in self.pose_matrices]
+        self.ur5e.move_l(T_new[0], ss)
+        self.ur5e.move_traj(T_new[::2], ss)
+
+        # to keep the robot in place after having performed the dmp motion
+        self.ur5e.controller.T_target = T_new[-1]
+        while True:
+            tau = self.ur5e.controller.step()
+            self.ur5e.set_ctrl(tau)
             ss.step()
 
     @property
