@@ -11,10 +11,8 @@ import spatialmath as sm
 import spatialmath.base as smb
 from mujoco import minimize
 
-from ctrl.diffik.diffik import DiffIk
-from ctrl.opspace.opspace import OpSpace
-
 # from ctrl.dmp_position import DMPPosition
+from ctrl.base_ctrl import BaseController
 from robots.base_robot import BaseRobot
 from sims.base_sim import SimSync, sleep
 from utils.mj import (
@@ -34,7 +32,10 @@ class URRobot(BaseRobot):
         UR10e = "ur10e"
 
     def __init__(
-        self, model: mj.MjModel, data: mj.MjData, robot_type: Type = Type.UR5e
+        self,
+        model: mj.MjModel,
+        data: mj.MjData,
+        robot_type: Type = Type.UR5e,
     ) -> None:
         self._data = data
         self._model = model
@@ -47,8 +48,7 @@ class URRobot(BaseRobot):
         self._info = RobotInfo(self._model, self.name)
 
         self.tcp_id = name2id(self._model, f"{self.name}/attachment_site", ObjType.SITE)
-        self.controller = OpSpace(self)
-        self.controller = DiffIk(self)
+        self._controller = None
 
     def step(self):
         """
@@ -64,6 +64,14 @@ class URRobot(BaseRobot):
 
         x = self.controller.step()
         self.set_ctrl(x)
+
+    @property
+    def controller(self) -> Optional[BaseController]:
+        return self._controller
+
+    @controller.setter
+    def controller(self, new_controller) -> None:
+        self._controller = new_controller
 
     @property
     def info(self) -> RobotInfo:
@@ -408,6 +416,15 @@ class URRobot(BaseRobot):
         Returns:
                 success (bool): True if the move succeeds and False otherwise.
         """
+
+        if self.controller is None:
+            raise Exception("""
+                            You attempted to send a command to the robot without a controller, set a controller 
+                            ur5e.controller = DiffIk(ur5e)
+                            or
+                            ur5e.controller = OpSpace(ur5e)
+                            """)
+
         success = True
 
         # get the tcp pose in base frame
@@ -471,6 +488,15 @@ class URRobot(BaseRobot):
         Returns:
                 success (bool): True if the move succeeds and False otherwise.
         """
+
+        if self.controller is None:
+            raise Exception("""
+                            You attempted to send a command to the robot without a controller, set a controller 
+                            ur5e.controller = DiffIk(ur5e)
+                            or
+                            ur5e.controller = OpSpace(ur5e)
+                            """)
+
         success = True
 
         current_q = self.q

@@ -11,6 +11,7 @@ import numpy as np
 import spatialmath as sm
 from dm_control import mjcf
 
+from ctrl.opspace.opspace import OpSpace
 from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
@@ -29,8 +30,10 @@ class MjSim(BaseSim):
         # UR5e robot interface
         self.ur5e = URRobot(self._model, self._data, robot_type=URRobot.Type.UR5e)
 
-        # self.tasks = [self.move]
-        self.tasks = [self.move, self.log]
+        # give the robot the opspace controller
+        self.ur5e.controller = OpSpace(self.ur5e)
+
+        self.tasks = [self.move]
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root
@@ -39,7 +42,7 @@ class MjSim(BaseSim):
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
-        # spawn ur5e
+        # get ur5e
         _XML_UR5E = Path(_HERE / "assets/universal_robots_ur5e/ur5e.xml")
         ur5e = mjcf.from_path(_XML_UR5E)
         ur5e_base = ur5e.worldbody.find("body", "base")
@@ -54,6 +57,47 @@ class MjSim(BaseSim):
             0.0012299899999999998,
             0.98007799,
         ]  # from hand to table calibration
+
+        # Get the actuator root element
+        actuator_root = ur5e.actuator
+
+        names_and_joints = []
+        # save all the actuator names, joints they link to and classes
+        for general_actuator in actuator_root.all_children():
+            names_and_joints.append(
+                (
+                    general_actuator.name,
+                    general_actuator.joint.name,
+                    general_actuator.dclass.dclass
+                    if not isinstance(general_actuator.dclass, list)
+                    else general_actuator.dclass[0].dclass,
+                )
+            )
+
+        # remove all the general actuators
+        for general_actuator in actuator_root.all_children():
+            actuator_root.remove(general_actuator)
+
+        # List of actuators with their new kp and kv values
+        actuator_config: dict = {
+            "shoulder_pan": {"ctrlrange": "-150 150"},
+            "shoulder_lift": {"ctrlrange": "-150 150"},
+            "elbow": {"ctrlrange": "-150 150"},
+            "wrist_1": {"ctrlrange": "-28 28"},
+            "wrist_2": {"ctrlrange": "-28 28"},
+            "wrist_3": {"ctrlrange": "-28 28"},
+        }
+
+        # create position actuators instead
+        for name, joint, dclass in names_and_joints:
+            # Create a new position actuator with kp and kv
+            actuator_root.add(
+                "motor",
+                name=name,
+                joint=joint,
+                dclass=dclass,
+                ctrlrange=actuator_config[name]["ctrlrange"],
+            )
 
         scene.attach(ur5e)
 
@@ -85,10 +129,12 @@ class MjSim(BaseSim):
         return m, d
 
     def move(self, ss: SimSync):
-        self.ur5e.move_l(sm.SE3.Tz(-0.46) @ self.ur5e.get_ee_pose(), ss)
+        T0 = self.ur5e.get_ee_pose()
+        self.ur5e.move_l(sm.SE3.Tz(-0.30) @ T0, ss)
+        T0 = self.ur5e.get_ee_pose()
         while True:
-            self.ur5e.move_l(sm.SE3.Tz(0.1) @ self.ur5e.get_ee_pose(), ss)
-            self.ur5e.move_l(sm.SE3.Tz(-0.1) @ self.ur5e.get_ee_pose(), ss)
+            self.ur5e.move_l(sm.SE3.Tz(0.1) @ T0, ss)
+            self.ur5e.move_l(sm.SE3.Tz(-0.1) @ T0, ss)
 
     def log(self, ss: SimSync):
         while True:
@@ -96,6 +142,10 @@ class MjSim(BaseSim):
                 "UR5e force/torque measurement: ",
                 np.array_str(self.ur5e.w, precision=2, suppress_small=True),
             )
+            ss.step()
+
+    def spin(self, ss: SimSync):
+        while True:
             ss.step()
 
     @property

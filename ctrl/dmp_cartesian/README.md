@@ -1,6 +1,6 @@
-# CartesianDMP Documentation
+# DMPCartesian Documentation
 
-The `CartesianDMP` class implements a Cartesian Dynamic Movement Primitive (DMP) for controlling the position and orientation of a robotic end-effector. This README explains the mathematical principles behind the class.
+The `DMPCartesian` class implements a Cartesian Dynamic Movement Primitive (DMP) for controlling the position and orientation of a robotic end-effector. This README explains the mathematical principles behind the class.
 
 ## Dynamic Movement Primitives Overview
 
@@ -75,23 +75,52 @@ Training the DMP involves finding the weights $w_i$ that minimize the error betw
 
 ## Usage
 
-To use the `CartesianDMP`:
+To use the `DMPCartesian`:
 
-1. **Initialization**: Instantiate the `CartesianDMP` with appropriate parameters.
+1. **Initialization**: Instantiate the `DMPCartesian` with appropriate parameters.
 2. **Training**: Use the `train` method to train the DMP with desired position and orientation trajectories.
 3. **Execution**: Use the `step` or `rollout` methods to generate the position and orientation trajectories based on the trained model.
 
 ## Example
 
+a real demonstration was recorded and can be found in [demonstration.csv](public/demonstration.csv).
+
+execution in simulation
+
+see execution
+![here](here.png)
+
+
+
+![here](/public/3d-plot-cartesian.png){ width=10% }
+
+
+error logging can be seen here
+
+|  Positional error   | Orientational error     |
+| --- | --- |
+| ![here](/public/dmp_cartesian_position_error.png)    | ![here](/public/dmp_cartesian_orientation_error.png)    |
+
+
+
+<!-- ![here](/public/3d-plot-cartesian.png) -->
+<!-- [<img src="/public/3d-plot-cartesian.png" width="250"/>](/public/3d-plot-cartesian.png) -->
+<!-- <img src="public/3d-plot-cartesian.png" alt="3d-plot-cartesian" width="200"/> -->
+
+Let's say we have a trajectory shown in 
+
 ```python
-# Initialize CartesianDMP
-dmp = CartesianDMP(n_bfs=20, alpha=48.0)
+# Initialize DMPCartesian
+dmp = DMPCartesian()
 
 # Train the DMP
 dmp.train(positions, quaternions, ts, tau)
 
 # Generate a trajectory
 positions, velocities, accelerations, quaternions, angular_velocities, angular_accelerations = dmp.rollout(ts, tau)
+
+for
+
 ```
 
-In this way, the `CartesianDMP` class provides a mathematical framework for learning and reproducing complex robotic movements in Cartesian space.
+In this way, the `DMPCartesian` class provides a mathematical framework for learning and reproducing complex robotic movements in Cartesian space.

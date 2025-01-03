@@ -5,8 +5,8 @@ Some of the examples presented in this work can be found as MJX tutorial example
 
 |   |   |
 |---|---|
-| ![here](docs/humanoid_running.gif)  | ![here](docs/humanoid_running.gif)  |
-| ![here](docs/humanoid_running.gif)  | ![here](docs/humanoid_running.gif)  |
+| ![here](docs/humanoid_running.gif)  | ![here](docs/panda_bring_to_target.gif)  |
+| ![here](docs/barkour.gif)  | ![here](docs/barkour_continued.gif)  |
 
 
 ## Prerequisites
