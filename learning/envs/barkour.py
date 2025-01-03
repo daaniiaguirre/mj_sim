@@ -409,8 +409,8 @@ class BarkourEnv(PipelineEnv):
         self,
         trajectory: List[base.State],
         camera: str | None = None,
-        width: int = 240,
-        height: int = 320,
+        width: int = 320,
+        height: int = 240,
     ) -> Sequence[jp.ndarray]:
         camera = camera or "track"
         return super().render(trajectory, camera=camera, width=width, height=height)
