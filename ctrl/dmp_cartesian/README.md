@@ -83,44 +83,57 @@ To use the `DMPCartesian`:
 
 ## Example
 
-a real demonstration was recorded and can be found in [demonstration.csv](public/demonstration.csv).
+A real demonstration was recorded and can be found in [demonstration.csv](public/demonstration.csv). This demonstration can be seen plotted and execution in MuJoCo below.
 
-execution in simulation
-
-see execution
-![here](here.png)
-
+| <div style="width:870px">Execution of trajectory in MuJoCo</div>                                     | <div style="width:300px">Plot of 3D position trajectory</div>                                       |
+| ------------------------------------------------------ | --------------------------------------------------------- |
+| ![here](/public/docs/ur5e_dmp_cartesianonline-video-cutter.com-ezgif.com-video-to-gif-converter.gif) | ![here](/public/docs/3d-plot-cartesian.png) |
 
 
-![here](/public/3d-plot-cartesian.png){ width=10% }
-
-
-error logging can be seen here
+The errors when executing this trajectory can be seen below for the position and orientation
 
 |  Positional error   | Orientational error     |
 | --- | --- |
-| ![here](/public/dmp_cartesian_position_error.png)    | ![here](/public/dmp_cartesian_orientation_error.png)    |
+| ![here](/public/docs/dmp_cartesian_position_error.png)    | ![here](/public/docs/dmp_cartesian_orientation_error.png)    |
 
 
-
-<!-- ![here](/public/3d-plot-cartesian.png) -->
-<!-- [<img src="/public/3d-plot-cartesian.png" width="250"/>](/public/3d-plot-cartesian.png) -->
-<!-- <img src="public/3d-plot-cartesian.png" alt="3d-plot-cartesian" width="200"/> -->
-
-Let's say we have a trajectory shown in 
-
+To run a demo, stand in the root and run this simulation
 ```python
-# Initialize DMPCartesian
-dmp = DMPCartesian()
-
-# Train the DMP
-dmp.train(positions, quaternions, ts, tau)
-
-# Generate a trajectory
-positions, velocities, accelerations, quaternions, angular_velocities, angular_accelerations = dmp.rollout(ts, tau)
-
-for
-
+python -m sims.dmp_cartesian_ur5e
 ```
 
-In this way, the `DMPCartesian` class provides a mathematical framework for learning and reproducing complex robotic movements in Cartesian space.
+You can apply the `DMPCartesian` class as shown below
+
+```python
+# initialize DMPCartesian
+dmp = DMPCartesian()
+
+# load in teh trajectory 
+Traj = load_path(path)
+
+# load in the trajecotry
+dmp.load(Traj)
+```
+You now have two options
+
+ 1. Perform a rollout and gain the entire DMP generated trajectory
+    ```python
+    p, v, a, q, w, dw = self.dmp.rollout(self.dmp.ts, self.dmp.tau)
+    ```
+    here each of these elements are lists of positions, velocities, accelerations etc.
+
+ 2. Step through the DMP generated trajectory 
+    ```python
+    # steo the canonical system
+    x = self.dmp.cs.step(self.dmp.dt, self.dmp.tau)
+    # use phase variable x to step the DMP. The output is one position, velocity, acceleration etc.
+    # you can also introduce optional force disturbances to the DMP
+    p, v, a, q, w, dw = self.dmp.step(
+        x,
+        self.dmp.dt,
+        self.dmp.tau,
+        # force_disturbance=np.array([0, 0, 0]),
+        # torque_disturbance=np.array([0, 0, 0]),
+    )
+    ```
+

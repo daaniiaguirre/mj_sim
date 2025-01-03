@@ -61,7 +61,7 @@ class DMPCartesian:
         force_disturbance: np.ndarray = np.array([0, 0, 0]),
         torque_disturbance: np.ndarray = np.array([0, 0, 0]),
     ) -> Tuple[
-        np.ndarray, np.ndarray, np.ndarray, sm.UnitQuaternion, np.ndarray, np.ndarray
+        np.ndarray, np.ndarray, np.ndarray, np.quaternion, np.ndarray, np.ndarray
     ]:
         """
         Perform a single DMP step.
@@ -74,7 +74,7 @@ class DMPCartesian:
          - torque_disturbance (np.ndarray): External torque disturbance.
 
         Returns:
-        Tuple[np.ndarray, np.ndarray, np.ndarray, sm.UnitQuaternion, np.ndarray, np.ndarray]:
+        Tuple[np.ndarray, np.ndarray, np.ndarray, np.quaternion, np.ndarray, np.ndarray]:
             Position, velocity, and acceleration of position DMP.
             Orientation, angular velocity, and angular acceleration of quaternion DMP.
         """

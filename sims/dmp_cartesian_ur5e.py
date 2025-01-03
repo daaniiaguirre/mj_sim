@@ -17,7 +17,9 @@ from ctrl.opspace.opspace import OpSpace
 from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils.math import npq2np
 from utils.mj import ObjType, get_names
+from utils.sm import make_tf
 
 
 class MjSim(BaseSim):
@@ -36,11 +38,15 @@ class MjSim(BaseSim):
         self.ur5e.controller = OpSpace(self.ur5e)
 
         # load in demonstration
-        df = pd.read_csv("public/demonstration.csv")
+        df = pd.read_csv("public/docs/demonstration.csv")
         self.dmp = DMPCartesian()
         self.pose_matrices = self.df_2_se3(df, "actual_TCP_pose")
 
         self.dmp.load(self.pose_matrices)
+
+        p, v, a, q, w, dw = self.dmp.rollout(self.dmp.ts, self.dmp.tau)
+
+        self.dmp_poses = [make_tf(p[i], npq2np(q[i])) for i in range(len(p))]
 
         self.tasks = [self.spin]
 
@@ -183,7 +189,7 @@ class MjSim(BaseSim):
             ss.step()
 
     def spin(self, ss: SimSync):
-        T_new = [sm.SE3.Rz(np.pi) @ T for T in self.pose_matrices]
+        T_new = [sm.SE3.Rz(np.pi) @ T for T in self.dmp_poses]
         self.ur5e.move_l(T_new[0], ss)
         self.ur5e.move_traj(T_new[::2], ss)
 
