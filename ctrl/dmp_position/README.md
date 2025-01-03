@@ -79,5 +79,9 @@ $$
 D_p = \text{diag}(g - y_0)
 $$
 
+# Examples
+
+For example usage see [dmp_cartesian](/ctrl/dmp_cartesian/README.md)
+
 ### Acknowledgements
 Implementation is based on the work `simple_dmp` by [Iñigo Iturrate](https://portal.findresearcher.sdu.dk/da/persons/i%C3%B1igo-iturrate)

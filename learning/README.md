@@ -3,16 +3,27 @@
 Some of the examples presented in this work can be found as MJX tutorial examples
 [here](https://colab.research.google.com/github/google-deepmind/mujoco/blob/main/mjx/tutorial.ipynb#scrollTo=jDJLcI0Bv5lD) from DeepMind.
 
+<center>
+
 |   |   |
 |---|---|
 | ![here](docs/humanoid_running.gif)  | ![here](docs/panda_bring_to_target.gif)  |
 | ![here](docs/barkour.gif)  | ![here](docs/barkour_continued.gif)  |
 
+</center>
 
 ## Prerequisites
 
-- for tracking progress and analytics we use [Weights and Biases](https://wandb.ai/site/) ([`wandb`](https://pypi.org/project/wandb/))
-- 
+- For tracking progress and analytics we use [Weights and Biases](https://wandb.ai/site/) ([`wandb`](https://pypi.org/project/wandb/)). Be therefore sure that you have an account (it's free)
+ - **Recommended**: it is recommended to run this 
+
+## Quick Starts
+
+To start training you can run examples by
+```bash
+python -m learning.gym.<file-name> # e.g. python -m learning.gym.humanoid_running
+```
+
 
 ## Getting Started
 
