@@ -419,11 +419,12 @@ class BarkourEnv(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
+        eval_env: "BarkourEnv",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:
-        jit_reset = jax.jit(self.reset)
-        jit_step = jax.jit(self.step)
+        jit_reset = jax.jit(eval_env.reset)
+        jit_step = jax.jit(eval_env.step)
         inference_fn = make_inference_fn(params)
         jit_inference_fn = jax.jit(inference_fn)
 
@@ -446,7 +447,7 @@ class BarkourEnv(PipelineEnv):
             rollout.append(state.pipeline_state)
 
         # convert to numpy array
-        frames = np.array(self.render(rollout[::render_every], camera="track"))
+        frames = np.array(eval_env.render(rollout[::render_every], camera="track"))
 
         # proper dimensions of frames
         frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))

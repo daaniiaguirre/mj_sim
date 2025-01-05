@@ -21,74 +21,6 @@ from utils.args import Args
 from utils.learning import create_data_directory
 
 
-@dataclass(frozen=True)
-class BarkourArgs(Args):
-    """
-    Configuration arguments for training and environment setup.
-    """
-
-    algo: Callable = ppo.train
-    env_name: str = Path(__file__).stem
-    num_timesteps: int = 100_000_000
-    num_evals: int = 10
-    reward_scaling: int = 1
-    episode_length: int = 1000
-    normalize_observations: bool = True
-    action_repeat: int = 1
-    unroll_length: int = 20
-    num_minibatches: int = 32
-    num_updates_per_batch: int = 4
-    discounting: float = 0.97
-    learning_rate: float = 3.0e-4
-    entropy_cost: float = 1e-2
-    num_envs: int = 8192
-    batch_size: int = 256
-    seed: int = 0
-
-
-args = tyro.cli(BarkourArgs, description=__doc__)
-
-session = wandb.init(
-    # set the wandb project where this run will be logged
-    project=args.env_name,
-    # track hyperparameters and run metadata
-    config=args,
-)
-
-# save path init
-session_path = create_data_directory(
-    environment_name=args.env_name, session_name=session.name
-)
-
-# register enfironment
-envs.register_environment(args.env_name, BarkourEnv)
-env: BarkourEnv = envs.get_environment(args.env_name)
-
-# define the jit reset/step functions
-jit_reset = jax.jit(env.reset)
-jit_step = jax.jit(env.step)
-
-
-def checkpoint_callback(current_step, make_policy, params):
-    """
-    A user-defined callback function that can be used for saving
-    policy checkpoints
-    """
-    # save checkpoints
-    orbax_checkpointer = ocp.PyTreeCheckpointer()
-    save_args = orbax_utils.save_args_from_target(params)
-    path = session_path / "checkpoints" / f"{current_step}"
-    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
-
-
-def evaluation_callback(num_steps, metrics: dict):
-    """
-    A user-defined callback function for reporting/plotting metrics
-    """
-    times.append(datetime.now())
-    wandb.log(metrics)
-
-
 def domain_randomize(sys: System, rng: jp.ndarray):
     """Randomizes the mjx.Model."""
 
@@ -131,6 +63,67 @@ def domain_randomize(sys: System, rng: jp.ndarray):
     return sys, in_axes
 
 
+@dataclass(frozen=True)
+class BarkourArgs(Args):
+    """
+    Configuration arguments for training and environment setup.
+    """
+
+    algo: Callable = ppo.train
+    env_name: str = Path(__file__).stem
+    num_timesteps: int = 1_000_000
+    # num_timesteps: int = 100_000_000
+    num_evals: int = 10
+    reward_scaling: int = 1
+    episode_length: int = 1000
+    normalize_observations: bool = True
+    action_repeat: int = 1
+    unroll_length: int = 20
+    num_minibatches: int = 32
+    num_updates_per_batch: int = 4
+    discounting: float = 0.97
+    learning_rate: float = 3.0e-4
+    entropy_cost: float = 1e-2
+    num_envs: int = 8192
+    batch_size: int = 256
+    seed: int = 0
+
+
+args = tyro.cli(BarkourArgs, description=__doc__)
+
+session = wandb.init(
+    # set the wandb project where this run will be logged
+    project=args.env_name,
+    # track hyperparameters and run metadata
+    config=args,
+)
+
+# save path init
+session_path = create_data_directory(
+    environment_name=args.env_name, session_name=session.name
+)
+
+
+def checkpoint_callback(current_step, make_policy, params):
+    """
+    A user-defined callback function that can be used for saving
+    policy checkpoints
+    """
+    # save checkpoints
+    orbax_checkpointer = ocp.PyTreeCheckpointer()
+    save_args = orbax_utils.save_args_from_target(params)
+    path = session_path / "checkpoints" / f"{current_step}"
+    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+
+
+def evaluation_callback(num_steps, metrics: dict):
+    """
+    A user-defined callback function for reporting/plotting metrics
+    """
+    times.append(datetime.now())
+    wandb.log(metrics)
+
+
 # define the size of my network
 make_networks_factory = functools.partial(
     ppo_networks.make_ppo_networks, policy_hidden_layer_sizes=(128, 128, 128, 128)
@@ -153,16 +146,25 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     network_factory=make_networks_factory,
-    # randomization_fn=domain_randomize,
+    randomization_fn=domain_randomize,
     policy_params_fn=checkpoint_callback,
     seed=args.seed,
 )
 
 times = [datetime.now()]
 
+# register enfironment
+envs.register_environment(args.env_name, BarkourEnv)
+env: BarkourEnv = envs.get_environment(args.env_name)
+eval_env = envs.get_environment(args.env_name)
+
+# define the jit reset/step functions
+jit_reset = jax.jit(env.reset)
+jit_step = jax.jit(env.step)
+
 # train the algorithm
 make_inference_fn, params, metrics = train_fn(
-    environment=env, progress_fn=evaluation_callback
+    environment=env, progress_fn=evaluation_callback, eval_env=eval_env
 )
 
 # add the training time and JIT time to metrics
@@ -176,8 +178,11 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
+# the eval_env is here parsed due to domain_randomization being applied in the training process
 demo_video_frames = env.get_demo_video(
-    make_inference_fn=make_inference_fn, params=params
+    make_inference_fn=make_inference_fn,
+    params=params,
+    eval_env=envs.get_environment(args.env_name),
 )
 
 # send demo video to wandb
