@@ -154,7 +154,7 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     network_factory=make_networks_factory,
-    # randomization_fn=domain_randomize,
+    randomization_fn=domain_randomize,
     policy_params_fn=checkpoint_callback,
     seed=args.seed,
 )

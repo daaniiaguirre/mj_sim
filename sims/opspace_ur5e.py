@@ -78,7 +78,8 @@ class MjSim(BaseSim):
         for general_actuator in actuator_root.all_children():
             actuator_root.remove(general_actuator)
 
-        # List of actuators with their new kp and kv values
+        # List of actuators (motors) with their control ranges (-tau_max, tau_max)
+        # https://www.universal-robots.com/articles/ur/robot-care-maintenance/max-joint-torques-cb3-and-e-series/
         actuator_config: dict = {
             "shoulder_pan": {"ctrlrange": "-150 150"},
             "shoulder_lift": {"ctrlrange": "-150 150"},
