@@ -71,8 +71,7 @@ class BarkourArgs(Args):
 
     algo: Callable = ppo.train
     env_name: str = Path(__file__).stem
-    num_timesteps: int = 1_000_000
-    # num_timesteps: int = 100_000_000
+    num_timesteps: int = 100_000_000
     num_evals: int = 10
     reward_scaling: int = 1
     episode_length: int = 1000
