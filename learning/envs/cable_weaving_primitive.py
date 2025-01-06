@@ -75,8 +75,6 @@ class CableWeavingPrimitive(PipelineEnv):
         # root
         _HERE = Path(__file__).parent.parent.parent
 
-        print(_HERE)
-
         # create keyframe file
         self.keyframe_path = Path(_HERE, "keyframes", "cable_weaving" + ".xml")
 
