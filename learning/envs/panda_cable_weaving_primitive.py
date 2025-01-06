@@ -125,23 +125,11 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         mocap_site.attach(panda_hand)
 
         # rgmc practice board
-        _XML_BOARD = Path(_HERE / "assets/rgmc_practice_task_board_2020/task_board.xml")
+        _XML_BOARD = Path(
+            _HERE / "assets/rgmc_practice_task_board_2020/task_board_mjx.xml"
+        )
         board = dm_mjcf.from_path(_XML_BOARD)
         scene.attach(board)
-
-        # attach site to usb_clamp
-        usb_clamp_body = board.find("body", "usb_clamp")
-        usb_clamp_body.add(
-            "site",
-            name="usb_clamp",
-            pos="0.36343917 0.173  0.0279117",
-            euler="0 0 1.57",
-        )
-
-        # make usb_clamp non colliding
-        usb_clamp_geom = board.find("geom", "usb_clamp")
-        usb_clamp_geom.contype = 0
-        usb_clamp_geom.conaffinity = 0
 
         # table
         _XML_TABLE = Path(_HERE / "assets/props/flexcell_top.xml")
@@ -151,9 +139,10 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         # cable
         _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
         cable = dm_mjcf.from_path(_XML_CABLE)
-        usb_clamp_site = board.find("site", "usb_clamp")
 
-        usb_clamp_site.attach(cable)
+        cable_body = cable.find("body", "cable")
+        cable_body.pos = [0.67521462, 0.27162106, 0.08657647]
+        scene.attach(cable)
 
         # add pseudo fingers
         rf = panda_hand.find("body", "right_finger")
