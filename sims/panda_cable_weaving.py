@@ -65,10 +65,10 @@ class MjSim(BaseSim):
             "o2": {"name": "task_board/wire_washer_1", "dir": "ccw"},
         }
 
-        # self.tasks = [self.spin]
-        self.tasks = [self.spin, self.weaving]
+        self.tasks = [self.spin]
+        # self.tasks = [self.spin, self.weaving]
 
-        load_keyframe(self.model, self.data, "unnamed_model/test", self.keyframe_path)
+        load_keyframe(self.model, self.data, "unnamed_model/s0_1", self.keyframe_path)
 
         self.h = 0.05
         self.theta = np.deg2rad(30)
@@ -128,23 +128,11 @@ class MjSim(BaseSim):
         mocap_site.attach(panda_hand)
 
         # rgmc practice board
-        _XML_BOARD = Path(_HERE / "assets/rgmc_practice_task_board_2020/task_board.xml")
+        _XML_BOARD = Path(
+            _HERE / "assets/rgmc_practice_task_board_2020/task_board_mjx.xml"
+        )
         board = mjcf.from_path(_XML_BOARD)
         scene.attach(board)
-
-        # attach site to usb_clamp
-        usb_clamp_body = board.find("body", "usb_clamp")
-        usb_clamp_body.add(
-            "site",
-            name="usb_clamp",
-            pos="0.36343917 0.173  0.0279117",
-            euler="0 0 1.57",
-        )
-
-        # make usb_clamp non colliding
-        usb_clamp_geom = board.find("geom", "usb_clamp")
-        usb_clamp_geom.contype = 0
-        usb_clamp_geom.conaffinity = 0
 
         # table
         _XML_TABLE = Path(_HERE / "assets/props/flexcell_top.xml")
@@ -154,9 +142,10 @@ class MjSim(BaseSim):
         # cable
         _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
         cable = mjcf.from_path(_XML_CABLE)
-        usb_clamp_site = board.find("site", "usb_clamp")
 
-        usb_clamp_site.attach(cable)
+        cable_body = cable.find("body", "cable")
+        cable_body.pos = [0.67521462, 0.27162106, 0.08657647]
+        scene.attach(cable)
 
         # add pseudo fingers
         rf = panda_hand.find("body", "right_finger")
@@ -266,8 +255,8 @@ class MjSim(BaseSim):
             self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
 
             if i == 1:
-                print("--")
                 return
+
             # lift up the cable
             T = self.opp1(self.h, o_name, T_init=T)
             self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
