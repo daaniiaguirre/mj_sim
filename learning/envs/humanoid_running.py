@@ -182,6 +182,7 @@ class HumanoidRunning(PipelineEnv):
             jp.ndarray: Observation vector.
         """
         position = data.qpos
+
         if self._exclude_current_positions_from_observation:
             position = position[2:]
 
