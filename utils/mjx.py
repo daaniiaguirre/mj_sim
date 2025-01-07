@@ -47,7 +47,7 @@ def make_tf(pos: jp.ndarray, ori: jp.ndarray) -> jaxl.SE3:
     # Set translation part
     T = T.at[:3, 3].set(pos)
 
-    return jaxl.SE3(T)
+    return jaxl.SE3.from_matrix(T)
 
 
 def get_contact_states(model: mjx.Model, data: mjx.Data):

@@ -395,29 +395,43 @@ class PandaCableWeavingPrimitive(PipelineEnv):
             umjx.get_pose(self.mj_model, data, cn, ObjType.GEOM)
             for cn in self.cable_names
         ]
-        print(f"{cable_poses=}")
+        # print(f"{cable_poses=}")
 
         # get gripper ee pose
         T_w_tcp = self.gripper.get_ee_pose(data)
-        print(f"{T_w_tcp=}")
+        # print(f"{T_w_tcp=}")
 
-        l = []
-        T_w_tcp = T_w_tcp.as_matrix()[:3, 3]
-        for cp in cable_poses:
-            cp = cp.as_matrix()[:3, 3]
-            dt = jp.linalg.norm(cp[:3] - T_w_tcp[:3])
-            print(f"{dt=}")
-            l.append(dt)
+        # l = []
+        # t_w_tcp = T_w_tcp.as_matrix()[:3, 3]
+        # T_mat = T_w_tcp.as_matrix()
+
+        # print(f"{T_mat=}")
+
+        # t_w_tcp = T_mat[:3, -1]  # Get the translation vector
+        # for cp in cable_poses:
+        #     dt = jp.linalg.norm(cp.translation() - T_w_tcp.translation())
+        #     print("Shape of cp.as_matrix():", cp.as_matrix().shape)
+        #     print("Shape of T_w_tcp.as_matrix():", T_w_tcp.as_matrix().shape)
+        #     print("Shape of cp.translation():", cp.translation().shape)
+        #     print("Shape of T_w_tcp.translation():", T_w_tcp.translation().shape)
+        #     dt1 = jp.linalg.norm(cp.as_matrix()[:3, 3] - T_w_tcp.as_matrix()[:3, 3])
+        #     dt2 = jp.linalg.norm(cp.translation() - T_w_tcp.translation())
+        #     l.append(dt)
         # print(f"{dT=}")
-        dT = jp.array(dt)
-        print(f"{dT=}")
+        # dT = jp.array(dt)
+        # print(f"{dT=}")
         # compute the euclidean distance between each cable segment and the tcp
-        # dT = jp.array(
-        #     [
-        #         jp.linalg.norm(cp.translation() - T_w_tcp.translation())
-        #         for cp in cable_poses
-        #     ]
-        # )
+        dT = jp.array(
+            [
+                jp.linalg.norm(cp.translation() - T_w_tcp.translation())
+                for cp in cable_poses
+            ]
+        )
+
+        # TODO: Figure out how to perform slicing with array? meaning jax scalar
+
+        jax.device_get(dT)
+
         print(f"{dT=}")
 
         # determine the index of the cable segment closest to the tcp
@@ -425,6 +439,10 @@ class PandaCableWeavingPrimitive(PipelineEnv):
 
         cnsoi_high = jp.clip(idT + d_max, a_min=0, a_max=len(self.cable_names) + 1)
         cnsoi_low = jp.clip(idT - d_min, a_min=0, a_max=len(self.cable_names) + 1)
+
+        cnsoi_high = jax.device_get(cnsoi_high)
+        cnsoi_low = jax.device_get(cnsoi_low)
+
         print("self.cable_names", self.cable_names)
         print(f"{idT=}")
         print(f"{d_min=}")
