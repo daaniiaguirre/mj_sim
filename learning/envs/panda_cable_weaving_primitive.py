@@ -13,9 +13,10 @@ from etils.epath import Path
 from jax import numpy as jp
 
 from ctrl.dmp_cartesian import DMPCartesian
-from robots import Twof85
+from robots.base_robot import BaseRobot
 from utils.mj import (
     ObjType,
+    RobotInfo,
     get_contact_states,
     get_names,
     get_number_of,
@@ -26,7 +27,35 @@ from utils.mj import (
 )
 from utils.physics import amperes_law
 
+
 # from mujoco import mjx
+class Gripper(BaseRobot):
+    def __init__(self, model: mj.MjModel):
+        super().__init__()
+        self._model = model
+        self._info = RobotInfo(self.model, self.name)
+
+    @property
+    def name(self) -> str:
+        return "panda hand"
+
+    def get_ee_pose(self, data: mj.MjData) -> sm.SE3:
+        return get_pose(self.model, data, f"{self.name}/tcp", ObjType.SITE)
+
+    @property
+    def data(self) -> mj.MjData:
+        return None
+
+    @property
+    def model(self) -> mj.MjModel:
+        return self._model
+
+    @property
+    def info(self) -> RobotInfo:
+        return self._info
+
+    def step(self):
+        return super().step()
 
 
 class PandaCableWeavingPrimitive(PipelineEnv):
@@ -42,7 +71,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
 
         super().__init__(sys, **kwargs)
 
-        self.twof85 = Twof85(sys.mj_model, sys.mj_model)
+        self.gripper = Gripper(sys.mj_model)
 
         self.spec = {
             "o0": {"name": "wire_washer_3", "dir": "ccw"},
@@ -77,6 +106,10 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         # root
         _HERE = Path(__file__).parent.parent.parent
 
+        # scene path
+        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        scene = dm_mjcf.from_path(_XML_SCENE)
+
         # create keyframe file
         self.keyframe_path = Path(_HERE, "keyframes", Path(__file__).stem + ".xml")
 
@@ -99,11 +132,6 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         else:
             # find keyframes file and load in
             keyframe = dm_mjcf.from_path(self.keyframe_path)
-
-        # scene path
-        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
-        scene = dm_mjcf.from_path(_XML_SCENE)
-
         scene.attach(keyframe)
 
         # panda path
@@ -125,35 +153,24 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         mocap_site.attach(panda_hand)
 
         # rgmc practice board
-        _XML_BOARD = Path(_HERE / "assets/rgmc_practice_task_board_2020/task_board.xml")
+        _XML_BOARD = Path(
+            _HERE / "assets/rgmc_practice_task_board_2020/task_board_mjx.xml"
+        )
         board = dm_mjcf.from_path(_XML_BOARD)
         scene.attach(board)
 
-        # attach site to usb_clamp
-        usb_clamp_body = board.find("body", "usb_clamp")
-        usb_clamp_body.add(
-            "site",
-            name="usb_clamp",
-            pos="0.36343917 0.173  0.0279117",
-            euler="0 0 1.57",
-        )
-
-        # make usb_clamp non colliding
-        usb_clamp_geom = board.find("geom", "usb_clamp")
-        usb_clamp_geom.contype = 0
-        usb_clamp_geom.conaffinity = 0
-
         # table
-        _XML_TABLE = Path(_HERE / "assets/props/flexcell_top.xml")
+        _XML_TABLE = Path(_HERE / "assets/props/flexcell_top_mjx.xml")
         table = dm_mjcf.from_path(_XML_TABLE)
         scene.attach(table)
 
         # cable
         _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
         cable = dm_mjcf.from_path(_XML_CABLE)
-        usb_clamp_site = board.find("site", "usb_clamp")
 
-        usb_clamp_site.attach(cable)
+        cable_body = cable.find("body", "cable")
+        cable_body.pos = [0.67521462, 0.27162106, 0.08657647]
+        scene.attach(cable)
 
         # add pseudo fingers
         rf = panda_hand.find("body", "right_finger")
@@ -197,7 +214,6 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         wire_bolt_1.pos[0] -= 0.2
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
-
         return mjcf.load_model(m)
 
     def reset(self, rng: jp.ndarray) -> State:
