@@ -3,7 +3,6 @@ from pathlib import Path
 import glfw
 import mujoco as mj
 import spatialmath as sm
-import spatialmath.base as smb
 from dm_control import mjcf
 
 from robots import Mocap, ShadowHand
@@ -71,38 +70,47 @@ class MjSim(BaseSim):
         cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
+        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_hand.xml")
+        # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/rh.xml")
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
-        # add sites to finger tips
-        for body in shadow_hand.find_all("body"):
-            if "distal" in body.name:
-                body.add("site", name=f"{body.name}_tip", pos="0 0 0.026")
-                for i in range(N_SENSORS):
-                    Ti = make_tf(pos=[0, 0, 0.026]) @ tip_cfg(i)
-                    # since the site is placed as the root of the body, I shift it 2.6 cm to be at the tip
-                    # source: https://shadow-robot-company-dexterous-hand.readthedocs-hosted.com/en/latest/user_guide/md_finger.html
-                    si = body.add(
-                        "site",
-                        name=f"{body.name}_{i}",
-                        pos=" ".join(str(x) for x in Ti.t),
-                        quat=" ".join(str(x) for x in smb.r2q(Ti.R)),
-                        size="0.001",
-                        rgba="0 0 0 0.1",
-                    )
-                    sens = scene.sensor.add(
-                        "plugin",
-                        name=f"touch_{body.name}_{i}",
-                        plugin="mujoco.sensor.touch_grid",
-                        objtype="site",
-                        objname=f"{shadow_hand.model}/{body.name}_{i}",
-                    )
-                    sens.add("config", key="size", value="1 1")
-                    sens.add("config", key="fov", value="10 10")
-                    sens.add("config", key="gamma", value="0")
-                    sens.add("config", key="nchannel", value="3")
+        # # add sites to finger tips
+        # for body in shadow_hand.find_all("body"):
+        #     if "distal" in body.name:
+        #         body.add("site", name=f"{body.name}_tip", pos="0 0 0.026")
+        #         for i in range(N_SENSORS):
+        #             Ti = make_tf(pos=[0, 0, 0.026]) @ tip_cfg(i)
+        #             # since the site is placed as the root of the body, I shift it 2.6 cm to be at the tip
+        #             # source: https://shadow-robot-company-dexterous-hand.readthedocs-hosted.com/en/latest/user_guide/md_finger.html
+        #             si = body.add(
+        #                 "site",
+        #                 name=f"{body.name}_{i}",
+        #                 pos=" ".join(str(x) for x in Ti.t),
+        #                 quat=" ".join(str(x) for x in smb.r2q(Ti.R)),
+        #                 size="0.001",
+        #                 rgba="0 0 0 0.1",
+        #             )
+        #             sens = scene.sensor.add(
+        #                 "plugin",
+        #                 name=f"touch_{body.name}_{i}",
+        #                 plugin="mujoco.sensor.touch_grid",
+        #                 objtype="site",
+        #                 objname=f"{shadow_hand.model}/{body.name}_{i}",
+        #             )
+        #             sens.add("config", key="size", value="1 1")
+        #             sens.add("config", key="fov", value="10 10")
+        #             sens.add("config", key="gamma", value="0")
+        #             sens.add("config", key="nchannel", value="3")
+
+        # mjcf.export_with_assets(
+        #     shadow_hand,
+        #     "/home/vims/git/gitlab/mj_sim/assets/shadow_hand",
+        #     out_file_name="test.xml",
+        # )
+
+        # quit()
 
         mocap_body = scene.worldbody.add(
             "body",
