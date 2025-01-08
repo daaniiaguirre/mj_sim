@@ -54,12 +54,6 @@ class FingerGating(PipelineEnv):
         _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
         scene = dm_mjcf.from_path(_XML_SCENE)
 
-        # create keyframe file
-        self.keyframe_path = Path(_MJ_SIM, "keyframes", Path(__file__).stem + ".xml")
-
-        # Ensure the parent directory exists
-        self.keyframe_path.parent.mkdir(parents=True, exist_ok=True)
-
         # get global solref
         scene.option.o_solref = [0.00000001, 4]
 
@@ -70,7 +64,7 @@ class FingerGating(PipelineEnv):
 
         # shadow hand path
         # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/mjx_right_hand.xml")
-        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/mjx_finger.xml")
+        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/mjx_shadow_hand.xml")
 
         shadow_hand = dm_mjcf.from_path(_XML_SHADOW_HAND)
