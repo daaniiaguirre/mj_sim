@@ -13,12 +13,13 @@ import utils.mjx as umjx
 
 
 class FingerGating(PipelineEnv):
+    # https://github.com/google-deepmind/mujoco/tree/main/mjx/mujoco/mjx/test_data/shadow_hand
     def __init__(
         self,
         **kwargs,
     ):
-        self.sys = self.init_debug()
-        # self.sys = self.init()
+        # self.sys = self.init_debug()
+        self.sys = self.init()
 
         self.mj_model = self.sys.mj_model
 
@@ -104,8 +105,8 @@ class FingerGating(PipelineEnv):
         data = self.pipeline_init(qpos, qvel)
 
         print("5")
-        obs = self._get_obs_debug(data, jp.zeros(self.sys.nu))
-        # obs = self._get_obs(data, jp.zeros(self.sys.nu))
+        # obs = self._get_obs_debug(data, jp.zeros(self.sys.nu))
+        obs = self._get_obs(data, jp.zeros(self.sys.nu))
         print("6")
 
         reward, done, zero = jp.zeros(3)
@@ -155,8 +156,8 @@ class FingerGating(PipelineEnv):
         data0 = state.pipeline_state
         data = self.pipeline_step(data0, action)
 
-        obs = self._get_obs_debug(data, action)
-        # obs = self._get_obs(data, action)
+        # obs = self._get_obs_debug(data, action)
+        obs = self._get_obs(data, action)
 
         reward = self._get_reward(state, data0, data, action)
 
