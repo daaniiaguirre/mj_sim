@@ -84,7 +84,7 @@ class FingerGating(PipelineEnv):
         cube.add("joint", name="cube", type="free")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/shadow_hand.xml")
+        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/mjx_shadow_hand.xml")
 
         shadow_hand = dm_mjcf.from_path(_XML_SHADOW_HAND)
 
