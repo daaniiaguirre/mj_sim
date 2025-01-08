@@ -1,18 +1,18 @@
 import dm_control.mjcf as dm_mjcf
 import jax
+import jaxlie as jaxl
 import mujoco as mj
 import mujoco.mjx as mjx
 from brax.base import System
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
-from etils import epath
 from etils.epath import Path
 from jax import numpy as jp
 
 import utils.mjx as umjx
 
 
-class FingerGating(PipelineEnv):
+class InHandManipulation(PipelineEnv):
     # https://github.com/google-deepmind/mujoco/tree/main/mjx/mujoco/mjx/test_data/shadow_hand
     def __init__(
         self,
@@ -31,19 +31,16 @@ class FingerGating(PipelineEnv):
 
         self._reset_noise_scale = 1e-2
 
-        self._s0_cube_t = self.mj_model.geom("cube").pos
-        self._s0_cube_q = self.mj_model.geom("cube").quat
+        self.t_w_goal_cube = self.mj_model.geom("cube").pos
+        self.q_w_goal_cube = self.mj_model.geom("cube").quat
 
-        self._s0_cube_T = umjx.make_tf(ori=self._s0_cube_q, pos=self._s0_cube_t)
+        self.T_w_goal_cube = umjx.make_tf(
+            ori=self.q_w_goal_cube, pos=self.t_w_goal_cube
+        )
         self._cube_id = self.mj_model.geom("cube").id
 
-    def init_debug(self) -> System:
-        path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        mj_model = mj.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        sys = mjcf.load_model(mj_model)
-        print(sys.dof)
-        quit()
-        return sys
+        self._time_out = 10
+        self._drop_radius = 0.3
 
     def init(self) -> System:
         # root
@@ -85,54 +82,35 @@ class FingerGating(PipelineEnv):
 
     def reset(self, rng: jp.ndarray) -> State:
         rng, rng1, rng2 = jax.random.split(rng, 3)
-        print("1")
         low, hi = -self._reset_noise_scale, self._reset_noise_scale
-        print("2")
         qpos = self.sys.qpos0 + jax.random.uniform(
             rng1, (self.sys.nq,), minval=low, maxval=hi
         )
-        print("3")
         qvel = jax.random.uniform(rng2, (self.sys.nv,), minval=low, maxval=hi)
-        print("4")
 
         data = self.pipeline_init(qpos, qvel)
 
-        print("5")
         # obs = self._get_obs_debug(data, jp.zeros(self.sys.nu))
-        obs = self._get_obs(data, jp.zeros(self.sys.nu))
-        print("6")
+        obs = self._get_obs(data)
 
         reward, done, zero = jp.zeros(3)
-        print("7")
         metrics = {
             "T_error": zero,
         }
-        print("8")
         return State(data, obs, reward, done, metrics)
 
-    def _get_obs_debug(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
-        position = data.qpos
-
-        # external_contact_forces are excluded
-        return jp.concatenate(
-            [
-                position,
-                data.qvel,
-                data.cinert[1:].ravel(),
-                data.cvel[1:].ravel(),
-                data.qfrc_actuator,
-            ]
-        )
-
-    def _get_obs(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
+    def _get_current_cube_pose(self, data: mjx.Data) -> jaxl.SE3:
         t_w_current_cube = data.geom_xpos[self._cube_id]
         R_w_current_cube = data.geom_xmat[self._cube_id]
         T_w_current_cube = umjx.make_tf(pos=t_w_current_cube, ori=R_w_current_cube)
-        T_w_goal_cube = self._s0_cube_T
+        return T_w_current_cube
 
-        dT = umjx.pose_error(T_w_current_cube, T_w_goal_cube)
+    def _get_obs(self, data: mjx.Data) -> jp.ndarray:
+        T_w_current_cube = self._get_current_cube_pose(data)
 
-        return dT
+        dT = umjx.pose_error(T_w_current_cube, self.T_w_goal_cube)
+
+        return jp.array(dT)
 
     def step(self, state: State, action: jp.ndarray) -> State:
         """
@@ -145,12 +123,10 @@ class FingerGating(PipelineEnv):
         Returns:
             State: Updated state after applying the action.
         """
-        print("step")
         data0 = state.pipeline_state
         data = self.pipeline_step(data0, action)
 
-        # obs = self._get_obs_debug(data, action)
-        obs = self._get_obs(data, action)
+        obs = self._get_obs(data)
 
         reward = self._get_reward(state, data0, data, action)
 
@@ -159,9 +135,17 @@ class FingerGating(PipelineEnv):
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
     def _get_reward(self, state, data0, data, action) -> float:
-        print("reward")
-        return 1.0
+        return -self._get_obs(data)
 
-    def _get_done(self, data: mjx.Data) -> bool:
-        print("done")
-        return jp.floor(data.time - 10)
+    def _has_timed_out(self, data: mjx.Data) -> bool:
+        return (data.time - self._time_out) > 0.0
+
+    def _get_done(self, data: mjx.Data) -> jp.ndarray:
+        time_out = jp.where(self._has_timed_out(data), 1.0, 0.0)
+        drop = (
+            1.0
+            if jp.where(self._get_obs(data).sum() > self._drop_radius, 1.0, 0.0)
+            else 0.0
+        )
+
+        return time_out + drop

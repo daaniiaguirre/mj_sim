@@ -13,13 +13,13 @@ from flax.training import orbax_utils
 from orbax import checkpoint as ocp
 
 import wandb
-from learning.envs.finger_gating import FingerGating
+from learning.envs.in_hand_manipulation import InHandManipulation
 from utils.args import Args
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class FingerGatingArgs(Args):
+class InHandManipulationArgs(Args):
     """
     Configuration arguments for training and environment setup.
     """
@@ -36,7 +36,7 @@ class FingerGatingArgs(Args):
     # num_minibatches: int = 32
 
 
-args = tyro.cli(FingerGatingArgs, description=__doc__)
+args = tyro.cli(InHandManipulationArgs, description=__doc__)
 
 session = wandb.init(
     # set the wandb project where this run will be logged
@@ -51,8 +51,8 @@ session_path = create_data_directory(
 )
 
 # register enfironment
-envs.register_environment(args.env_name, FingerGating)
-env: FingerGating = envs.get_environment(args.env_name)
+envs.register_environment(args.env_name, InHandManipulation)
+env: InHandManipulation = envs.get_environment(args.env_name)
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
@@ -119,10 +119,10 @@ wandb.log(metrics)
 # save model
 model.save_params(session_path / "model", params)
 
-# generate a short video demonstrating the capabilities of the policy
-demo_video_frames = env.get_demo_video(
-    make_inference_fn=make_inference_fn, params=params
-)
+# # generate a short video demonstrating the capabilities of the policy
+# demo_video_frames = env.get_demo_video(
+#     make_inference_fn=make_inference_fn, params=params
+# )
 
-# send demo video to wandb
-wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+# # send demo video to wandb
+# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
