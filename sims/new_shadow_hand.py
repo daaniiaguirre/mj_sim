@@ -48,7 +48,7 @@ class MjSim(BaseSim):
         self.mocap = Mocap(self.model, self.data)
 
         # self.tasks = []
-        self.tasks = [self.script]
+        self.tasks = []
 
         self.begin = False
 
@@ -66,7 +66,7 @@ class MjSim(BaseSim):
         scene.option.o_solref = [0.00000001, 4]
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.05")
+        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.1")
         cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
 
         # shadow hand path
