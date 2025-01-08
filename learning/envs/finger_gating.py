@@ -3,7 +3,6 @@ import jax
 import jaxlie as jaxl
 import mujoco as mj
 import mujoco.mjx as mjx
-import pandas as pd
 from brax.base import System
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
@@ -11,7 +10,6 @@ from etils.epath import Path
 from jax import numpy as jp
 
 import utils.mjx as umjx
-from utils.helpers import timer
 from utils.mj import (
     ObjType,
     get_contact_states,
@@ -27,7 +25,6 @@ class FingerGating(PipelineEnv):
         self.sys = self.init()
 
         self.mj_model = self.sys.mj_model
-        # self.all_geoms
 
         physics_steps_per_control_step = 5
         kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
@@ -35,31 +32,13 @@ class FingerGating(PipelineEnv):
 
         super().__init__(self.sys, **kwargs)
 
-        self.spec = {
-            "o0": {"name": "wire_washer_3", "dir": "ccw"},
-            "o1": {"name": "wire_washer_2", "dir": "cw"},
-            "o2": {"name": "wire_washer_1", "dir": "ccw"},
-        }
+        self._reset_noise_scale = 1e-2
 
-        self.d_min = 5
-        self.d_max = 15
-        self.which_spec = 0
+        self._s0_cube_t = self.mj_model.geom("cube").pos
+        self._s0_cube_q = self.mj_model.geom("cube").quat
 
-        self._keyframe_names = ["unnamed_model/s0_0", "unnamed_model/s0_1"]
-        self._keyframe_qpos = [
-            jp.array(self.sys.mj_model.key(self._keyframe_names[0]).qpos),
-            jp.array(self.sys.mj_model.key(self._keyframe_names[1]).qpos),
-        ]
-
-        def load_ref_data(ref_path: str = "data/tmp/ref.json"):
-            ref_data = pd.read_json(ref_path)
-            ref_data = jp.array([ref_data["x"], ref_data["y"]])
-            ref1 = ref_data[:, 100:250]
-            ref2 = ref_data[:, 300:400]
-            ref3 = ref_data[:, 500:600]
-            return [ref1, ref2, ref3]
-
-        _ENVS = Path(__file__).parent
+        self._s0_cube_T = umjx.make_tf(ori=self._s0_cube_q, pos=self._s0_cube_t)
+        self._cube_id = self.mj_model.geom("cube").id
 
     def init(self) -> System:
         # root
@@ -79,7 +58,7 @@ class FingerGating(PipelineEnv):
         scene.option.o_solref = [0.00000001, 4]
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.05")
+        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.1")
         cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
         cube.add("joint", name="cube", type="free")
 
@@ -105,72 +84,32 @@ class FingerGating(PipelineEnv):
 
     def reset(self, rng: jp.ndarray) -> State:
         rng, rng1, rng2 = jax.random.split(rng, 3)
+
         low, hi = -self._reset_noise_scale, self._reset_noise_scale
-
-        # pick an init state at random
-        keyframe_id = jax.random.choice(rng1, self.key_frame_ids)
-
-        # NOTE: Comment this out as it ensures consistent s0
-        keyframe_id = 0
-
-        # select the primitive parameters based on the s0
-        self.which_spec = keyframe_id
-
-        # get the s0 name
-        # keyframe_name = id2name(self.sys.mj_model, keyframe_id, ObjType.KEY)
-
-        # generate a small amount of noise and add is to the current qpos for state randomization
-        qpos = self._keyframe_qpos[keyframe_id]
-        # qpos = self.sys.qpos0
-        # qpos = self.keyframe.qpos
-        # qpos = self.sys.qpos0 + jax.random.uniform(
-        #     rng1, (self.sys.nq,), minval=low, maxval=hi
-        # )
-        # generate a small amount of noise and add is to the current qvel for derivative state randomization
-        qvel = jax.random.uniform(rng1, (self.sys.nv,), minval=low, maxval=hi)
-
-        print(
-            "pipeline init?... //////////////////////////////////////////////////////"
+        qpos = self.sys.qpos0 + jax.random.uniform(
+            rng1, (self.sys.nq,), minval=low, maxval=hi
         )
-        # get the data corresponding to this qpos and qvel
-        with timer("initialize pipeline..."):
-            state = self.pipeline_init(qpos, qvel)
+        qvel = jax.random.uniform(rng2, (self.sys.nv,), minval=low, maxval=hi)
 
-        print("loading key... //////////////////////////////////////////////////////")
-        # load s0
-        # load_keyframe(
-        #     self.sys.mj_model,
-        #     None,
-        #     keyframe_name,
-        #     log=False,
-        #     file_path=self.keyframe_path,
-        # )
+        data = self.pipeline_init(qpos, qvel)
 
-        print(
-            "loaded key successfully... //////////////////////////////////////////////////////"
-        )
-
-        obs = self.get_obs(state, jp.zeros(self.sys.nu))
+        obs = self._get_obs(data, jp.zeros(self.sys.nu))
 
         reward, done, zero = jp.zeros(3)
-
         metrics = {
-            "in_grasp": zero,
-            "homotopy_class": zero,
-            "reward_quadctrl": zero,
-            "reward_alive": zero,
-            "x_position": zero,
-            "y_position": zero,
-            "distance_from_origin": zero,
-            "x_velocity": zero,
-            "y_velocity": zero,
+            "T_error": zero,
         }
+        return State(data, obs, reward, done, metrics)
 
-        # reset canonical system
-        info = {"x_phase": 1}
+    def _get_obs(self, data: mjx.Data, action: jp.ndarray) -> jp.ndarray:
+        t_w_current_cube = data.geom_xpos[self._cube_id]
+        R_w_current_cube = data.geom_xmat[self._cube_id]
+        T_w_current_cube = umjx.make_tf(pos=t_w_current_cube, ori=R_w_current_cube)
+        T_w_goal_cube = self._s0_cube_T
 
-        # return the observation form s0 i.e. o0
-        return State(state, obs, reward, done, metrics, info)
+        dT = umjx.pose_error(T_w_current_cube, T_w_goal_cube)
+
+        return dT
 
     def step(self, state: State, action: jp.ndarray) -> State:
         # this is the data from the current state

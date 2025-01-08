@@ -25,6 +25,12 @@ class FingerGatingArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
+    # num_envs: int = 100_000_000
+    # batch_size: int = 1_000
+    batch_size: int = 512 // 2
+    num_envs: int = 1000
+    num_minibatches: int = 10
+
 
 args = tyro.cli(FingerGatingArgs, description=__doc__)
 
