@@ -19,7 +19,7 @@ from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class HumanoidArgs(Args):
+class HumanoidRunningArgs(Args):
     """
     Configuration arguments for training and environment setup.
     """
@@ -30,7 +30,7 @@ class HumanoidArgs(Args):
     """Algorithm to use for training."""
 
 
-args = tyro.cli(HumanoidArgs, description=__doc__)
+args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
 session = wandb.init(
     # set the wandb project where this run will be logged
