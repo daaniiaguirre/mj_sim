@@ -31,12 +31,11 @@ class FingerGating(PipelineEnv):
 
         self._reset_noise_scale = 1e-2
 
-        # self._s0_cube_t = self.mj_model.geom("cube").pos
-        # self._s0_cube_q = self.mj_model.geom("cube").quat
+        self._s0_cube_t = self.mj_model.geom("cube").pos
+        self._s0_cube_q = self.mj_model.geom("cube").quat
 
-        # self._s0_cube_T = umjx.make_tf(ori=self._s0_cube_q, pos=self._s0_cube_t)
-        # self._cube_id = self.mj_model.geom("cube").id
-        # self._cube_id = 0
+        self._s0_cube_T = umjx.make_tf(ori=self._s0_cube_q, pos=self._s0_cube_t)
+        self._cube_id = self.mj_model.geom("cube").id
 
     def init_debug(self) -> System:
         path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
