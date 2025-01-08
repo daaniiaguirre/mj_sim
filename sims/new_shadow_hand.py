@@ -70,7 +70,7 @@ class MjSim(BaseSim):
         cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_hand.xml")
+        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/mjx_shadow_hand.xml")
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/rh.xml")
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/right_hand.xml")
