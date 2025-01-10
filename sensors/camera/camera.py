@@ -1,12 +1,15 @@
 import os
 from datetime import datetime
+from pathlib import Path
 from typing import Tuple
 
 import cv2
 import mujoco as mj
 import numpy as np
 import spatialmath as sm
+from dm_control import mjcf
 
+from sims.base_sim import BaseSim
 from utils.mj import ObjType, get_pose, name2id
 from utils.vis import pcwrite
 
@@ -288,3 +291,43 @@ class Camera:
             cv2.imwrite(self._save_dir + f"{img_name}_seg.png", self.seg_image)
             np.save(self._save_dir + f"{img_name}_depth.npy", self.depth_image)
             pcwrite(self._save_dir + f"{img_name}.pcd", self.point_cloud)
+
+
+if __name__ == "__main__":
+
+    class MjSim(BaseSim):
+        def __init__(self):
+            super().__init__()
+
+            self._model, self._data = self.init()
+
+            self.cam = Camera(self.model, self.data)
+
+        def init(self) -> Tuple[mj.MjModel, mj.MjData]:
+            # root
+            _HERE = Path(__file__).parent.parent.parent
+            # scene path
+            _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+            scene = mjcf.from_path(_XML_SCENE)
+
+            scene.worldbody.add("camera", name="cam")
+
+            m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+            d = mj.MjData(m)
+
+            # step once to compute the poses of objects
+            mj.mj_step(m, d)
+
+            return m, d
+
+        @property
+        def data(self):
+            return self._data
+
+        @property
+        def model(self):
+            return self._model
+
+    sim = MjSim()
+
+    sim.run()
