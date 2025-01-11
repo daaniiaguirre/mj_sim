@@ -90,7 +90,6 @@ class InHandManipulation(PipelineEnv):
 
         data = self.pipeline_init(qpos, qvel)
 
-        # obs = self._get_obs_debug(data, jp.zeros(self.sys.nu))
         obs = self._get_obs(data)
 
         reward, done, zero = jp.zeros(3)
@@ -135,17 +134,13 @@ class InHandManipulation(PipelineEnv):
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
     def _get_reward(self, state, data0, data, action) -> float:
-        return -self._get_obs(data)
+        return -self._get_obs(data).sum()
 
     def _has_timed_out(self, data: mjx.Data) -> bool:
         return (data.time - self._time_out) > 0.0
 
     def _get_done(self, data: mjx.Data) -> jp.ndarray:
         time_out = jp.where(self._has_timed_out(data), 1.0, 0.0)
-        drop = (
-            1.0
-            if jp.where(self._get_obs(data).sum() > self._drop_radius, 1.0, 0.0)
-            else 0.0
-        )
+        drop = jp.where(self._get_obs(data).sum() > self._drop_radius, 1.0, 0.0)
 
         return time_out + drop

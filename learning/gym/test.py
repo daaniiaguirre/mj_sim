@@ -50,9 +50,7 @@ class TestEnv(PipelineEnv):
     def reset(self, rng):
         # print(rng.shape, rng.ndim)
         if rng.shape[0] == 2:  # If batch dimension exists
-            print("rng", rng)
             return jax.vmap(self._reset)(rng)  # Vectorized reset
-        print(" why one!!!!!!!!!!!")
         return self._reset(rng)  # Single environment reset
 
     def _reset(self, rng):
@@ -64,14 +62,20 @@ class TestEnv(PipelineEnv):
 
         return State(data, None, None, False, None)
 
-    def step(self, state: State):
+    def step(self, state: State, action: jp.ndarray) -> State:
         """Advances the simulation by one step."""
 
-        action = jp.zeros(self.action_size)
+        action = jp.zeros(self.sys.nv)
 
         data0 = state.pipeline_state
+        print(action)
         data = self.pipeline_step(data0, action)
-        return state.replace(pipeline_state=data)
+        return state.replace(
+            pipeline_state=data,
+            obs=jp.array([0]),
+            reward=jp.array([0]),
+            done=jp.array([0]),
+        )
 
 
 @dataclass(frozen=True)
@@ -116,15 +120,15 @@ qp = jax.vmap(env.reset)(keys)
 
 # Define a vectorized step function
 @jax.jit
-def step_fn(qp):
-    return jax.vmap(env.step(qp))
+def step_fn(qp, action):
+    return jax.vmap(env.step(qp, action))
 
 
 a = jp.zeros(env.action_size)
 
 # Run the simulation and log box positions
 for step in range(timesteps):
-    qp = step_fn(qp)
+    qp = step_fn(qp, a)
     box_positions = qp.pos  # Extract box positions
 
     # Print position of the first environment

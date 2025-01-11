@@ -75,7 +75,6 @@ def evaluation_callback(num_steps, metrics: dict):
     """
     A user-defined callback function for reporting/plotting metrics
     """
-    print("im running...")
     times.append(datetime.now())
     wandb.log(metrics)
 
