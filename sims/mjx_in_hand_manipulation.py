@@ -77,25 +77,35 @@ class MjSim(BaseSim):
 
         self.N_SENSORS = N_SENSORS
 
+        # load_keyframe(self.model, self.data, "unnamed_model/test", self.keyframe_path)
+
     def init(self):
         # root
-        _HERE = Path(__file__).parent.parent
+        _MJ_SIM = Path(__file__).parent.parent
 
         # scene path
-        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
         # get global solref
         # scene.option.o_solref = [0.001, 4]
 
+        self.keyframe_path = Path(
+            _MJ_SIM / "keyframes" / (Path(__file__).stem + ".xml")
+        )
+
+        # key_frames = mjcf.from_path(self.keyframe_path)
+
+        # scene.attach(key_frames)
+
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.1")
-        cube.add("geom", name="cube", type="sphere", size="0.02")
-        # cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
+        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3")
+        # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
+        cube.add("geom", name="cube", type="box", size="0.025 0.025 0.025", mass="0.1")
         cube.add("joint", name="cube", type="free")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_HERE / "assets/mjx_shadow_hand/right_hand.xml")
+        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
         mocap_body = scene.worldbody.add(
@@ -147,7 +157,8 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
-            self.begin = True
+            # save_keyframe(self.model, self.data, "test", self.keyframe_path)
+            print(self.sh.q)
 
     def control_loop(self):
         self.mocap.step()
