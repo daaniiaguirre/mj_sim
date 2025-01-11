@@ -110,6 +110,7 @@ class HumanoidRunning(PipelineEnv):
             State: Updated state after applying the action.
         """
         data0 = state.pipeline_state
+        print(action.shape, action, "----------------------------")
         data = self.pipeline_step(data0, action)
 
         min_z, max_z = self._healthy_z_range
