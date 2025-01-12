@@ -9,7 +9,7 @@ from dm_control import mjcf
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import save_keyframe
+from utils.mj import load_keyframe, save_keyframe
 from utils.sm import make_tf
 
 
@@ -110,10 +110,10 @@ class MjSim(BaseSim):
             ]
         )
 
-        self.sh.info.print()
-        self.sh.set_ctrl(self.q_curl)
+        # self.sh.info.print()
+        # self.sh.set_ctrl(self.q_curl)
 
-        # load_keyframe(self.model, self.data, "unnamed_model/test", self.keyframe_path)
+        load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 
     def init(self):
         # root
@@ -130,9 +130,9 @@ class MjSim(BaseSim):
             _MJ_SIM / "keyframes" / (Path(__file__).stem + ".xml")
         )
 
-        # key_frames = mjcf.from_path(self.keyframe_path)
+        key_frames = mjcf.from_path(self.keyframe_path)
 
-        # scene.attach(key_frames)
+        scene.attach(key_frames)
 
         # prop
         cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
