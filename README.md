@@ -11,13 +11,11 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
     - [Setting up a Virtual Environment](#setting-up-a-virtual-environment)
     - [Activating a Virtual Environmentv](#activating-a-virtual-environmentv)
   - [Installing Dependencies](#installing-dependencies)
-    - [Learning](#learning)
-  - [Usage](#usage)
-    - [Running Demo](#running-demo)
-- [Learning](#learning-1)
-  - [Demo](#demo)
+- [Real Time](#real-time)
+- [Learning](#learning)
 - [Docs](#docs)
-- [Nice to have](#nice-to-have)
+- [VSCODE Compatibility](#vscode-compatibility)
+- [License](#license)
 - [Cite this work](#cite-this-work)
 
 ## Setup
@@ -86,44 +84,39 @@ in the root of the project. Poetry will then install the project's base dependen
 > ```
 > and try again.
 
-### Learning 
+Some modules requires more dependencies which can be installed in the following manner
 
-To install the learning dependencies
+ - **Learning** 
+    ```bash
+    poetry install --with learning
+    ```
+ - **Real**
+    ```bash
+    poetry install --with real
+    ```
+ - **All**
+    ```bash
+    poetry install --all-extras
+    ```
+
+# Real Time
+
+Real time simulations can be found in [`sims/`](/sims/) and is run in the following manner as an example
 
 ```bash
-poetry install --with learning
+python -m sims.opspace_ur5e  # Linux
+mjpython -m sims.opspace_ur5e # MacOS
+Python -m sims.opspace_ur5e   # Windows
 ```
 
-## Usage
+A demo of this can be seen below
 
-To use the repository, simply create a new controller in the `ctrl/` directory. Currently, two examples are present to use as guidelines. Ensure your controller inherits the step function from `BaseController` to enforce consistency.
+![here](/public/docs/real_time_sim_demo.gif)
 
-### Running Demo
-
-To run a demo of the project, execute the following command:
-
-```bash
-python3 -m sims.control_ur5e  # Linux
-mjpython -m sims.control_ur5e # MacOS
-Python -m sims.control_ur5e   # Windows
-```
-
-The default controller is an operational space impedance controller. A hotkey (`Space`) is set to move the robot down to make contact with the table. </par>
-
-This can be seen here
-
-![test](public/docs/opspace_demo.gif)
-
-The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
 
 # Learning
 
-## Demo
-
-The learning demo can be run after installing the additional learning package.
-```bash
-python -m learning.demo
-```
+The learning uses JAX, Brax and MuJoCo for performing Deep Reinforcement Learning. See more [here](/learning/).
 
 # Docs
 
@@ -139,22 +132,28 @@ In case of generating pdoc documentation fails, remember to enable pdoc subproce
 export PDOC_ALLOW_EXEC=1
 ```
 
-In case poetry hangs forever when installing, run
-```bash
-export PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring
-```
+# VSCODE Compatibility
 
-# Nice to have
-
-In case you are using [vscode](https://code.visualstudio.com/download) native type hinting is not a default for the MuJoCo bindings. To add this look here [here](https://github.com/google-deepmind/mujoco/issues/1292) i.e.
-
-```bash
-pip install pybind11-stubgen
-```
+In case you are using [vscode](https://code.visualstudio.com/download) native type hinting is not a default for the MuJoCo or `ur_rtde` bindings (at the writing of this README.md). To add type hinting look here [here](https://github.com/google-deepmind/mujoco/issues/1292) (`pybind11-stubgen` is installed with the [`pyproject.toml`](pyproject.toml) when you install the dependencies through poetry) i.e. 
+For MuJoCo:
 ```bash
 pybind11-stubgen mujoco -o ./typings/
 ```
+For `ur_thde`:
+```bash
+pybind11-stubgen rtde_control -o ./typings/
+```
+```bash
+pybind11-stubgen rtde_receive -o ./typings/
+```
+```bash
+pybind11-stubgen rtde_io -o ./typings/
+```
 For more documentation see [here](https://github.com/sizmailov/pybind11-stubgen).
+
+# License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 # Cite this work
 To cite this work using `bibtex` please use the following
