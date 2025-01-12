@@ -50,19 +50,30 @@ class InHandManipulation(PipelineEnv):
         _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
         scene = dm_mjcf.from_path(_XML_SCENE)
 
+        self.keyframe_path = Path(
+            _MJ_SIM / "keyframes" / ("mjx_" + Path(__file__).stem + ".xml")
+        )
+        key_frames = dm_mjcf.from_path(self.keyframe_path)
+
+        scene.attach(key_frames)
         # get global solref
-        scene.option.o_solref = [0.00000001, 4]
+        # scene.option.o_solref = [0.00000001, 4]
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.1")
-        cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
+        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
+        # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
+        cube.add(
+            "geom",
+            name="cube",
+            type="box",
+            size="0.025 0.025 0.025",
+            mass="0.1",
+            condim="6",
+        )
         cube.add("joint", name="cube", type="free")
 
         # shadow hand path
-        # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/mjx_right_hand.xml")
         _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
-        # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/mjx_shadow_hand.xml")
-
         shadow_hand = dm_mjcf.from_path(_XML_SHADOW_HAND)
 
         mocap_body = scene.worldbody.add(
