@@ -76,7 +76,14 @@ Once poetry is installed in your virtual environment, install the project depend
 ```bash
 poetry install
 ```
-in the root of the project. Poetry will then install 
+in the root of the project. Poetry will then install your project dependencies.
+
+> [!WARNING]
+> In case your poetry installation seems to run forever, kill the process and run the following 
+> ```bash
+> export PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring
+> ```
+> and try again.
 
 
  It's common practice to store dependencies in a `requirements.txt` file. Install the dependencies with the following command:
