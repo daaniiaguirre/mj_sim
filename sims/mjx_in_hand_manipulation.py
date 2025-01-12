@@ -2,12 +2,14 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
+import numpy as np
 import spatialmath as sm
 from dm_control import mjcf
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils.mj import save_keyframe
 from utils.sm import make_tf
 
 
@@ -77,6 +79,40 @@ class MjSim(BaseSim):
 
         self.N_SENSORS = N_SENSORS
 
+        self.Q = np.zeros(self.sh.info.n_actuators)
+
+        self.q_curl = np.array(
+            [
+                -1.04877224e-32,
+                -5.64862017e-02,
+                -2.61750000e-01,
+                1.22200000e00,
+                2.09400000e-01,
+                6.98100000e-01,
+                5.99616000e-01,
+                -3.49100000e-01,
+                9.84504000e-01,
+                8.64050000e-01,
+                4.39880000e-01,
+                1.43131000e-01,
+                8.83700000e-01,
+                8.95470000e-01,
+                5.49850000e-01,
+                -3.49100000e-01,
+                9.20356000e-01,
+                7.54080000e-01,
+                5.49850000e-01,
+                3.02379000e-01,
+                -3.49100000e-01,
+                1.10363600e00,
+                6.05037987e-01,
+                4.09197746e-01,
+            ]
+        )
+
+        self.sh.info.print()
+        self.sh.set_ctrl(self.q_curl)
+
         # load_keyframe(self.model, self.data, "unnamed_model/test", self.keyframe_path)
 
     def init(self):
@@ -99,9 +135,16 @@ class MjSim(BaseSim):
         # scene.attach(key_frames)
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3")
+        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
         # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
-        cube.add("geom", name="cube", type="box", size="0.025 0.025 0.025", mass="0.1")
+        cube.add(
+            "geom",
+            name="cube",
+            type="box",
+            size="0.025 0.025 0.025",
+            mass="0.1",
+            condim="6",
+        )
         cube.add("joint", name="cube", type="free")
 
         # shadow hand path
@@ -157,8 +200,12 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
-            # save_keyframe(self.model, self.data, "test", self.keyframe_path)
-            print(self.sh.q)
+            print(self.sh.ctrl)
+        if key is glfw.KEY_PERIOD:
+            print(self.Q)
+            self.sh.set_ctrl(self.q_curl)
+        if key is glfw.KEY_M:
+            save_keyframe(self.model, self.data, "s0", self.keyframe_path)
 
     def control_loop(self):
         self.mocap.step()
