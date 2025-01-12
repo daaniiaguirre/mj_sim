@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Tuple
 
 import cv2
+import glfw
 import mujoco as mj
 import numpy as np
 import spatialmath as sm
@@ -305,12 +306,28 @@ if __name__ == "__main__":
 
         def init(self) -> Tuple[mj.MjModel, mj.MjData]:
             # root
-            _HERE = Path(__file__).parent.parent.parent
+            _MJ_SIM = Path(__file__).parent.parent.parent
             # scene path
-            _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+            _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
             scene = mjcf.from_path(_XML_SCENE)
 
-            scene.worldbody.add("camera", name="cam")
+            # load in a prop
+            _SHADOW_HAND = Path(_MJ_SIM / "assets" / "shadow_hand" / "right_hand.xml")
+            shadow_hand = mjcf.from_path(_SHADOW_HAND)
+            shadow_hand_base_body = shadow_hand.worldbody.find(
+                "body", "rh_forearm_base"
+            )
+            shadow_hand_base_body.pos = [0, 0, 0.1]
+
+            scene.attach(shadow_hand)
+
+            scene.worldbody.add(
+                "camera",
+                name="cam",
+                mode="targetbody",
+                target="right_shadow_hand/rh_palm",
+                pos="0.5 0.5 0.5",
+            )
 
             m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
             d = mj.MjData(m)
@@ -327,6 +344,11 @@ if __name__ == "__main__":
         @property
         def model(self):
             return self._model
+
+        def keyboard_callback(self, key):
+            if key is glfw.KEY_SPACE:
+                print(f"camera '{self.cam.name}' just saved camera data...")
+                self.cam.save("demo")
 
     sim = MjSim()
 
