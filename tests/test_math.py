@@ -33,9 +33,9 @@ def test_rotate_vector_2d():
     angle = np.pi / 2  # 90 degrees
     rotated_vector = rotate_vector_2d(vector, angle)
     expected_vector = np.array([0, 1])
-    assert np.allclose(
-        rotated_vector, expected_vector
-    ), f"Expected {expected_vector}, but got {rotated_vector}"
+    assert np.allclose(rotated_vector, expected_vector), (
+        f"Expected {expected_vector}, but got {rotated_vector}"
+    )
 
 
 # Test dotproduct
@@ -44,9 +44,9 @@ def test_dotproduct():
     v2 = [4, 5, 6]
     result = dotproduct(v1, v2)
     expected_result = 32
-    assert np.isclose(
-        result, expected_result
-    ), f"Expected {expected_result}, but got {result}"
+    assert np.isclose(result, expected_result), (
+        f"Expected {expected_result}, but got {result}"
+    )
 
 
 # Test length
@@ -54,9 +54,9 @@ def test_length():
     v = [3, 4]
     result = length(v)
     expected_result = 5
-    assert np.isclose(
-        result, expected_result
-    ), f"Expected {expected_result}, but got {result}"
+    assert np.isclose(result, expected_result), (
+        f"Expected {expected_result}, but got {result}"
+    )
 
 
 # Test angle
@@ -75,33 +75,33 @@ def test_flip():
     v = [1, -2, 3]
     flipped = flip(v)
     expected_flipped = np.array([-1, 2, -3])
-    assert np.allclose(
-        flipped, expected_flipped
-    ), f"Expected {expected_flipped}, but got {flipped}"
+    assert np.allclose(flipped, expected_flipped), (
+        f"Expected {expected_flipped}, but got {flipped}"
+    )
 
 
 # Test gcd
 def test_gcd():
     result = gcd(48, 18)
     expected_result = 6
-    assert np.isclose(
-        result, expected_result
-    ), f"Expected {expected_result}, but got {result}"
+    assert np.isclose(result, expected_result), (
+        f"Expected {expected_result}, but got {result}"
+    )
 
 
 # Test lcm
 def test_lcm():
     result = lcm(4, 6)
     expected_result = 12
-    assert np.isclose(
-        result, expected_result
-    ), f"Expected {expected_result}, but got {result}"
+    assert np.isclose(result, expected_result), (
+        f"Expected {expected_result}, but got {result}"
+    )
 
     result_list = lcm([4, 6, 8])
     expected_result_list = 24
-    assert np.isclose(
-        result_list, expected_result_list
-    ), f"Expected {expected_result_list}, but got {result_list}"
+    assert np.isclose(result_list, expected_result_list), (
+        f"Expected {expected_result_list}, but got {result_list}"
+    )
 
 
 # Test random_unit_quaternion
@@ -115,9 +115,9 @@ def test_normalize_vector():
     v = np.array([3, 4])
     normalized = normalize_vector(v)
     expected_normalized = np.array([0.6, 0.8])
-    assert np.allclose(
-        normalized, expected_normalized
-    ), f"Expected {expected_normalized}, but got {normalized}"
+    assert np.allclose(normalized, expected_normalized), (
+        f"Expected {expected_normalized}, but got {normalized}"
+    )
 
 
 # Test calculate_rotation_between_vectors
@@ -128,9 +128,9 @@ def test_calculate_rotation_between_vectors():
     expected_rotation_matrix = R.from_rotvec(
         np.pi / 2 * np.array([0, 0, 1])
     ).as_matrix()
-    assert np.allclose(
-        rotation_matrix, expected_rotation_matrix
-    ), "Rotation matrix does not match the expected result"
+    assert np.allclose(rotation_matrix, expected_rotation_matrix), (
+        "Rotation matrix does not match the expected result"
+    )
 
 
 # Test arbitrary_orthogonal_vector
@@ -145,9 +145,9 @@ def test_quat_to_axang():
     q = smb.r2q(smb.eul2r([0, 0, np.pi / 2]))
     axang = quat_to_axang(q)
     expected_axang = np.array([[0, 0, 1, np.pi / 2]])
-    assert np.allclose(
-        axang, expected_axang
-    ), f"Expected {expected_axang}, but got {axang}"
+    assert np.allclose(axang, expected_axang), (
+        f"Expected {expected_axang}, but got {axang}"
+    )
 
 
 # Test conj
@@ -155,9 +155,9 @@ def test_conj():
     q = np.array([1, 2, 3, 4])
     conj_q = conj(q)
     expected_conj_q = np.array([1, -2, -3, -4])
-    assert np.allclose(
-        conj_q, expected_conj_q
-    ), f"Expected {expected_conj_q}, but got {conj_q}"
+    assert np.allclose(conj_q, expected_conj_q), (
+        f"Expected {expected_conj_q}, but got {conj_q}"
+    )
 
 
 # Test npq2np
@@ -165,9 +165,9 @@ def test_npq2np():
     npq = np.quaternion(1, 2, 3, 4)
     array = npq2np(npq)
     expected_array = np.array([1, 2, 3, 4])
-    assert np.allclose(
-        array, expected_array
-    ), f"Expected {expected_array}, but got {array}"
+    assert np.allclose(array, expected_array), (
+        f"Expected {expected_array}, but got {array}"
+    )
 
 
 # Test euclidean_distance
@@ -225,9 +225,9 @@ def test_hausdorff_distance():
     expected_hausdorff_dist = max(
         np.max(np.min(dist_matrix, axis=1)), np.max(np.min(dist_matrix, axis=0))
     )
-    assert np.isclose(
-        dist, expected_hausdorff_dist
-    ), f"Expected {expected_hausdorff_dist}, but got {dist}"
+    assert np.isclose(dist, expected_hausdorff_dist), (
+        f"Expected {expected_hausdorff_dist}, but got {dist}"
+    )
 
 
 def test_homotopy_class():
