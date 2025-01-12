@@ -37,8 +37,9 @@ cd mj_sim
 To isolate the project's dependencies, it's recommended to use a virtual environment. If you haven't already **installed Python's venv module**, you can do so by running:
 
 ```bash
-sudo apt install python3.8-venv   # For Linux (Debian/Ubuntu)
+sudo apt install python3.12-venv   # For Linux (Debian/Ubuntu)
 ```
+
 
 ```bash
 pip install virtualenv            # For Windows, assuming pip is installed (guide: https://phoenixnap.com/kb/install-pip-windows)
@@ -51,7 +52,7 @@ brew install virtualenv           # For MacOS
 Once installed, you can **create a virtual environment** by executing the following commands:
 
 ```bash
-python3.8 -m venv venv            # Linux (Ubuntu) and MacOS
+python3.12 -m venv venv            # Linux (Ubuntu) and MacOS
 ```
 ```bash
 virtualenv --python C:\Path\To\Python\python.exe venv            # Windows
@@ -67,7 +68,18 @@ venv\Scripts\activate             # Activate the virtual environment (Windows)
 
 ### Installing Dependencies
 
-After activating the virtual environment, you can install the project dependencies using pip. It's common practice to store dependencies in a `requirements.txt` file. Install the dependencies with the following command:
+After activating the virtual environment, you can install the project dependencies using pip. `mj_sim` uses [poetry](https://python-poetry.org/docs/) for managing dependencies and can thus be installed using
+```bash
+pip install poetry
+``` 
+Once poetry is installed in your virtual environment, install the project dependencies using 
+```bash
+poetry install
+```
+in the root of the project. Poetry will then install 
+
+
+ It's common practice to store dependencies in a `requirements.txt` file. Install the dependencies with the following command:
 
 ```bash
 pip install -r requirements.txt
@@ -141,7 +153,7 @@ To cite this work using `bibtex` please use the following
 @misc{staven2024mjsim,
   author       = {Staven, Victor M},
   title        = {mj\_sim},
-  version      = {1.1.0},
+  version      = {3.0.0},
   year         = {2024},
   howpublished = {\url{https://gitlab.sdu.dk/sdurobotics/teaching/mj_sim}},
   note         = {A repository to demonstrate, implement, test and learn control in MuJoCo.},
