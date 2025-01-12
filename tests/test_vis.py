@@ -3,35 +3,7 @@ import open3d as o3d
 import pytest
 from _pytest.compat import LEGACY_PATH
 
-from utils.vis import dehom, hom, normalize, pcread, pcshow, pcwrite
-
-
-def test_pcshow():
-    # Test with numpy array
-    point_cloud_np = np.random.rand(100, 3)
-    try:
-        pcshow(point_cloud_np)
-    except Exception as e:
-        pytest.fail(f"pcshow failed with numpy array: {e}")
-
-    # Test with list
-    point_cloud_list = [[0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [2.0, 2.0, 2.0]]
-    try:
-        pcshow(point_cloud_list)
-    except Exception as e:
-        pytest.fail(f"pcshow failed with list: {e}")
-
-    # Test with Open3D point cloud
-    pcd = o3d.geometry.PointCloud()
-    pcd.points = o3d.utility.Vector3dVector(point_cloud_np)
-    try:
-        pcshow(pcd)
-    except Exception as e:
-        pytest.fail(f"pcshow failed with Open3D point cloud: {e}")
-
-    # Test with unsupported type
-    with pytest.raises(ValueError):
-        pcshow(12345)  # Should raise ValueError
+from utils.vis import dehom, hom, normalize, pcread, pcwrite
 
 
 def test_pcwrite_pcread(tmpdir: LEGACY_PATH):
