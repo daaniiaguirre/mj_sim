@@ -10,10 +10,11 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
     - [Getting Repository](#getting-repository)
     - [Setting up a Virtual Environment](#setting-up-a-virtual-environment)
     - [Activating a Virtual Environmentv](#activating-a-virtual-environmentv)
-    - [Installing Dependencies](#installing-dependencies)
+  - [Installing Dependencies](#installing-dependencies)
+    - [Learning](#learning)
   - [Usage](#usage)
     - [Running Demo](#running-demo)
-- [Learning](#learning)
+- [Learning](#learning-1)
   - [Demo](#demo)
 - [Docs](#docs)
 - [Nice to have](#nice-to-have)
@@ -66,17 +67,17 @@ source venv/bin/activate          # Activate the virtual environment (Linux/Maco
 venv\Scripts\activate             # Activate the virtual environment (Windows)
 ```
 
-### Installing Dependencies
+## Installing Dependencies
 
 After activating the virtual environment, you can install the project dependencies using pip. `mj_sim` uses [poetry](https://python-poetry.org/docs/) for managing dependencies and can thus be installed using
 ```bash
 pip install poetry
-``` 
+```
 Once poetry is installed in your virtual environment, install the project dependencies using 
 ```bash
 poetry install
 ```
-in the root of the project. Poetry will then install your project dependencies.
+in the root of the project. Poetry will then install the project's base dependencies.
 
 > [!WARNING]
 > In case your poetry installation seems to run forever, kill the process and run the following 
@@ -85,11 +86,12 @@ in the root of the project. Poetry will then install your project dependencies.
 > ```
 > and try again.
 
+### Learning 
 
- It's common practice to store dependencies in a `requirements.txt` file. Install the dependencies with the following command:
+To install the learning dependencies
 
 ```bash
-pip install -r requirements.txt
+poetry install --with learning
 ```
 
 ## Usage
