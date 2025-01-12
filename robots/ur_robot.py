@@ -11,21 +11,18 @@ import spatialmath as sm
 import spatialmath.base as smb
 from mujoco import minimize
 
-from ctrl.diffik.diffik import DiffIk
-from ctrl.opspace.opspace import OpSpace
-
 # from ctrl.dmp_position import DMPPosition
+from ctrl.base_ctrl import BaseController
 from robots.base_robot import BaseRobot
+from sims.base_sim import SimSync, sleep
 from utils.mj import (
+    ObjType,
     RobotInfo,
-    get_actuator_ctrl,
-    get_sensor_data,
-    get_site_pose,
-    set_actuator_ctrl,
+    get_pose,
+    name2id,
     set_joint_q,
-    site_name2id,
 )
-from utils.rtb import ctraj, jtraj, make_tf
+from utils.sm import ctraj, jtraj, make_tf
 
 
 class URRobot(BaseRobot):
@@ -34,8 +31,12 @@ class URRobot(BaseRobot):
         UR5e = "ur5e"
         UR10e = "ur10e"
 
-    def __init__(self, args, data, model, robot_type: Type = Type.UR5e) -> None:
-        self._args = args
+    def __init__(
+        self,
+        model: mj.MjModel,
+        data: mj.MjData,
+        robot_type: Type = Type.UR5e,
+    ) -> None:
         self._data = data
         self._model = model
         self._robot_type = robot_type.value
@@ -44,19 +45,10 @@ class URRobot(BaseRobot):
         self.home_qpos = [2.8, -1.5708, 1.5708, -1.5708, -1.5708, 0]
         self._task_queue = deque()
 
-        self._info = RobotInfo(self._data, self._model, self.name)
+        self._info = RobotInfo(self._model, self.name)
 
-        self.tcp_id = site_name2id(self._model, "tcp")
-        self.controller = DiffIk(args, self)
-        self.controller = OpSpace(args, self)
-        self.init()
-
-    def init(self):
-        [
-            set_joint_q(self._data, self._model, jn, self.home_qpos[i])
-            for i, jn in enumerate(self.info.joint_names)
-        ]
-        self.controller.T_target = self.get_ee_pose()
+        self.tcp_id = name2id(self._model, f"{self.name}/attachment_site", ObjType.SITE)
+        self._controller = None
 
     def step(self):
         """
@@ -74,65 +66,27 @@ class URRobot(BaseRobot):
         self.set_ctrl(x)
 
     @property
+    def controller(self) -> Optional[BaseController]:
+        return self._controller
+
+    @controller.setter
+    def controller(self, new_controller) -> None:
+        self._controller = new_controller
+
+    @property
     def info(self) -> RobotInfo:
-        """
-        Get detailed information about the robot.
-
-        This property returns an instance of the `RobotInfo` class, which provides
-        comprehensive details about the robot's structure and components. This includes
-        information on the robot's bodies, joints, actuators, and geometries, among other
-        attributes. The `RobotInfo` instance can be used to access various properties such
-        as the number of joints, actuator limits, joint limits, and more.
-
-        Returns
-        -------
-        RobotInfo
-            An object containing detailed information about the robot's configuration and components.
-        """
         return self._info
 
     @property
-    def args(self):
-        """
-        Get the arguments for the UR robot.
-
-        Returns
-        ----------
-                Arguments for the UR robot.
-        """
-        return self._args
-
-    @property
     def data(self) -> mj.MjData:
-        """
-        Get the MuJoCo data object.
-
-        Returns
-        ----------
-                MuJoCo data object.
-        """
         return self._data
 
     @property
     def model(self) -> mj.MjModel:
-        """
-        Get the MuJoCo model object.
-
-        Returns
-        ----------
-                MuJoCo model object.
-        """
         return self._model
 
     @property
     def name(self) -> str:
-        """
-        Get the name of the UR robot.
-
-        Returns
-        ----------
-                Name of the UR robot.
-        """
         return self._robot_type
 
     @property
@@ -155,7 +109,7 @@ class URRobot(BaseRobot):
         ----------
                 List of actuator values.
         """
-        return [get_actuator_ctrl(self._data, an) for an in self.info.actuator_names]
+        return [self.data.actuator(an).ctrl[0] for an in self.info.actuator_names]
 
     @property
     def w(self) -> np.ndarray:
@@ -167,7 +121,8 @@ class URRobot(BaseRobot):
                 np.ndarray: The sensor data as a NumPy array.
         """
         return np.append(
-            get_sensor_data(self._data, "force"), get_sensor_data(self._data, "torque")
+            self.data.sensor(f"{self.name}/force").data,
+            self.data.sensor(f"{self.name}/torque").data,
         )
 
     def fk(self, q: Union[list, np.ndarray]) -> sm.SE3:
@@ -201,9 +156,12 @@ class URRobot(BaseRobot):
         mj.mj_kinematics(self._model, self._data)
 
         # build tcp pose in base frame
-        T_world_tcp = get_site_pose(self._data, self._model, self.tcp_id)
+        T_world_tcp = get_pose(self._model, self._data, self.tcp_id, ObjType.SITE)
 
-        T_base_tcp = self.T_world_base.inv() @ T_world_tcp
+        T_base_tcp = (
+            get_pose(self.model, self.data, f"{self.name}/base", ObjType.BODY).inv()
+            @ T_world_tcp
+        )
 
         # return to pre- forward kinematics state
         [
@@ -441,6 +399,7 @@ class URRobot(BaseRobot):
     def move_l(
         self,
         T: sm.SE3,
+        ss: SimSync,
         velocity: Union[list, np.ndarray] = 0.25,
         acceleration: Union[list, np.ndarray] = 1.2,
     ):
@@ -457,6 +416,15 @@ class URRobot(BaseRobot):
         Returns:
                 success (bool): True if the move succeeds and False otherwise.
         """
+
+        if self.controller is None:
+            raise Exception("""
+                            You attempted to send a command to the robot without a controller, set a controller 
+                            ur5e.controller = DiffIk(ur5e)
+                            or
+                            ur5e.controller = OpSpace(ur5e)
+                            """)
+
         success = True
 
         # get the tcp pose in base frame
@@ -489,15 +457,18 @@ class URRobot(BaseRobot):
 
         c_traj = ctraj(T0, T1, t_array)
 
-        # add task poses to the robot task queue
+        # Add task poses to the task queue
         for task_pose in c_traj:
-            self._task_queue.append(task_pose)
-
+            self.controller.T_target = task_pose
+            x = self.controller.step()
+            self.set_ctrl(x)
+            sleep(self.model.opt.timestep, ss, self.model)
         return success
 
     def move_j(
         self,
         q: Union[list, np.ndarray],
+        ss: SimSync,
         velocity: Union[list, np.ndarray] = 1.05,
         acceleration: Union[list, np.ndarray] = 1.4,
     ):
@@ -517,6 +488,15 @@ class URRobot(BaseRobot):
         Returns:
                 success (bool): True if the move succeeds and False otherwise.
         """
+
+        if self.controller is None:
+            raise Exception("""
+                            You attempted to send a command to the robot without a controller, set a controller 
+                            ur5e.controller = DiffIk(ur5e)
+                            or
+                            ur5e.controller = OpSpace(ur5e)
+                            """)
+
         success = True
 
         current_q = self.q
@@ -546,27 +526,13 @@ class URRobot(BaseRobot):
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
         j_traj = jtraj(current_q, target_q, t_array).q
 
-        # add task poses to the robot task queue
         for joint_q in j_traj:
-            # we perform forward kinematics, because we are using the opspace controller.
             task_pose = self.fk(joint_q)
-            self._task_queue.append(task_pose)
-
+            self.controller.T_target = task_pose
+            sleep(self.model.opt.timestep, ss, self.model)
         return success
 
-    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        """This function is not meant to be called from anywhere else than in the manipulators controller.
-
-        Args
-        ----------
-                x (Union[list, np.ndarray]): control signal
-        """
-        [
-            set_actuator_ctrl(self._data, self._model, an, x[i])
-            for i, an in enumerate(self.info._actuator_names)
-        ]
-
-    def move_traj(self, T: Union[sm.SE3, List]) -> None:
+    def move_traj(self, T: Union[sm.SE3, List], ss: SimSync) -> None:
         """
         Move the robot along a given trajectory.
 
@@ -577,5 +543,9 @@ class URRobot(BaseRobot):
                 T (Union[sm.SE3, List]): List of desired end-effector poses in the base frame.
         """
         # add task poses to the robot task queue
+
         for task_pose in T:
-            self._task_queue.append(task_pose)
+            self.controller.T_target = task_pose
+            x = self.controller.step()
+            self.set_ctrl(x)
+            sleep(self.model.opt.timestep, ss, self.model)

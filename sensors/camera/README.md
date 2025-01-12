@@ -37,7 +37,7 @@ Below is a table with samples of what the `Camera` class can produce
 
 | RGB Image        | Depth Image (normalized)   | Segmentation Image (normalized)   | Point Cloud |
 | -----------      | -------------------------- | --------------------------        | ----------- |
-| ![](docs/rgb.png)| ![](docs/depth.png)        | ![](docs/seg.png)                 | ![](docs/pc.png)       |
+| ![](docs/demo_rgb.png)| ![](docs/demo_depth.png)        | ![](docs/demo_seg.png)                 | ![](docs/demo_pc.png)       |
 
 
 In order to add your own cameras, simply provide camera tags to the simulations MJCF (XML) file. The images above were generated from the camera in `scenes/scene.xml` which is defined in the following manner.

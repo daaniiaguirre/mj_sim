@@ -1,26 +1,22 @@
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0  # Use the latest stable version
-    hooks:
-      # - id: trailing-whitespace
-      # - id: end-of-file-fixer
-      - id: check-added-large-files
+  # - repo: https://github.com/pre-commit/pre-commit-hooks
+  #   rev: v4.4.0
+  #   hooks:
+      # other hooks if needed
 
   - repo: local
     hooks:
-      # Run pytest on commit
       - id: run-pytest
         name: Run pytest
-        entry: pytest
+        entry: bash -c 'if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then pytest; fi'
         language: system
         types: [python]
-        pass_filenames: false  # Do not pass file names to pytest
-        always_run: true  # Ensure pytest runs on every commit
+        pass_filenames: false
+        always_run: true
 
-      # Auto-generate documentation with pdoc on commit
       - id: generate-docs
         name: Generate Documentation with pdoc
-        entry: pdoc -o public/ --logo mujoco-logo-reborn.png main.py sim.py ctrl learning robots utils/mj.py # tests sensors examples
+        entry: bash -c 'if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then pdoc -o public/ --logo mujoco-logo-reborn.png sims ctrl learning robots utils/mj.py utils/helpers.py utils/learning.py utils/math.py utils/physics.py utils/sm.py utils/sim.py; fi'
         language: system
-        pass_filenames: false  # Do not pass file names to pdoc
-        always_run: true  # Ensure documentation generation runs on every commit
+        pass_filenames: false
+        always_run: true

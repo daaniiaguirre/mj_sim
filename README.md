@@ -10,12 +10,12 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
     - [Getting Repository](#getting-repository)
     - [Setting up a Virtual Environment](#setting-up-a-virtual-environment)
     - [Activating a Virtual Environmentv](#activating-a-virtual-environmentv)
-    - [Installing Dependencies](#installing-dependencies)
-  - [Usage](#usage)
-    - [Running Demo](#running-demo)
+  - [Installing Dependencies](#installing-dependencies)
+- [Real Time](#real-time)
 - [Learning](#learning)
-  - [Demo](#demo)
 - [Docs](#docs)
+- [VSCODE Compatibility](#vscode-compatibility)
+- [License](#license)
 - [Cite this work](#cite-this-work)
 
 ## Setup
@@ -36,8 +36,9 @@ cd mj_sim
 To isolate the project's dependencies, it's recommended to use a virtual environment. If you haven't already **installed Python's venv module**, you can do so by running:
 
 ```bash
-sudo apt install python3.8-venv   # For Linux (Debian/Ubuntu)
+sudo apt install python3.12-venv   # For Linux (Debian/Ubuntu)
 ```
+
 
 ```bash
 pip install virtualenv            # For Windows, assuming pip is installed (guide: https://phoenixnap.com/kb/install-pip-windows)
@@ -50,7 +51,7 @@ brew install virtualenv           # For MacOS
 Once installed, you can **create a virtual environment** by executing the following commands:
 
 ```bash
-python3.8 -m venv venv            # Linux (Ubuntu) and MacOS
+python3.12 -m venv venv            # Linux (Ubuntu) and MacOS
 ```
 ```bash
 virtualenv --python C:\Path\To\Python\python.exe venv            # Windows
@@ -64,44 +65,58 @@ source venv/bin/activate          # Activate the virtual environment (Linux/Maco
 venv\Scripts\activate             # Activate the virtual environment (Windows)
 ```
 
-### Installing Dependencies
+## Installing Dependencies
 
-After activating the virtual environment, you can install the project dependencies using pip. It's common practice to store dependencies in a `requirements.txt` file. Install the dependencies with the following command:
+After activating the virtual environment, you can install the project dependencies using pip. `mj_sim` uses [poetry](https://python-poetry.org/docs/) for managing dependencies and can thus be installed using
+```bash
+pip install poetry
+```
+Once poetry is installed in your virtual environment, install the project dependencies using 
+```bash
+poetry install
+```
+in the root of the project. Poetry will then install the project's base dependencies.
+
+> [!WARNING]
+> In case your poetry installation seems to run forever, kill the process and run the following 
+> ```bash
+> export PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring
+> ```
+> and try again.
+
+Some modules requires more dependencies which can be installed in the following manner
+
+ - **Learning** 
+    ```bash
+    poetry install --with learning
+    ```
+ - **Real**
+    ```bash
+    poetry install --with real
+    ```
+ - **All**
+    ```bash
+    poetry install --all-extras
+    ```
+
+# Real Time
+
+Real time simulations can be found in [`sims/`](/sims/) and is run in the following manner as an example
 
 ```bash
-pip install -r requirements.txt
+python -m sims.opspace_ur5e  # Linux
+mjpython -m sims.opspace_ur5e # MacOS
+Python -m sims.opspace_ur5e   # Windows
 ```
 
-## Usage
+A demo of this can be seen below
 
-To use the repository, simply create a new controller in the `ctrl/` directory. Currently, two examples are present to use as guidelines. Ensure your controller inherits the step function from `BaseController` to enforce consistency.
+![here](/public/docs/real_time_sim_demo.gif)
 
-### Running Demo
-
-To run a demo of the project, execute the following command:
-
-```bash
-python3 main.py  # Linux
-mjpython main.py # MacOS
-Python main.py   # Windows
-```
-
-The default controller is an operational space impedance controller. A hotkey (`Space`) is set to move the robot down to make contact with the table. </par>
-
-This can be seen here
-
-![test](public/opspace_demo.gif)
-
-The manipulator is equipped with a force-torque sensor to measure forces as shown in the bottom right of the GIF above.
 
 # Learning
 
-## Demo
-
-The learning demo can be run after installing the additional learning package.
-```bash
-python -m learning.demo
-```
+The learning uses JAX, Brax and MuJoCo for performing Deep Reinforcement Learning. See more [here](/learning/).
 
 # Docs
 
@@ -111,13 +126,42 @@ A static website is generatd using [`pdoc`](https://pdoc.dev/) and can be found 
 ```
 or online through the link found [here](https://sdurobotics.pages.sdu.dk/teaching/mj_sim/).
 
+In case of generating pdoc documentation fails, remember to enable pdoc subprocess execution i.e.
+
+```bash
+export PDOC_ALLOW_EXEC=1
+```
+
+# VSCODE Compatibility
+
+In case you are using [vscode](https://code.visualstudio.com/download) native type hinting is not a default for the MuJoCo or `ur_rtde` bindings (at the writing of this README.md). To add type hinting look here [here](https://github.com/google-deepmind/mujoco/issues/1292) (`pybind11-stubgen` is installed with the [`pyproject.toml`](pyproject.toml) when you install the dependencies through poetry) i.e. 
+For MuJoCo:
+```bash
+pybind11-stubgen mujoco -o ./typings/
+```
+For `ur_thde`:
+```bash
+pybind11-stubgen rtde_control -o ./typings/
+```
+```bash
+pybind11-stubgen rtde_receive -o ./typings/
+```
+```bash
+pybind11-stubgen rtde_io -o ./typings/
+```
+For more documentation see [here](https://github.com/sizmailov/pybind11-stubgen).
+
+# License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
 # Cite this work
 To cite this work using `bibtex` please use the following
 ```bibtex
 @misc{staven2024mjsim,
   author       = {Staven, Victor M},
   title        = {mj\_sim},
-  version      = {1.1.0},
+  version      = {3.0.0},
   year         = {2024},
   howpublished = {\url{https://gitlab.sdu.dk/sdurobotics/teaching/mj_sim}},
   note         = {A repository to demonstrate, implement, test and learn control in MuJoCo.},

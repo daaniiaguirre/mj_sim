@@ -5,14 +5,13 @@ import spatialmath.base as smb
 
 from ctrl.base_ctrl import BaseController
 from robots import BaseRobot
-from utils.mj import get_joint_dim, site_name2id
 
 
 class DiffIk(BaseController):
-    def __init__(self, args, robot: BaseRobot) -> None:
-        self._args = args
-        self._data = robot._data
-        self._model = robot._model
+    def __init__(self, robot: BaseRobot, gravity_comp: bool = True) -> None:
+        self._data = robot.data
+        self._model = robot.model
+        self.gravity_comp = gravity_comp
 
         # Integration timestep in seconds. This corresponds to the amount of time the joint
         # velocities will be integrated for to obtain the desired joint positions.
@@ -23,9 +22,10 @@ class DiffIk(BaseController):
         self.damping: float = 1e-4
 
         # Whether to enable gravity compensation.
-        if self._args.gravity_comp:
-            body_ids = robot.info._body_ids
-            self._model.body_gravcomp[body_ids] = 1.0
+        if self.gravity_comp:
+            self._model.body_gravcomp[robot.info._body_ids] = np.ones_like(
+                robot.info._body_ids
+            )
 
         # Maximum allowable joint velocity in rad/s. Set to 0 to disable.
         self.max_angvel = 0.0
@@ -39,8 +39,9 @@ class DiffIk(BaseController):
         self.site_quat_conj = np.zeros(4)
         self.error_quat = np.zeros(4)
 
-        self.tcp_id = site_name2id(self._model, "tcp")
         self.robot = robot
+        self.tcp_id = [sn for sn in robot.info.site_names if "tcp" in sn]
+        print(self.tcp_id)
 
         self.T_target = robot.get_ee_pose()
 
@@ -91,20 +92,13 @@ class DiffIk(BaseController):
 
         qpos = np.zeros(shape=len(self._data.qpos))
 
-        indexes = self.robot.info._joint_indxs
+        indexes = np.array(self.robot.info._joint_indxs).flatten()
 
-        qpos_dims = [
-            get_joint_dim(self._data, self._model, jid)
-            for jid in self.robot.info._joint_ids
-        ]
-
-        for i, indx in enumerate(indexes):
-            s = slice(indx, indx + qpos_dims[i])
-            qpos[s] = q[i]
+        qpos[indexes] = q.squeeze()
 
         qvel = self._data.qvel
 
-        qvel[self.robot.info._dof_indxs] = dq
+        qvel[np.array(self.robot.info._dof_indxs).flatten()] = dq.squeeze()
 
         mj.mj_integratePos(self._model, qpos, qvel, self.integration_dt)
 

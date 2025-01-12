@@ -3,41 +3,121 @@ from typing import List, Union
 
 import mujoco as mj
 import numpy as np
-import spatialmath as sm
 
 from utils.mj import (
+    ObjType,
     RobotInfo,
-    get_actuator_ctrl,
-    get_body_pose,
     get_joint_ddq,
     get_joint_dq,
     get_joint_q,
-    get_number_of_dof,
-    site_name2id,
+    get_pose,
 )
 
 
 class BaseRobot(ABC):
-    pass
+    """
+    Base class for robot simulation in MuJoCo.
+
+    This class provides a framework for simulating robots in MuJoCo environments. It defines
+    key properties and methods that should be implemented in child classes, including access
+    to the robot's model, data, and control mechanisms.
+    """
 
     @property
     @abstractmethod
     def name(self) -> str:
         """
-        Name of the robot.
+        Get the name of the robot.
+
+        This property returns the name of the robot as a string. The name is typically a unique identifier
+        used to distinguish between different robots in the simulation environment.
+
+        Returns
+        -------
+        str
+            The name of the robot as a string.
         """
         raise NotImplementedError("property 'name' must be implemented in robot.")
 
     @property
     @abstractmethod
+    def data(self) -> mj.MjData:
+        """
+        Access the current simulation data.
+
+        This property provides access to an instance of the `MjData` class, which contains the dynamic
+        simulation state. This includes quantities such as joint positions, velocities,
+        actuator forces, and sensory information. The `MjData` object is updated at each simulation step
+        and can be used to inspect the real-time state of the robot during the simulation.
+
+        Returns
+        -------
+        mj.MjData
+            An object representing the current dynamic state of the simulation.
+        """
+        raise NotImplementedError("property 'data' must be implemented in robot.")
+
+    @property
+    @abstractmethod
+    def model(self) -> mj.MjModel:
+        """
+        Access the model of the MuJoCo simulation.
+
+        This property returns an instance of the `MjModel` class, which describes the physical and
+        mechanical properties of the simulation. The `MjModel` object contains static information about the
+        robot such as its kinematic tree, inertial properties, joint and actuator definitions, and geometry
+        configurations. It is used to define the robot's structure and behavior within the simulation.
+
+        Returns
+        -------
+        mj.MjModel
+            An object representing the static model of the robot and overall MuJoCo simulation.
+        """
+        raise NotImplementedError("property 'model' must be implemented in robot.")
+
+    @property
+    @abstractmethod
     def info(self) -> RobotInfo:
+        """
+        Get detailed information about the robot.
+
+        This property returns an instance of the `RobotInfo` class, which provides comprehensive
+        details about the robot's structure and components. This includes information on the robot's
+        bodies, joints, actuators, and geometries, among other attributes. The `RobotInfo` instance
+        can be used to access various properties such as the number of joints, actuator limits, joint
+        limits, and more.
+
+        Returns
+        -------
+        RobotInfo
+            An object containing detailed information about the robot's configuration and components.
+        """
         raise NotImplementedError(
             "property 'info' of type RobotInfo must be implemented in robot."
         )
 
-    @property
-    def T_world_base(self) -> sm.SE3:
-        return get_body_pose(self._data, self._model, self.info._base_body_name)
+    @abstractmethod
+    def step(self) -> None:
+        """
+        Perform a step in the controller.
+
+        This method calls the `step()` method of the controller object and
+        before doing so it checks if there are any tasks to be performed in
+        the robot task queue
+        """
+        raise NotImplementedError("method 'step' must be implemented in robot.")
+
+    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
+        """
+        This function sends the control signal to the simulated robot.
+
+        Args
+        ----------
+                x (Union[list, np.ndarray]): control signal
+        """
+        assert len(x) == self.info.n_actuators
+        for i, xi in enumerate(x):
+            self.data.actuator(self.info.actuator_ids[i]).ctrl = xi
 
     @property
     def ctrl(self) -> List[float]:
@@ -45,7 +125,7 @@ class BaseRobot(ABC):
         The control signal sent to the robot's actuator(s).
         """
         return np.array(
-            [get_actuator_ctrl(self._data, an) for an in self.info._actuator_names]
+            [self.data.actuator(aid).ctrl for aid in self.info._actuator_ids]
         )
 
     @property
@@ -57,17 +137,7 @@ class BaseRobot(ABC):
         ----------
                 Position Jacobian as a numpy array.
         """
-        sys_J = np.zeros((6, get_number_of_dof(self._model)))
-
-        mj.mj_jacSite(
-            self._model,
-            self._data,
-            sys_J[:3],
-            sys_J[3:],
-            site_name2id(self._model, "tcp"),
-        )
-        self._Jp = self.T_world_base.R @ sys_J[:3, self.info._dof_indxs]
-        return self._Jp
+        return self.J[:3, :]
 
     @property
     def Jo(self) -> np.ndarray:
@@ -79,17 +149,7 @@ class BaseRobot(ABC):
                 Orientation Jacobian as a numpy array.
         """
         # Jacobian.
-        sys_J = np.zeros((6, get_number_of_dof(self._model)))
-
-        mj.mj_jacSite(
-            self._model,
-            self._data,
-            sys_J[:3],
-            sys_J[3:],
-            site_name2id(self._model, "tcp"),
-        )
-        self._Jo = self.T_world_base.R @ sys_J[3:]
-        return self._Jo[:, self.info._dof_indxs]
+        return self.J[3:, :]
 
     @property
     def J(self) -> np.ndarray:
@@ -100,14 +160,37 @@ class BaseRobot(ABC):
         ----------
                 Full Jacobian as a numpy array.
         """
-        return np.vstack((self.Jp, self.Jo))
+        sys_J = np.zeros((6, self.model.nv))
+
+        mj.mj_jacSite(
+            self.model,
+            self.data,
+            sys_J[:3],
+            sys_J[3:],
+            self.info.site_ids[0],
+            # name2id(self.model, f"{self.name}/{self.info.site_names[0]}", ObjType.SITE),
+        )
+
+        # get only the dofs for this robot
+        sys_J = sys_J[:, self.info._dof_indxs].reshape(6, -1)
+
+        # convert from world frame to base frame
+        sys_J[3:, :] = (
+            get_pose(self.model, self.data, f"{self.name}/base", ObjType.BODY).R
+            @ sys_J[3:, :]
+        )
+        sys_J[:3, :] = (
+            get_pose(self.model, self.data, f"{self.name}/base", ObjType.BODY).R
+            @ sys_J[:3, :]
+        )
+        return sys_J
 
     @property
     def c(self) -> np.ndarray:
         """
         bias force: Coriolis, centrifugal, gravitational
         """
-        return self._data.qfrc_bias[self.info._dof_indxs]
+        return self.data.qfrc_bias[np.ravel(self.info._dof_indxs)]
 
     @property
     def Mq(self) -> np.ndarray:
@@ -118,14 +201,12 @@ class BaseRobot(ABC):
         ----------
         - numpy.ndarray: Symmetric inertia matrix in joint space.
         """
-        sys_Mq_inv = np.zeros(
-            (get_number_of_dof(self._model), get_number_of_dof(self._model))
-        )
+        sys_Mq_inv = np.zeros((self.model.nv, self.model.nv))
 
-        mj.mj_solveM(
-            self._model, self._data, sys_Mq_inv, np.eye(get_number_of_dof(self._model))
-        )
-        Mq_inv = sys_Mq_inv[np.ix_(self.info._dof_indxs, self.info._dof_indxs)]
+        mj.mj_solveM(self.model, self.data, sys_Mq_inv, np.eye(self.model.nv))
+
+        dof_indices = np.ravel(self.info._dof_indxs)  # Flatten to 1D if not already
+        Mq_inv = sys_Mq_inv[np.ix_(dof_indices, dof_indices)]
 
         if abs(np.linalg.det(Mq_inv)) >= 1e-2:
             self._Mq = np.linalg.inv(Mq_inv)
@@ -151,28 +232,6 @@ class BaseRobot(ABC):
 
         return self._Mx
 
-    @abstractmethod
-    def set_ctrl(self, x: Union[list, np.ndarray]) -> None:
-        """
-        This function sends the control signal to the simulated robot.
-
-        Args
-        ----------
-                x (Union[list, np.ndarray]): control signal
-        """
-        raise NotImplementedError("method 'set_ctrl' must be implemented in robot.")
-
-    @abstractmethod
-    def step(self) -> None:
-        """
-        Perform a step in the controller.
-
-        This method calls the `step()` method of the controller object and
-        before doing so it checks if there are any tasks to be performed in
-        the robot task queue
-        """
-        raise NotImplementedError("method 'step' must be implemented in robot.")
-
     @property
     def q(self) -> np.ndarray:
         """
@@ -182,9 +241,8 @@ class BaseRobot(ABC):
         ----------
                 Joint positions as a numpy array.
         """
-        # return [get_joint_q(self._data, self._model, jn) for jn in self._joint_ids]
         q = np.array(
-            [get_joint_q(self._data, self._model, jn) for jn in self.info._joint_ids]
+            [get_joint_q(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
         return q
 
@@ -197,9 +255,8 @@ class BaseRobot(ABC):
         ----------
                 Joint velocities as a numpy array.
         """
-        # return [get_joint_dq(self._data, self._model, jn) for jn in self._joint_ids]
         dq = np.array(
-            [get_joint_dq(self._data, self._model, jn) for jn in self.info._joint_ids]
+            [get_joint_dq(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
         return dq
 
@@ -212,8 +269,7 @@ class BaseRobot(ABC):
         ----------
                 Joint accelerations as a numpy array.
         """
-        # return [get_joint_ddq(self._data, self._model, jn) for jn in self._joint_ids]
         ddq = np.array(
-            [get_joint_ddq(self._data, self._model, jn) for jn in self.info._joint_ids]
+            [get_joint_ddq(self.data, self.model, jn) for jn in self.info._joint_ids]
         ).flatten()
         return ddq

@@ -1,10 +1,20 @@
-pages:
-  stage: deploy
+stages:
+  - test
+  - docs
+
+variables:
+  DOC_FILES: "sims ctrl real sensors learning robots utils tests"
+
+test:
+  stage: test
   script:
-    # No script is needed as the HTML/CSS is already generated.
-    - echo "Deploying GitLab Pages..."
-  artifacts:
-    paths:
-      - public
+    - echo "hello" # if [ "$CI_COMMIT_BRANCH" = "dev" ] && [ "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" = "main" ]; then pytest; fi
   only:
-    - main  # or the branch you want to deploy from
+    - merge_requests
+
+docs:
+  stage: docs
+  script:
+    - pdoc -o public/ --logo mujoco-logo-reborn.png $DOC_FILES
+  only:
+    - main

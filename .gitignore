@@ -1,4 +1,7 @@
 # custom
+sb.py
+Dockerfile
+docker_go.sh
 data/*
 sandbox.ipynb
 MUJOCO_LOG.TXT
@@ -6,6 +9,12 @@ MUJOCO_LOG.TXT
 mjmodel.xml
 *.ipynb
 poetry.lock
+typings/
+venv12/
+TODO.md
+wandb/
+learning/data/*
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
