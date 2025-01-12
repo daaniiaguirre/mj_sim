@@ -2,6 +2,8 @@ import jax
 import mujoco
 import mujoco.mjx as mjx
 
+# based on: https://colab.research.google.com/github/google-deepmind/mujoco/blob/main/mjx/tutorial.ipynb#scrollTo=1K45Kp2ASV9s
+
 xml = """
 <mujoco>
   <worldbody>
@@ -83,7 +85,7 @@ scene_option = mujoco.MjvOption()
 scene_option.flags[mujoco.mjtVisFlag.mjVIS_JOINT] = True
 
 n_timesteps: int = 10
-n_sims = 10
+n_sims = 10_000
 
 rng = jax.random.PRNGKey(0)
 rng = jax.random.split(rng, n_sims)
