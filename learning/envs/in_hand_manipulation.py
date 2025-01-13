@@ -10,6 +10,7 @@ from etils.epath import Path
 from jax import numpy as jp
 
 import utils.mjx as umjx
+from utils.mj import ObjType, RobotInfo
 
 
 class InHandManipulation(PipelineEnv):
@@ -38,9 +39,46 @@ class InHandManipulation(PipelineEnv):
             ori=self.q_w_goal_cube, pos=self.t_w_goal_cube
         )
         self._cube_id = self.mj_model.geom("cube").id
+        self._cube_body = self.mj_model.body("cube").id
+        self._cube_qposadr = self.mj_model.jnt_qposadr[
+            self.mj_model.body("cube").jntadr[0]
+        ]
+
+        self._sh_info = RobotInfo(self.mj_model, "right_shadow_hand")
 
         self._time_out = 10
         self._drop_radius = 0.3
+
+        self._init_state_name = "unnamed_model/s0"
+
+        self._init_q = self.mj_model.key(self._init_state_name).qpos
+        # print(f"{self._init_q[self._cube_qposadr]=}")
+        # print(f"{self._init_q[self._cube_qposadr+1]=}")
+        # print(f"{self._init_q[self._cube_qposadr+2]=}")
+        self._cube_quat_qpos_indxs = jp.array(
+            [self._cube_qposadr + 3, self._cube_qposadr + 7]
+        )
+        print(f"{self._cube_quat_qpos_indxs=}")
+
+        self._init_ctrl_shadow_hand = self.mj_model.keyframe(self._init_state_name).ctrl
+
+        self._init_q_shadow_hand = jp.array(
+            self._init_q[self._sh_info.joint_indxs]
+        ).flatten()
+        self._init_q_cube = jp.array(
+            self._init_q[self._cube_qposadr : self._cube_qposadr + 7], dtype=jp.float32
+        )
+        self._hand_qpos_indxs = jp.array(self._sh_info.joint_indxs).flatten()
+
+        # print(f"{self._init_q=}")
+        # print(f"{self._init_ctrl_shadow_hand=}")
+        print(f"{self._init_q_shadow_hand=}")
+        # print(f"{self._init_q_cube=}")
+
+        print("setup successful...")
+
+        self._tip_names = self._sh_info.site_names
+        self._palm_name = [bn for bn in self._sh_info.body_names if "palm" in bn][0]
 
     def init(self) -> System:
         # root
@@ -75,6 +113,11 @@ class InHandManipulation(PipelineEnv):
         _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = dm_mjcf.from_path(_XML_SHADOW_HAND)
 
+        for body in shadow_hand.find_all("body"):
+            if "distal" in body.name:
+                print(body.name)
+                body.add("site", name=f"{body.name}_tip", pos="0 0 0.026")
+
         mocap_body = scene.worldbody.add(
             "body",
             name="mocap",
@@ -90,23 +133,93 @@ class InHandManipulation(PipelineEnv):
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         return mjcf.load_model(m)
 
+    def random_quaternion(self, rng):
+        """Generates a random unit quaternion using normal distribution."""
+        quat = jax.random.normal(rng, (4,))
+        return quat / jp.linalg.norm(quat)
+
     def reset(self, rng: jp.ndarray) -> State:
-        rng, rng1, rng2 = jax.random.split(rng, 3)
-        low, hi = -self._reset_noise_scale, self._reset_noise_scale
-        qpos = self.sys.qpos0 + jax.random.uniform(
-            rng1, (self.sys.nq,), minval=low, maxval=hi
+        rng_cube, rng_qpos_hand, rng_ctrl_hand = jax.random.split(rng, 3)
+        low, high = -self._reset_noise_scale, self._reset_noise_scale
+
+        q_pos_noise = jax.random.uniform(
+            rng_qpos_hand,
+            (self._sh_info.n_joints,),
+            minval=jp.ones(self._sh_info.n_joints) * low,
+            maxval=jp.ones(self._sh_info.n_joints) * high,
         )
-        qvel = jax.random.uniform(rng2, (self.sys.nv,), minval=low, maxval=hi)
 
-        data = self.pipeline_init(qpos, qvel)
+        q_pos_hand = self._init_q_shadow_hand + q_pos_noise
+        print(f"{q_pos_hand.shape=}")
+        print(f"{q_pos_noise.shape=}")
+        print(f"{self._init_q_shadow_hand.shape=}")
 
-        obs = self._get_obs(data)
+        ## get new random init permutate states ########
+        random_hand_qpos = (
+            jax.random.uniform(
+                rng_qpos_hand,
+                (self._sh_info.n_joints,),
+                minval=jp.ones(self._sh_info.n_joints) * low,
+                maxval=jp.ones(self._sh_info.n_joints) * high,
+            )
+            + self._init_q_shadow_hand
+        )
+        print(f"{random_hand_qpos.shape=}")
+        random_hand_ctrl = (
+            jax.random.uniform(
+                rng_ctrl_hand,
+                (self._sh_info.n_actuators,),
+                minval=jp.ones(self._sh_info.n_actuators) * low,
+                maxval=jp.ones(self._sh_info.n_actuators) * high,
+            )
+            + self._init_ctrl_shadow_hand
+        )
+        print(f"{random_hand_ctrl.shape=}")
+        random_cube_quat = self.random_quaternion(rng_cube)
+        print(f"{random_cube_quat.shape=}")
+        print(f"{type(random_hand_qpos)=}")
+        print(f"{type(random_hand_ctrl)=}")
+        print(f"{type(random_cube_quat)=}")
+        print("created successfully random states")
+        print("replacing...")
+        print(f"{self._cube_quat_qpos_indxs.shape=}")
 
+        ## replace old qpos and ctrl with new and random values
+        # create copy
+        init_q = jp.array(self._init_q)
+
+        print("created copy...", init_q.shape)
+
+        print("debug...")
+        print(f"{self._hand_qpos_indxs[0]=}")
+        print(f"{self._hand_qpos_indxs[-1]=}")
+
+        # replace random hand qpos
+        init_q.at[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1].set(
+            random_hand_qpos
+        )
+        print("replaced with random_hand_qpos...", random_hand_qpos)
+        # replace random cube qpos
+        init_q.at[self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]].set(
+            random_cube_quat
+        )
+        print("replaced with random_cube_quat...", random_cube_quat)
+
+        # create pipeline state from random state and 0 velocity
+        pipeline_state = self.pipeline_init(init_q, jp.zeros(self.sys.nv))
+
+        # change pipeline state to also have random ctrl
+        pipeline_state = pipeline_state.replace(ctrl=random_hand_ctrl)
+
+        obs = self._get_obs(pipeline_state)
+        quit()
         reward, done, zero = jp.zeros(3)
         metrics = {
             "T_error": zero,
         }
-        return State(data, obs, reward, done, metrics)
+        print("can reset...")
+
+        return State(pipeline_state, obs, reward, done, metrics)
 
     def _get_current_cube_pose(self, data: mjx.Data) -> jaxl.SE3:
         t_w_current_cube = data.geom_xpos[self._cube_id]
@@ -115,10 +228,23 @@ class InHandManipulation(PipelineEnv):
         return T_w_current_cube
 
     def _get_obs(self, data: mjx.Data) -> jp.ndarray:
+        # get d pose of cube
         T_w_current_cube = self._get_current_cube_pose(data)
+        dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
 
-        dT = umjx.pose_error(T_w_current_cube, self.T_w_goal_cube)
+        # get tip poses in world frame
+        tip_poses = [
+            umjx.get_pose(self.mj_model, data, tip_name, ObjType.SITE)
+            for tip_name in self._tip_names
+        ]
 
+        # transform all poses into palm frame
+        T_w_palm = umjx.get_pose(self.mj_model, data, self._palm_name, ObjType.GEOM)
+        tip_poses = [T_w_palm.inverse() @ T for T in tip_poses]
+
+        print(f"{dT=}")
+        print(f"{tip_poses=}")
+        quit()
         return jp.array(dT)
 
     def step(self, state: State, action: jp.ndarray) -> State:

@@ -20,6 +20,7 @@ def get_pose(
         # ObjType.CAMERA: data.cam,
         # ObjType.LIGHT: data.light,
     }
+
     # Check if type has a pose; raise an error if it does not
     if obj_type not in pose_mapping:
         raise ValueError(f"obj_type {obj_type.name} cannot provide a pose in mjx...")

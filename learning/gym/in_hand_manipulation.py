@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Callable
 
 import jax
+import mujoco as mj
+import mujoco.mjx as mjx
 import tyro
 from brax import envs
 from brax.io import model
@@ -15,7 +17,6 @@ from orbax import checkpoint as ocp
 import wandb
 from learning.envs.in_hand_manipulation import InHandManipulation
 from utils.args import Args
-from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
@@ -38,21 +39,31 @@ class InHandManipulationArgs(Args):
 
 args = tyro.cli(InHandManipulationArgs, description=__doc__)
 
-session = wandb.init(
-    # set the wandb project where this run will be logged
-    project=args.env_name,
-    # track hyperparameters and run metadata
-    config=args,
-)
+# session = wandb.init(
+#     # set the wandb project where this run will be logged
+#     project=args.env_name,
+#     # track hyperparameters and run metadata
+#     config=args,
+# )
 
-# save path init
-session_path = create_data_directory(
-    environment_name=args.env_name, session_name=session.name
-)
+# # save path init
+# session_path = create_data_directory(
+#     environment_name=args.env_name, session_name=session.name
+# )
 
 # register enfironment
 envs.register_environment(args.env_name, InHandManipulation)
 env: InHandManipulation = envs.get_environment(args.env_name)
+rng = jax.random.PRNGKey(0)
+
+env.reset(rng)
+
+mj_data = mj.MjData(env.mj_model)
+mjx_data = mjx.put_data(env.mj_model, mj_data)
+
+env._get_obs(mjx_data)
+
+quit()
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
@@ -97,7 +108,7 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     seed=args.seed,
-    policy_params_fn=checkpoint_callback,
+    # policy_params_fn=checkpoint_callback,
 )
 
 times = [datetime.now()]
