@@ -34,7 +34,7 @@ class InHandManipulation(PipelineEnv):
         self.t_w_goal_cube = self.mj_model.geom("cube").pos
         self.q_w_goal_cube = self.mj_model.geom("cube").quat
 
-        self.T_w_goal_cube = umjx.make_tf(
+        self.T_w_init_cube = umjx.make_tf(
             ori=self.q_w_goal_cube, pos=self.t_w_goal_cube
         )
         self._cube_id = self.mj_model.geom("cube").id
@@ -57,11 +57,10 @@ class InHandManipulation(PipelineEnv):
 
         scene.attach(key_frames)
         # get global solref
-        # scene.option.o_solref = [0.00000001, 4]
 
         # prop
         cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
-        # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
+
         cube.add(
             "geom",
             name="cube",
