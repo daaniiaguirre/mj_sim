@@ -151,6 +151,14 @@ class MjSim(BaseSim):
         _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
+        scene.worldbody.add(
+            "camera",
+            name="cam",
+            mode="targetbody",
+            target="right_shadow_hand/rh_palm",
+            pos="0.5 0.5 1.5",
+        )
+
         mocap_body = scene.worldbody.add(
             "body",
             name="mocap",
