@@ -56,9 +56,7 @@ class InHandManipulation(PipelineEnv):
         self._init_state_name = "unnamed_model/s0"
 
         self._init_q = self.mj_model.key(self._init_state_name).qpos
-        # print(f"{self._init_q[self._cube_qposadr]=}")
-        # print(f"{self._init_q[self._cube_qposadr+1]=}")
-        # print(f"{self._init_q[self._cube_qposadr+2]=}")
+
         self._cube_quat_qpos_indxs = np.array(
             [self._cube_qposadr + 3, self._cube_qposadr + 7]
         )
@@ -74,15 +72,11 @@ class InHandManipulation(PipelineEnv):
         )
         self._hand_qpos_indxs = np.array(self._sh_info.joint_indxs).flatten()
 
-        # print(f"{self._init_q=}")
-        # print(f"{self._init_ctrl_shadow_hand=}")
-        # print(f"{self._init_q_shadow_hand=}")
-        # print(f"{self._init_q_cube=}")
-
-        # print("setup successful...")
-
         self._tip_names = self._sh_info.site_names
         self._palm_name = [bn for bn in self._sh_info.body_names if "palm" in bn][0]
+        self._tip_geom_names = [gn for gn in self._sh_info.geom_names if "distal" in gn]
+
+        print(f"{self._tip_geom_names=}")
 
     def init(self) -> System:
         # root
@@ -107,18 +101,19 @@ class InHandManipulation(PipelineEnv):
             pos="0.5 0.5 1.5",
         )
 
+        self._cube_name = "cube"
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
+        cube = scene.worldbody.add("body", name=self._cube_name, pos="0.33 0 1.1")
 
         cube.add(
             "geom",
-            name="cube",
+            name=self._cube_name,
             type="box",
             size="0.025 0.025 0.025",
             mass="0.1",
             condim="6",
         )
-        cube.add("joint", name="cube", type="free")
+        cube.add("joint", name=self._cube_name, type="free")
 
         # shadow hand path
         _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
@@ -153,18 +148,6 @@ class InHandManipulation(PipelineEnv):
         rng_cube, rng_qpos_hand, rng_ctrl_hand = jax.random.split(rng, 3)
         low, high = -self._reset_noise_scale, self._reset_noise_scale
 
-        # q_pos_noise = jax.random.uniform(
-        #     rng_qpos_hand,
-        #     (self._sh_info.n_joints,),
-        #     minval=jp.ones(self._sh_info.n_joints) * low,
-        #     maxval=jp.ones(self._sh_info.n_joints) * high,
-        # )
-
-        # q_pos_hand = self._init_q_shadow_hand + q_pos_noise
-        # print(f"{q_pos_hand.shape=}")
-        # print(f"{q_pos_noise.shape=}")
-        # print(f"{self._init_q_shadow_hand.shape=}")
-
         ## get new random init permutate states ########
         random_hand_qpos = (
             jax.random.uniform(
@@ -187,49 +170,38 @@ class InHandManipulation(PipelineEnv):
         )
         # print(f"{random_hand_ctrl.shape=}")
         random_cube_quat = self.random_quaternion(rng_cube)
-        # print(f"{random_cube_quat.shape=}")
-        # print(f"{type(random_hand_qpos)=}")
-        # print(f"{type(random_hand_ctrl)=}")
-        # print(f"{type(random_cube_quat)=}")
-        # print("created successfully random states")
-        # print("replacing...")
-        # print(f"{self._cube_quat_qpos_indxs.shape=}")
 
         ## replace old qpos and ctrl with new and random values
         # create copy
         init_q = jp.array(self._init_q)
-
-        # print("created copy...", init_q.shape)
-
-        # print("debug...")
-        # print(f"{self._hand_qpos_indxs[0]=}")
-        # print(f"{self._hand_qpos_indxs[-1]=}")
 
         # replace random hand qpos
         init_q.at[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1].set(
             random_hand_qpos
         )
 
-        # print("replaced with random_hand_qpos...", random_hand_qpos)
         # replace random cube qpos
         init_q.at[self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]].set(
             random_cube_quat
         )
-        # print("replaced with random_cube_quat...", random_cube_quat)
 
+        print("[Brax]: initializing pipeline...")
         # create pipeline state from random state and 0 velocity
         pipeline_state = self.pipeline_init(init_q, jp.zeros(self.sys.nv))
+        print("[Brax]: initializing pipeline...done")
 
         # change pipeline state to also have random ctrl
         pipeline_state = pipeline_state.replace(ctrl=random_hand_ctrl)
 
         obs = self._get_obs(pipeline_state)
-        # quit()
+
         reward, done, zero = jp.zeros(3)
         metrics = {
-            "T_error": zero,
+            "reward_position_error": zero,
+            "reward_orientation_error": zero,
+            "reward_action_penalty": zero,
+            "reward_grasp": zero,
         }
-        # print("can reset...")
 
         return State(pipeline_state, obs, reward, done, metrics)
 
@@ -274,7 +246,9 @@ class InHandManipulation(PipelineEnv):
 
         return o
 
-    def _get_reward(self, state, data0, data, action) -> float:
+    def _get_reward(
+        self, state: State, data0: State, data: State, action: jp.ndarray
+    ) -> float:
         T_w_current_cube = self._get_current_cube_pose(data)
         dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
 
@@ -283,13 +257,37 @@ class InHandManipulation(PipelineEnv):
 
         action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
+        wrench_array_for_all_finger_tips = np.array(
+            [
+                umjx.get_contact_states(data, self.mj_model, tip_name, self._cube_name)[
+                    1
+                ]
+                for tip_name in self._tip_geom_names
+            ]
+        ).flatten()
+
+        print(f"{wrench_array_for_all_finger_tips=}")
+
         tip_forces = [
-            jp.linalg.norm(umjx.get_force(self.mj_model, data, tip_name, ObjType.SITE))
-            for tip_name in self._tip_names
+            jp.linalg.norm(
+                jp.array(
+                    umjx.get_contact_states(
+                        data, self.mj_model, tip_name, self._cube_name
+                    )[1]
+                )
+            )
+            for tip_name in self._tip_geom_names
         ]
         grasp_reward = jp.mean(jp.array(tip_forces)) * 0.1  # Encourage firm grasping
 
         reward = -(position_error + orientation_error + action_penalty) + grasp_reward
+
+        state.metrics.update(
+            reward_position_error=dT.at[0],
+            reward_orientation_error=dT.at[1],
+            reward_action_penalty=action_penalty,
+            reward_grasp=grasp_reward,
+        )
 
         return reward
 
@@ -298,13 +296,13 @@ class InHandManipulation(PipelineEnv):
         dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
 
         position_error = jp.linalg.norm(dT[:3])  # Distance from target
-        orientation_error = jp.linalg.norm(dT[3:])  # Rotation error
+        # orientation_error = jp.linalg.norm(dT[3:])  # Rotation error
 
         # Termination conditions
-        if position_error > 0.2:  # Cube is too far away
+        if position_error > self._drop_radius:  # Cube is too far away
             return True
-        if orientation_error > 1.5:  # Cube is not aligned properly
-            return True
+        # if orientation_error > 1.5:  # Cube is not aligned properly
+        #     return True
         if self.steps >= self.max_steps:  # Time limit reached
             return True
 
@@ -332,20 +330,15 @@ class InHandManipulation(PipelineEnv):
 
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
-    def _get_reward(self, state, data0, data, action) -> float:
-        T_w_current_cube = self._get_current_cube_pose(data)
-        dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
-        return -dT.sum()
+    # def _has_timed_out(self, data: mjx.Data) -> bool:
+    #     return (data.time - self._time_out) > 0.0
 
-    def _has_timed_out(self, data: mjx.Data) -> bool:
-        return (data.time - self._time_out) > 0.0
+    # def _get_done(self, data: mjx.Data) -> jp.ndarray:
+    #     # time_out = jp.where(self._has_timed_out(data), 1.0, 0.0)
+    #     drop = jp.where(self._get_obs(data).sum() > self._drop_radius, 1.0, 0.0)
 
-    def _get_done(self, data: mjx.Data) -> jp.ndarray:
-        # time_out = jp.where(self._has_timed_out(data), 1.0, 0.0)
-        drop = jp.where(self._get_obs(data).sum() > self._drop_radius, 1.0, 0.0)
-
-        return drop
-        # return time_out + drop
+    #     return drop
+    #     # return time_out + drop
 
     def render(
         self,
