@@ -114,6 +114,69 @@ class ContactState:
         w_wrench[3:] = contact_frame.T @ wrench[3:]
         return w_wrench
 
+    def __contact_force_decode_pyramid(
+        con_dim: int,
+        efc_force_pyramid: Float[Array, "con_dim"],
+        friction_mu: Float[Array, "con_dim"],
+    ) -> Float[Array, "con_dim"]:
+        """
+        Convert pyramid representation to contact force.
+        See https://github.com/google-deepmind/mujoco/blob/main/src/engine/engine_util_misc.c#L775
+        :return:
+        """
+        force = jnp.zeros(con_dim)
+        if con_dim == 1:
+            return force.at[0].set(efc_force_pyramid[0])
+
+        # force_normal = sum(pyramid0_i + pyramid1_i)
+        for i in range(2 * (con_dim - 1)):
+            force = force.at[0].add(efc_force_pyramid[i])
+
+        # force_tangent_i = (pyramid0_i - pyramid1_i) * mu_i
+        for i in range(con_dim - 1):
+            force = force.at[i + 1].set(
+                (efc_force_pyramid[2 * i] - efc_force_pyramid[2 * i + 1])
+                * friction_mu[i]
+            )
+        return force
+
+    # https://github.com/google-deepmind/mujoco/issues/1555
+    def get_contact_force(
+        sys: mjx.Model,
+        state_sim: brax.mjx.base.State,
+        contact_id: int,
+        transform_in_world_frame=False,
+    ) -> Float[Array, "con_dim"]:
+        """
+        Get 6D force:torque for one contact, in contact frame.
+        If con_dim of contact is just 3, this will return just the 3D forces.
+        See: https://github.com/google-deepmind/mujoco/blob/main/src/engine/engine_support.c#L1707
+
+        :param sys:
+        :param state_sim:
+        :param contact_id: the index of the contact e.g. in state_sim.contact.geom[contact_id, :]
+        :param transform_in_world_frame: if true, the force will be transformed into the world frame (just works with con_dim = 3).
+        :return:
+        """
+        cond_dim = state_sim.contact.dim[contact_id]
+        efc_addr = state_sim.contact.efc_address[contact_id]
+        if sys.opt.cone == mjx.ConeType.PYRAMIDAL:
+            forces = __contact_force_decode_pyramid(
+                cond_dim,
+                efc_force_pyramid=state_sim.efc_force[efc_addr:],
+                friction_mu=state_sim.contact.friction[contact_id],
+            )
+        else:
+            forces = state_sim.efc_force[contact_id : contact_id + cond_dim]
+
+        if transform_in_world_frame:
+            frame_rot_mat = state_sim.contact.frame[contact_id]
+            assert cond_dim == 3
+            # rotate forces into global frame
+            # see: https://github.com/google-deepmind/mujoco/blob/main/src/engine/engine_vis_visualize.c#L230C19-L230C22
+            forces = frame_rot_mat.T @ forces
+        return forces
+
 
 def get_contact_states(
     data: mjx.Data,
