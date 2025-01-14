@@ -11,7 +11,7 @@ from brax.io import mjcf
 from etils.epath import Path
 from jax import numpy as jp
 
-import utils.mjx as umjx
+import utils.jax as umjx
 from ctrl.dmp_cartesian import DMPCartesian
 from robots.base_robot import BaseRobot
 from utils.helpers import timer
