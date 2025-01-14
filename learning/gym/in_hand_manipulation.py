@@ -17,6 +17,7 @@ from orbax import checkpoint as ocp
 import wandb
 from learning.envs.in_hand_manipulation import InHandManipulation
 from utils.args import Args
+from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
@@ -31,25 +32,62 @@ class InHandManipulationArgs(Args):
     """Algorithm to use for training."""
 
     num_envs: int = 100
+
     batch_size: int = 100
-    # batch_size: int = 512 // 2
-    # num_envs: int = 1000
-    # num_minibatches: int = 32
+
+    num_timesteps: int = 20_000_000
+    """Total number of timesteps to train the agent."""
+
+    num_evals: int = 500
+    """Number of evaluations to perform during training."""
+
+    reward_scaling: float = 0.1
+    """Scaling factor for rewards."""
+
+    episode_length: int = 1000
+    """Maximum length of an episode in steps."""
+
+    normalize_observations: bool = True
+    """Whether to normalize observations during training."""
+
+    action_repeat: int = 1
+    """Number of times each action is repeated."""
+
+    unroll_length: int = 10
+    """Length of unrolled sequences during training."""
+
+    num_minibatches: int = 24
+    """Number of minibatches for policy updates."""
+
+    num_updates_per_batch: int = 8
+    """Number of updates per batch of data."""
+
+    discounting: float = 0.97
+    """Discount factor for future rewards."""
+
+    learning_rate: float = 3e-4
+    """Learning rate for the optimizer."""
+
+    entropy_cost: float = 1e-3
+    """Coefficient for the entropy regularization term."""
+
+    seed: int = 0
+    """Random seed for reproducibility."""
 
 
 args = tyro.cli(InHandManipulationArgs, description=__doc__)
 
-# session = wandb.init(
-#     # set the wandb project where this run will be logged
-#     project=args.env_name,
-#     # track hyperparameters and run metadata
-#     config=args,
-# )
+session = wandb.init(
+    # set the wandb project where this run will be logged
+    project=args.env_name,
+    # track hyperparameters and run metadata
+    config=args,
+)
 
-# # save path init
-# session_path = create_data_directory(
-#     environment_name=args.env_name, session_name=session.name
-# )
+# save path init
+session_path = create_data_directory(
+    environment_name=args.env_name, session_name=session.name
+)
 
 # register enfironment
 envs.register_environment(args.env_name, InHandManipulation)
@@ -63,7 +101,7 @@ mjx_data = mjx.put_data(env.mj_model, mj_data)
 
 env._get_obs(mjx_data)
 
-quit()
+# quit()
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
@@ -87,6 +125,7 @@ def evaluation_callback(num_steps, metrics: dict):
     A user-defined callback function for reporting/plotting metrics
     """
     times.append(datetime.now())
+    print(metrics)
     wandb.log(metrics)
 
 
@@ -108,7 +147,7 @@ train_fn = functools.partial(
     num_envs=args.num_envs,
     batch_size=args.batch_size,
     seed=args.seed,
-    # policy_params_fn=checkpoint_callback,
+    policy_params_fn=checkpoint_callback,
 )
 
 times = [datetime.now()]
@@ -129,10 +168,10 @@ wandb.log(metrics)
 # save model
 model.save_params(session_path / "model", params)
 
-# # generate a short video demonstrating the capabilities of the policy
-# demo_video_frames = env.get_demo_video(
-#     make_inference_fn=make_inference_fn, params=params
-# )
+# generate a short video demonstrating the capabilities of the policy
+demo_video_frames = env.get_demo_video(
+    make_inference_fn=make_inference_fn, params=params
+)
 
-# # send demo video to wandb
-# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+# send demo video to wandb
+wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
