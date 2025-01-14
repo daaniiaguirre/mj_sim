@@ -2,14 +2,15 @@ from dataclasses import dataclass, field
 from typing import List, Tuple, Union
 
 import brax.base as base
+import jax
 import jaxlie as jaxl
-import mujoco as mj
 import mujoco.mjx as mjx
 import numpy as np
 from jax import numpy as jp
+from mujoco.mjx._src.types import Contact
 from scipy.spatial.transform import Rotation
 
-from utils.mj import ContactState, ObjType, id2name, name2id
+from utils.mj import ObjType, id2name, name2id
 
 
 def get_pose(
@@ -69,105 +70,21 @@ def make_tf(pos: jp.ndarray, ori: jp.ndarray) -> jaxl.SE3:
 
 @dataclass
 class ContactState:
-    """
-    A class to represent the state of a contact in a MuJoCo simulation.
-
-    Attributes
-    ----------
-    H : np.ndarray
-        A 36-element cone Hessian, set by `mj_updateConstraint`.
-    dim : int
-        The contact space dimensionality: 1, 3, 4, or 6.
-    dist : float
-        The distance between the nearest points; negative values indicate penetration.
-    efc_address : int
-        The address in the constraint force Jacobian.
-    elem : np.ndarray
-        A 2-element array of integers representing element IDs; -1 for geom or flex vertex.
-    exclude : int
-        Exclusion flag for the contact: 0 (include), 1 (in gap), 2 (fused), 3 (no dofs).
-    flex : np.ndarray
-        A 2-element array of integers representing flex IDs; -1 for geom.
-    frame : np.ndarray
-        A 9-element array representing the contact frame. The normal is in [0-2] and points from geom[0] to geom[1].
-    friction : np.ndarray
-        A 5-element array representing friction parameters: tangent1, 2, spin, roll1, roll2.
-    geom : np.ndarray
-        A 2-element array of integers representing the IDs of the geometries in contact; -1 for flex.
-    geom1 : int
-        The first geometry index.
-    geom2 : int
-        The second geometry index.
-    geom_names : np.ndarray
-        A 2-element array of strings representing the names of the geometries in contact.
-    geom1_name : str
-        The name of the first geometry.
-    geom2_name : str
-        The name of the second geometry.
-    includemargin : float
-        The inclusion margin for the contact; includes if dist < includemargin = margin - gap.
-    mu : float
-        The coefficient of friction.
-    pos : np.ndarray
-        A 3-element array representing the position of the contact point, typically the midpoint between geometries.
-    solimp : np.ndarray
-        A 5-element array for solver impedance parameters.
-    solref : np.ndarray
-        A 2-element array for solver reference parameters for the normal direction.
-    solreffriction : np.ndarray
-        A 2-element array for solver reference parameters related to friction directions.
-    vert : np.ndarray
-        A 2-element array of integers representing vertex IDs; -1 for geom or flex element.
-    index : int
-        The index of the contact in the simulation.
-    model : mj.MjModel
-        The MuJoCo model object.
-    data : mj.MjData
-        The MuJoCo data object.
-    c_wrench : np.ndarray
-        A 6-element array representing the wrench (force and torque) at the contact in the contact frame.
-    w_wrench : np.ndarray
-        A 6-element array representing the wrench (force and torque) at the contact in the world frame.
-
-    Methods
-    -------
-    _compute_wrench():
-        Computes the wrench for the contact based on the model, data, and contact index.
-
-    _transform_wrench_to_global(wrench: np.ndarray):
-        Transforms the contact wrench from the contact frame to the world frame.
-
-    from_mjcontact(cls, mjcontact, model, data, index=-1):
-        Creates a ContactState instance from a given MjContact object.
-    """
-
-    data: mjx.Data = None
-    model: mjx.Model = None
-    H: np.ndarray = field(default_factory=lambda: np.zeros(36))
-    dim: int = 0
-    dist: float = 0.0
-    efc_address: int = 0
-    elem: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    exclude: int = 0
-    flex: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    frame: np.ndarray = field(default_factory=lambda: np.zeros(9))
-    friction: np.ndarray = field(default_factory=lambda: np.zeros(5))
-    geom: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    geom1: int = 0
-    geom2: int = 0
-    geom_names: np.ndarray = field(
-        default_factory=lambda: np.array([-1, -1], dtype=int)
-    )
-    geom1_name: str = None
-    geom2_name: str = None
-    includemargin: float = 0.0
-    mu: float = 0.0
-    pos: np.ndarray = field(default_factory=lambda: np.zeros(3))
-    solimp: np.ndarray = field(default_factory=lambda: np.zeros(5))
-    solref: np.ndarray = field(default_factory=lambda: np.zeros(2))
-    solreffriction: np.ndarray = field(default_factory=lambda: np.zeros(2))
-    vert: np.ndarray = field(default_factory=lambda: np.array([-1, -1], dtype=int))
-    index: int = -1
+    dist: jax.Array
+    pos: jax.Array
+    frame: jax.Array
+    includemargin: jax.Array
+    friction: jax.Array
+    solref: jax.Array
+    solreffriction: jax.Array
+    solimp: jax.Array
+    # unsupported: mu, H (calculated locally in solver.py)
+    dim: np.ndarray
+    geom1: jax.Array
+    geom2: jax.Array
+    geom: jax.Array
+    # unsupported: flex, elem, vert, exclude
+    efc_address: np.ndarray
     c_wrench: np.ndarray = field(init=False)
     w_wrench: np.ndarray = field(init=False)
 
@@ -197,42 +114,13 @@ class ContactState:
         w_wrench[3:] = contact_frame.T @ wrench[3:]
         return w_wrench
 
-    @classmethod
-    def from_mjcontact(
-        cls, mjcontact, data: mjx.Data, model: mjx.Model, index: int = -1
-    ):
-        return cls(
-            H=mjcontact.H,
-            dim=mjcontact.dim,
-            dist=mjcontact.dist,
-            efc_address=mjcontact.efc_address,
-            elem=mjcontact.elem,
-            exclude=mjcontact.exclude,
-            flex=mjcontact.flex,
-            frame=mjcontact.frame,
-            friction=mjcontact.friction,
-            geom=mjcontact.geom,
-            geom1=mjcontact.geom1,
-            geom2=mjcontact.geom2,
-            includemargin=mjcontact.includemargin,
-            mu=mjcontact.mu,
-            pos=mjcontact.pos,
-            solimp=mjcontact.solimp,
-            solref=mjcontact.solref,
-            solreffriction=mjcontact.solreffriction,
-            vert=mjcontact.vert,
-            index=index,
-            data=data,
-            model=model,
-        )
-
 
 def get_contact_states(
     data: mjx.Data,
     model: mjx.Model,
     geom_names1: Union[int, str, List[Union[int, str]], np.ndarray] = None,
     geom_names2: Union[int, str, List[Union[int, str]], np.ndarray] = None,
-) -> Tuple[bool, List[ContactState]]:
+) -> Tuple[bool, List[Contact]]:
     """
     Retrieves the contact states for specified geometries in the MuJoCo simulation.
 
@@ -298,9 +186,6 @@ def get_contact_states(
     # Get all contact states
     contact_states: List[base.Contact] = []
 
-    c = base.Contact()
-    c.
-
     for i in range(data.ncon):
         print(type(data.contact))
         print(data.contact)
@@ -308,8 +193,8 @@ def get_contact_states(
             print(f"{attr}: {getattr(data.contact, attr)}")
 
         contact = data.contact[i]
-        cs = ContactState.from_mjcontact(contact, data, model, i)
-        contact_states.append(cs)
+        # cs = ContactState.from_mjcontact(contact, data, model, i)
+        contact_states.append(contact)
 
     # Filter contacts based on the provided geometry names or IDs
     if geom_ids1 is not None:

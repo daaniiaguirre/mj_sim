@@ -3,6 +3,7 @@ import mujoco
 import mujoco.mjx as mjx
 from brax import State, System
 from brax.envs.base import PipelineEnv
+from brax.io import mjcf
 from jax import numpy as jp
 
 
@@ -27,11 +28,11 @@ class UpscaledDataCollection(PipelineEnv):
                 <light name="top" pos="0 0 1"/>
                 
                 <!-- Floor -->
-                <geom name="floor" type="plane" size="2 2 .1" rgba="0.8 0.8 0.8 1"/>
+                <geom pos="0 0 -10" name="floor" type="plane" size="2 2 .1" rgba="0.8 0.8 0.8 1"/>
 
                 <!-- Box lying on the floor -->
-                <body name="box" pos="0 0 0.2">
-                    <joint name="free" type="free"/>
+                <body name="box" pos="0 0 2">
+                    <joint name="swing" type="hinge" axis="1 -1 0" pos="-.2 -.2 -.2"/>
                     <geom name="box_geom" type="box" size=".2 .2 .2" rgba="1 0 0 1"/>
                 </body>
             </worldbody>
@@ -39,7 +40,7 @@ class UpscaledDataCollection(PipelineEnv):
         """
 
         mj_model = mujoco.MjModel.from_xml_string(_XML)
-        return mj_model  # Directly return the compiled model
+        return mjcf.load_model(mj_model)
 
     def reset(self, rng):
         """Reset the environment for multiple parallel simulations."""
@@ -113,11 +114,10 @@ env = UpscaledDataCollection()
 
 seed: int = 1
 n_timesteps: int = 10
-n_sims = 20
+n_sims = 1
 
 rng = jax.random.PRNGKey(seed)
-
-# rng = jax.random.split(rng, n_sims)
+rng = jax.random.split(rng, n_sims)
 # batched_sys, _ = domain_randomize(env.sys, rng)
 
 # Make model, data, and renderer
@@ -132,6 +132,8 @@ batch = jax.vmap(lambda rng: mjx_data.replace(qpos=jax.random.uniform(rng, (1,))
 for i in range(n_timesteps):
     jit_step = jax.jit(jax.vmap(mjx.step, in_axes=(None, 0)))
     batch: mjx.Data = jit_step(mjx_model, batch)
+
+    c = batch.contact
 
     print(batch.contact)
     quit()
