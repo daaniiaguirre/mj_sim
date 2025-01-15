@@ -13,7 +13,7 @@ from brax.io import mjcf
 from etils.epath import Path
 from jax import numpy as jp
 
-import utils.jax as umjx
+import utils.jax as ux
 from utils.mj import ObjType, RobotInfo
 
 
@@ -39,9 +39,7 @@ class InHandManipulation(PipelineEnv):
         self.t_w_goal_cube = self.mj_model.geom("cube").pos
         self.q_w_goal_cube = self.mj_model.geom("cube").quat
 
-        self.T_w_init_cube = umjx.make_tf(
-            ori=self.q_w_goal_cube, pos=self.t_w_goal_cube
-        )
+        self.T_w_init_cube = ux.make_tf(ori=self.q_w_goal_cube, pos=self.t_w_goal_cube)
         self._cube_id = self.mj_model.geom("cube").id
         self._cube_body = self.mj_model.body("cube").id
         self._cube_qposadr = self.mj_model.jnt_qposadr[
@@ -52,6 +50,7 @@ class InHandManipulation(PipelineEnv):
 
         self._time_out = 10
         self._drop_radius = 0.3
+        self._grasp_reward_scaling = 0.1
 
         self._init_state_name = "unnamed_model/s0"
 
@@ -67,9 +66,11 @@ class InHandManipulation(PipelineEnv):
         self._init_q_shadow_hand = jp.array(
             self._init_q[self._sh_info.joint_indxs]
         ).flatten()
+
         self._init_q_cube = jp.array(
             self._init_q[self._cube_qposadr : self._cube_qposadr + 7], dtype=jp.float32
         )
+
         self._hand_qpos_indxs = np.array(self._sh_info.joint_indxs).flatten()
 
         self._tip_names = self._sh_info.site_names
@@ -208,7 +209,7 @@ class InHandManipulation(PipelineEnv):
     def _get_current_cube_pose(self, data: mjx.Data) -> jaxl.SE3:
         t_w_current_cube = data.geom_xpos[self._cube_id]
         R_w_current_cube = data.geom_xmat[self._cube_id]
-        T_w_current_cube = umjx.make_tf(pos=t_w_current_cube, ori=R_w_current_cube)
+        T_w_current_cube = ux.make_tf(pos=t_w_current_cube, ori=R_w_current_cube)
         return T_w_current_cube
 
     def _get_obs(self, data: mjx.Data) -> jp.ndarray:
@@ -228,16 +229,16 @@ class InHandManipulation(PipelineEnv):
 
         # get d pose of cube
         T_w_current_cube = self._get_current_cube_pose(data)
-        dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
+        dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
 
         # get tip poses in world frame
         tip_poses = [
-            umjx.get_pose(self.mj_model, data, tip_name, ObjType.SITE)
+            ux.get_pose(self.mj_model, data, tip_name, ObjType.SITE)
             for tip_name in self._tip_names
         ]
 
         # transform all poses into palm frame
-        T_w_palm = umjx.get_pose(self.mj_model, data, self._palm_name, ObjType.GEOM)
+        T_w_palm = ux.get_pose(self.mj_model, data, self._palm_name, ObjType.GEOM)
         tip_poses = [T_w_palm.inverse() @ T for T in tip_poses]
         flattened_tip_poses = [tip_pose.parameters() for tip_pose in tip_poses]
 
@@ -246,39 +247,32 @@ class InHandManipulation(PipelineEnv):
 
         return o
 
+    def _is_force_closure(self) -> bool:
+        pass
+
     def _get_reward(
         self, state: State, data0: State, data: State, action: jp.ndarray
     ) -> float:
         T_w_current_cube = self._get_current_cube_pose(data)
-        dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
+        dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
 
         position_error = jp.linalg.norm(dT[:3])
         orientation_error = jp.linalg.norm(dT[3:])
 
         action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
-        wrench_array_for_all_finger_tips = np.array(
-            [
-                umjx.get_contact_states(data, self.mj_model, tip_name, self._cube_name)[
-                    1
-                ]
-                for tip_name in self._tip_geom_names
-            ]
-        ).flatten()
+        force_closure = -1 if False else 1
 
-        print(f"{wrench_array_for_all_finger_tips=}")
-
-        tip_forces = [
-            jp.linalg.norm(
-                jp.array(
-                    umjx.get_contact_states(
-                        data, self.mj_model, tip_name, self._cube_name
-                    )[1]
-                )
+        # for finger
+        W = []
+        for tip_name in self._tip_geom_names:
+            is_in_contact, css = ux.get_contact_states(
+                self.mj_model, data, tip_name, self._cube_name
             )
-            for tip_name in self._tip_geom_names
-        ]
-        grasp_reward = jp.mean(jp.array(tip_forces)) * 0.1  # Encourage firm grasping
+            if is_in_contact:
+                W.append(jp.linalg.norm([jp.linalg.norm(cs.c_wrench) for cs in css]))
+
+        grasp_reward = force_closure * jp.mean(W) * self._grasp_reward_scaling
 
         reward = -(position_error + orientation_error + action_penalty) + grasp_reward
 
@@ -293,7 +287,7 @@ class InHandManipulation(PipelineEnv):
 
     def _done(self, state, data0, data) -> bool:
         T_w_current_cube = self._get_current_cube_pose(data)
-        dT = umjx.pose_error(T_w_current_cube, self.T_w_init_cube)
+        dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
 
         position_error = jp.linalg.norm(dT[:3])  # Distance from target
         # orientation_error = jp.linalg.norm(dT[3:])  # Rotation error

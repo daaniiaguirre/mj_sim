@@ -11,7 +11,7 @@ from brax.io import mjcf
 from etils.epath import Path
 from jax import numpy as jp
 
-import utils.jax as umjx
+import utils.jax as ux
 from ctrl.dmp_cartesian import DMPCartesian
 from robots.base_robot import BaseRobot
 from utils.helpers import timer
@@ -39,7 +39,7 @@ class Gripper(BaseRobot):
         return "panda hand"
 
     def get_ee_pose(self, data: mjx.Data) -> jaxl.SE3:
-        return umjx.get_pose(self._model, data, f"{self.name}/tcp", ObjType.SITE)
+        return ux.get_pose(self._model, data, f"{self.name}/tcp", ObjType.SITE)
 
     @property
     def data(self) -> mj.MjData:
@@ -392,7 +392,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
         """
         # find the poses of all the cable geometries
         cable_poses = [
-            umjx.get_pose(self.mj_model, data, cn, ObjType.GEOM)
+            ux.get_pose(self.mj_model, data, cn, ObjType.GEOM)
             for cn in self.cable_names
         ]
         # print(f"{cable_poses=}")
@@ -462,7 +462,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
             zeros = [[0, 0, 0]] * zeros_to_add
 
             cnsoi = [
-                umjx.get_pose(self.mj_model, data, cnoi, ObjType.GEOM).translation()
+                ux.get_pose(self.mj_model, data, cnoi, ObjType.GEOM).translation()
                 for cnoi in cnsoi
             ]
 
@@ -478,7 +478,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
     def __get_local_cable_name(self, data: mjx.Data):
         # find the poses of all the cable geometries
         cable_poses = [
-            umjx.get_pose(self.mj_model, data, cn, ObjType.GEOM)
+            ux.get_pose(self.mj_model, data, cn, ObjType.GEOM)
             for cn in self.cable_names
         ]
 
@@ -504,8 +504,8 @@ class PandaCableWeavingPrimitive(PipelineEnv):
 
         # is cable below
         csoi = self._get_cs_of_interest(data)
-        T_w_csoi = umjx.get_pose(self.mj_model, data, csoi, ObjType.GEOM)
-        T_w_obstacle = umjx.get_pose(
+        T_w_csoi = ux.get_pose(self.mj_model, data, csoi, ObjType.GEOM)
+        T_w_obstacle = ux.get_pose(
             self.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
         )
         p_obstacle = T_w_obstacle.translation()
@@ -531,7 +531,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
     def _is_dropped(self, data: mj.MjData, buffer: float = 0.01):
         def in_grasp(data: mj.MjData) -> bool:
             csoi_name = self.__get_local_cable_name(data)
-            t_w_csoi = umjx.get_pose(
+            t_w_csoi = ux.get_pose(
                 self.mj_model, data, csoi_name, ObjType.GEOM
             ).translation()
             t_w_wcp = self.gripper.get_ee_pose().translation()
@@ -550,7 +550,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
     def get_reward(self, data: mjx.Data) -> float:
         def r_grasp() -> float:
             r_max = 10
-            csoi_pose = umjx.get_pose(
+            csoi_pose = ux.get_pose(
                 self.sys.mj_model, data, self._get_cs_of_interest(data), ObjType.GEOM
             )
             d = jp.linalg.norm(csoi_pose.t - self.gripper.get_ee_pose().t)
@@ -562,7 +562,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
             return r_max * jp.exp(-jp.exp((-s * (d - w / 2))))
 
         def r_class() -> float:
-            T_w_obstacle = umjx.get_pose(
+            T_w_obstacle = ux.get_pose(
                 self.sys.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
             )
             p_obstacle = T_w_obstacle.translation()
@@ -607,7 +607,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
     def _get_cs_of_interest(self, data: mjx.Data) -> str:
         # find the poses of all the cable geometries
         cable_poses = [
-            umjx.get_pose(self.sys.mj_model, data, cn, ObjType.GEOM)
+            ux.get_pose(self.sys.mj_model, data, cn, ObjType.GEOM)
             for cn in self.cable_names
         ]
 
@@ -640,7 +640,7 @@ class PandaCableWeavingPrimitive(PipelineEnv):
 
         flat_cp = [item for sublist in cable_pts for item in sublist]
 
-        flat_pp = umjx.get_pose(
+        flat_pp = ux.get_pose(
             self.sys.mj_model, data, self.spec[self.which_spec]["o"], ObjType.GEOM
         ).translation()
 

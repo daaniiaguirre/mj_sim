@@ -280,6 +280,7 @@ def name2id(model: mj.MjModel, name: str, obj_type: ObjType) -> int:
     int
         The ID of the object if it exists.
     """
+    print(f"## {model=} ## {obj_type.value=} ## {name=} ############")
     id = mj.mj_name2id(model, obj_type.value, name)
     assert does_exist(model, name, obj_type)
     return id
@@ -1471,7 +1472,11 @@ class ContactState:
 
     @classmethod
     def from_mjcontact(
-        cls, mjcontact, data: mj.MjData, model: mj.MjModel, index: int = -1
+        cls,
+        mjcontact: mj.MjContact,
+        data: mj.MjData,
+        model: mj.MjModel,
+        index: int = -1,
     ):
         return cls(
             H=mjcontact.H,

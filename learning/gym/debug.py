@@ -133,9 +133,6 @@ for i in range(n_timesteps):
     jit_step = jax.jit(jax.vmap(mjx.step, in_axes=(None, 0)))
     batch: mjx.Data = jit_step(mjx_model, batch)
 
-    c = batch.contact
-
-    print(batch.contact)
     quit()
 
     # see shape of batch
