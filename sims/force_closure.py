@@ -9,7 +9,8 @@ from dm_control import mjcf
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import get_contact_states, load_keyframe
+from utils.grasping import compute_G, compute_zij
+from utils.mj import ObjType, get_contact_states, get_pose, load_keyframe
 from utils.sm import make_tf
 
 
@@ -166,33 +167,43 @@ class MjSim(BaseSim):
         while True:
             ss.step()
 
-    def skew_symmetric(self, v):
-        """Returns the skew-symmetric matrix of a 3D vector v"""
-        return np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-
-    def compute_Pi(
-        self, contact_point: np.ndarray, p_world_object: np.ndarray
-    ) -> np.ndarray:
-        assert p_world_object.shape == (3,), (
-            f"Object position should be (3,), but got {p_world_object.shape}"
-        )
-        assert contact_point.shape == (3,), (
-            f"Contact point should be (3,), but got {contact_point.shape}"
-        )
-        I_3x3 = np.eye(3)
-        zero_3x3 = np.zeros(shape=(3, 3))
-        Si = self.skew_symmetric(contact_point - p_world_object)
-        Pi = np.array([[I_3x3, zero_3x3], [Si, I_3x3]])
-        return Pi
-
     def stop(self, ss: SimSync) -> None:
         # compute force closure
 
-        tip_names = [finger.info.geom_names for finger in self.sh.fingers]
+        tip_names = [finger.info.geom_names[-1] for finger in self.sh.fingers][:-1]
 
-        _, css = get_contact_states(
-            self.data, self.model, "cube", self.sh.ff.info.geom_names[-1]
+        contact_point_finger = []
+
+        contact_points = []
+        contact_normals = []
+        contact_frames = []
+
+        ss.step()
+
+        for finger in self.sh.fingers[:-1]:
+            _, css = get_contact_states(
+                self.data, self.model, "cube", finger.info.geom_names[-1]
+            )
+            contact_points.append(css[0].pos)
+            contact_normals.append(css[0].normal)
+            contact_frames.append(css[0].frame.reshape((3, 3)))
+            contact_point_finger.append((finger, css[0].pos))
+
+        T_w_cube = get_pose(self.model, self.data, "cube", ObjType.GEOM)
+
+        G = compute_G(
+            contact_points=contact_points,
+            contact_frames=contact_frames,
+            p_world_object=T_w_cube.t,
         )
+
+        print(f"{G.shape=}")
+
+        print(self.data.joint(10))
+
+        test_case = contact_point_finger[0]
+
+        print(compute_zij(test_case[0], test_case[1]))
 
         while True:
             pass

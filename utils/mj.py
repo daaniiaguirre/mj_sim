@@ -243,6 +243,16 @@ def get_names(model: mj.MjModel, obj_type: ObjType) -> List[str]:
     ]
 
 
+def get_type(
+    model: mj.MjModel, identifier: Union[int, str], obj_type: ObjType
+) -> Union[JointType]:
+    if not does_exist(model, identifier, obj_type):
+        return ObjType.NOOBJECT
+
+    print(f"{model.joint(identifier).type=}")
+    print(f"{JointType(model.joint(identifier).type)=}")
+
+
 def get_ids(model: mj.MjModel, obj_type: ObjType) -> List[int]:
     """
     Retrieves the IDs of all objects of a specified type in a MuJoCo model.
@@ -411,6 +421,10 @@ def get_pose(
     ):
         obj = pose_mapping[obj_type](identifier)
         t, q = obj.xpos, smb.r2q(np.reshape(obj.xmat, (3, 3)))
+        return make_tf(pos=t, ori=q)
+    if obj_type is ObjType.JOINT:
+        obj = pose_mapping[obj_type](identifier)
+        t, q = obj.xanchor, smb.r2q(np.reshape(obj.xmat, (3, 3)))
         return make_tf(pos=t, ori=q)
 
     # Retrieve position and quaternion
