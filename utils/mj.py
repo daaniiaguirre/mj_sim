@@ -280,7 +280,6 @@ def name2id(model: mj.MjModel, name: str, obj_type: ObjType) -> int:
     int
         The ID of the object if it exists.
     """
-    print(f"## {model=} ## {obj_type.value=} ## {name=} ############")
     id = mj.mj_name2id(model, obj_type.value, name)
     assert does_exist(model, name, obj_type)
     return id
@@ -1401,6 +1400,8 @@ class ContactState:
         A 6-element array representing the wrench (force and torque) at the contact in the contact frame.
     w_wrench : np.ndarray
         A 6-element array representing the wrench (force and torque) at the contact in the world frame.
+    normal : np.ndarray
+        A 3-element array representing the contact normal at the contact in the world frame.
 
     Methods
     -------
@@ -1443,14 +1444,16 @@ class ContactState:
     index: int = -1
     c_wrench: np.ndarray = field(init=False)
     w_wrench: np.ndarray = field(init=False)
+    normal: np.ndarray = field(init=False)
 
     def __repr__(self):
-        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.c_wrench=},\n\t{self.w_wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
+        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.normal=},\n\t{self.c_wrench=},\n\t{self.w_wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
         return s
 
     def __post_init__(self):
         self.c_wrench = self._compute_wrench()
         self.w_wrench = self._transform_wrench_to_global(self.c_wrench)
+        self.normal = self._compute_contact_normal()
         self.geom1_name = id2name(self.model, self.geom1, ObjType.GEOM)
         self.geom2_name = id2name(self.model, self.geom2, ObjType.GEOM)
         self.geom_names = np.array([self.geom1_name, self.geom2_name])
@@ -1469,6 +1472,12 @@ class ContactState:
         w_wrench[:3] = contact_frame.T @ wrench[:3]
         w_wrench[3:] = contact_frame.T @ wrench[3:]
         return w_wrench
+
+    def _compute_contact_normal(self):
+        # in accordance with the mujoco documentation, the x-axis of the frame is the normal of the contact
+        # https://mujoco.readthedocs.io/en/stable/computation/index.html
+        normal = self.frame.reshape(3, 3)[:, 0]
+        return normal
 
     @classmethod
     def from_mjcontact(
@@ -1513,14 +1522,14 @@ class RobotInfo:
         self._body_ids = [
             model.body(i).id
             for i in range(model.nbody)
-            if (self.name in model.body(i).name)
+            if (self.name.lower() in model.body(i).name.lower())
         ]
+
         self._body_names = [id2name(model, id, ObjType.BODY) for id in self._body_ids]
 
+        # Get geom IDs that belong to the selected bodies
         self._geom_ids = [
-            model.geom(i).id
-            for i in range(model.ngeom)
-            if (self.name in model.geom(i).name)
+            i for i in range(model.ngeom) if model.geom_bodyid[i] in self._body_ids
         ]
         self._geom_names = [id2name(model, id, ObjType.GEOM) for id in self._geom_ids]
 
@@ -1528,17 +1537,17 @@ class RobotInfo:
         self._joint_indxs = [
             model.joint(i).qposadr
             for i in range(model.njnt)
-            if (self.name in model.joint(i).name)
+            if (self.name.lower() in model.joint(i).name.lower())
         ]
         self._dof_indxs = [
             model.joint(i).dofadr
             for i in range(model.njnt)
-            if (self.name in model.joint(i).name)
+            if (self.name.lower() in model.joint(i).name.lower())
         ]
         self._joint_ids = [
             model.joint(i).id
             for i in range(model.njnt)
-            if (self.name in model.joint(i).name)
+            if (self.name.lower() in model.joint(i).name.lower())
         ]
         self._joint_names = [
             id2name(model, id, ObjType.JOINT) for id in self._joint_ids
@@ -1547,7 +1556,7 @@ class RobotInfo:
         self._actuator_ids = [
             model.actuator(i).id
             for i in range(model.nu)
-            if (self.name in model.actuator(i).name)
+            if (self.name.lower() in model.actuator(i).name.lower())
         ]
         self._actuator_names = [
             id2name(model, id, ObjType.ACTUATOR) for id in self._actuator_ids
@@ -1556,7 +1565,7 @@ class RobotInfo:
         self._site_ids = [
             model.site(i).id
             for i in range(model.nsite)
-            if (self.name in model.site(i).name)
+            if (self.name.lower() in model.site(i).name.lower())
         ]
         self._site_names = [id2name(model, id, ObjType.SITE) for id in self._site_ids]
 
@@ -1564,7 +1573,7 @@ class RobotInfo:
         self._sensor_ids = [
             model.sensor(i).id
             for i in range(model.nsensor)
-            if (self.name in model.sensor(i).name)
+            if (self.name.lower() in model.sensor(i).name.lower())
         ]
         self._sensor_names = [
             id2name(model, id, ObjType.SENSOR) for id in self._sensor_ids
@@ -1574,7 +1583,7 @@ class RobotInfo:
         self._camera_ids = [
             model.camera(i).id
             for i in range(model.ncam)
-            if (self.name in model.camera(i).name)
+            if (self.name.lower() in model.camera(i).name.lower())
         ]
         self._camera_names = [
             id2name(model, id, ObjType.CAMERA) for id in self._camera_ids
