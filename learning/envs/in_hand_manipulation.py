@@ -247,60 +247,76 @@ class InHandManipulation(PipelineEnv):
 
         return o
 
-    def _is_force_closure(self) -> bool:
-        pass
-
     def _get_reward(
         self, state: State, data0: State, data: State, action: jp.ndarray
     ) -> float:
         T_w_current_cube = self._get_current_cube_pose(data)
         dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
 
-        position_error = jp.linalg.norm(dT[:3])
-        orientation_error = jp.linalg.norm(dT[3:])
+        print("-----1-----")
 
+        position_error = jp.linalg.norm(dT[0])
+        print("-----2-----")
+        orientation_error = jp.linalg.norm(dT[1])
+
+        print("-----3-----")
         action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
         force_closure = -1 if False else 1
 
         # for finger
-        W = []
-        for tip_name in self._tip_geom_names:
-            is_in_contact, css = ux.get_contact_states(
-                self.mj_model, data, tip_name, self._cube_name
-            )
-            if is_in_contact:
-                W.append(jp.linalg.norm([jp.linalg.norm(cs.c_wrench) for cs in css]))
+        # W = []
+        # for tip_name in self._tip_geom_names:
+        #     is_in_contact, css = ux.get_contact_states(
+        #         self.mj_model, data, tip_name, self._cube_name
+        #     )
+        #     if is_in_contact:
+        #         W.append(jp.linalg.norm([jp.linalg.norm(cs.c_wrench) for cs in css]))
 
-        grasp_reward = force_closure * jp.mean(W) * self._grasp_reward_scaling
+        # grasp_reward = force_closure * jp.mean(W) * self._grasp_reward_scaling
 
-        reward = -(position_error + orientation_error + action_penalty) + grasp_reward
+        reward = -(position_error + orientation_error + action_penalty) - data.time
+        # reward = -(position_error + orientation_error + action_penalty) + grasp_reward
 
         state.metrics.update(
-            reward_position_error=dT.at[0],
-            reward_orientation_error=dT.at[1],
+            reward_position_error=dT[0],
+            reward_orientation_error=dT[1],
             reward_action_penalty=action_penalty,
-            reward_grasp=grasp_reward,
+            # reward_grasp=grasp_reward,
         )
 
         return reward
 
-    def _done(self, state, data0, data) -> bool:
+    # def _done(self, state, data0, data) -> bool:
+    #     T_w_current_cube = self._get_current_cube_pose(data)
+    #     dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
+
+    #     position_error = dT[:3].at[0]
+    #     orientation_error = dT[:3].at[1]
+
+    #     is_done_position = jp.where(position_error > self._drop_radius, 1.0, 0)
+    #     is_done_orientation = jp.where(orientation_error < jp.deg2rad(1), 1.0, 0)
+    #     is_done_time = jp.where(data.time > self._time_out, 1.0, 0.0)
+
+    #     done = is_done_position + is_done_orientation + is_done_time
+
+    #     return done
+
+    def _get_done(self, state, data0, data) -> bool:
         T_w_current_cube = self._get_current_cube_pose(data)
         dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
 
-        position_error = jp.linalg.norm(dT[:3])  # Distance from target
-        # orientation_error = jp.linalg.norm(dT[3:])  # Rotation error
+        position_error = dT[0]  # Assuming dT[0] represents position error
+        orientation_error = dT[1]  # Assuming dT[1] represents orientation error
 
-        # Termination conditions
-        if position_error > self._drop_radius:  # Cube is too far away
-            return True
-        # if orientation_error > 1.5:  # Cube is not aligned properly
-        #     return True
-        if self.steps >= self.max_steps:  # Time limit reached
-            return True
+        is_done_position = position_error > self._drop_radius
+        is_done_orientation = orientation_error < jp.deg2rad(1)
+        is_done_time = data.time > self._time_out
 
-        return False
+        # Combine conditions properly
+        done = jp.any(jp.array([is_done_position, is_done_orientation, is_done_time]))
+
+        return done
 
     def step(self, state: State, action: jp.ndarray) -> State:
         """
@@ -314,25 +330,24 @@ class InHandManipulation(PipelineEnv):
             State: Updated state after applying the action.
         """
         data0 = state.pipeline_state
+        print("... pre action")
         data = self.pipeline_step(data0, action)
+        print("... post action")
 
         obs = self._get_obs(data)
+        print(f"{type(obs)=}")
 
         reward = self._get_reward(state, data0, data, action)
+        print(f"{type(reward)=}")
 
-        done = self._get_done(data)
+        done = self._get_done(state, data0, data)
+        print(f"{type(done)=}")
+
+        state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
+
+        print("test &&&&&&&&&&&&&&&&&&&&&&&&&&&&")
 
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
-
-    # def _has_timed_out(self, data: mjx.Data) -> bool:
-    #     return (data.time - self._time_out) > 0.0
-
-    # def _get_done(self, data: mjx.Data) -> jp.ndarray:
-    #     # time_out = jp.where(self._has_timed_out(data), 1.0, 0.0)
-    #     drop = jp.where(self._get_obs(data).sum() > self._drop_radius, 1.0, 0.0)
-
-    #     return drop
-    #     # return time_out + drop
 
     def render(
         self,
