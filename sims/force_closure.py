@@ -9,7 +9,14 @@ from dm_control import mjcf
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.grasping import compute_G, compute_zij
+from utils.grasping import (
+    compute_F,
+    compute_G,
+    compute_J,
+    compute_S,
+    compute_Si,
+    solve_lp2,
+)
 from utils.mj import ObjType, get_contact_states, get_pose, load_keyframe
 from utils.sm import make_tf
 
@@ -197,13 +204,21 @@ class MjSim(BaseSim):
             p_world_object=T_w_cube.t,
         )
 
-        print(f"{G.shape=}")
-
-        print(self.data.joint(10))
-
         test_case = contact_point_finger[0]
 
-        print(compute_zij(test_case[0], test_case[1]))
+        print(G.shape)
+        print(compute_J(self.sh.fingers, contact_frames, contact_points).shape)
+        mui = 0.8
+        bi = 0.2
+        ng = 4
+        mu = np.ones(ng) * mui
+        b = np.ones(ng) * bi
+        print(compute_Si(mui, bi, ng).shape)
+        print(compute_S(mu, b, ng).shape)
+        F = compute_F(mu, contact_frames)
+        # print(compute_Z(self.sh.fingers, contact_points).shape)
+
+        solve_lp2(G, F, len(contact_points))
 
         while True:
             pass
