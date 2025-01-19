@@ -11,6 +11,7 @@ from brax.base import System
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils.epath import Path
+from jax import lax
 from jax import numpy as jp
 
 import utils.jax as ux
@@ -59,7 +60,7 @@ class InHandManipulation(PipelineEnv):
         self._cube_quat_qpos_indxs = np.array(
             [self._cube_qposadr + 3, self._cube_qposadr + 7]
         )
-        # print(f"{self._cube_quat_qpos_indxs=}")
+        self._cube_quat_qpos_indxs = jp.array(self._cube_quat_qpos_indxs)
 
         self._init_ctrl_shadow_hand = self.mj_model.keyframe(self._init_state_name).ctrl
 
@@ -71,7 +72,7 @@ class InHandManipulation(PipelineEnv):
             self._init_q[self._cube_qposadr : self._cube_qposadr + 7], dtype=jp.float32
         )
 
-        self._hand_qpos_indxs = np.array(self._sh_info.joint_indxs).flatten()
+        self._hand_qpos_indxs = jp.array(self._sh_info.joint_indxs).flatten()
 
         self._tip_names = self._sh_info.site_names
         self._palm_name = [bn for bn in self._sh_info.body_names if "palm" in bn][0]
@@ -174,16 +175,42 @@ class InHandManipulation(PipelineEnv):
 
         ## replace old qpos and ctrl with new and random values
         # create copy
+        # init_q = jp.array(self._init_q)
+
+        # # replace random hand qpos
+        # init_q.at[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1].set(
+        #     random_hand_qpos
+        # )
+
+        # # replace random cube qpos
+        # init_q.at[self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]].set(
+        #     random_cube_quat
+        # )
+
+        # Create a copy of the initial q array
         init_q = jp.array(self._init_q)
 
+        # # Replace random hand qpos
+        # init_q = init_q.at[
+        #     self._hand_qpos_indxs[0] : self._hand_qpos_indxs[
+        #         len(self._hand_qpos_indxs) - 1
+        #     ]
+        #     + 1
+        # ].set(random_hand_qpos)
+
+        # # Replace random cube qpos
+        # init_q = init_q.at[
+        #     self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]
+        # ].set(random_cube_quat)
+
         # replace random hand qpos
-        init_q.at[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1].set(
-            random_hand_qpos
+        init_q = lax.dynamic_update_slice(
+            init_q, random_hand_qpos, (self._hand_qpos_indxs[0],)
         )
 
         # replace random cube qpos
-        init_q.at[self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]].set(
-            random_cube_quat
+        init_q = lax.dynamic_update_slice(
+            init_q, random_cube_quat, (self._cube_quat_qpos_indxs[0],)
         )
 
         print("[Brax]: initializing pipeline...")
@@ -314,7 +341,9 @@ class InHandManipulation(PipelineEnv):
         is_done_time = data.time > self._time_out
 
         # Combine conditions properly
-        done = jp.any(jp.array([is_done_position, is_done_orientation, is_done_time]))
+        done = jp.any(
+            jp.array([is_done_position, is_done_orientation, is_done_time])
+        ).astype(jp.float32)
 
         return done
 

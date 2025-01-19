@@ -11,10 +11,13 @@ import tyro
 from brax import envs
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
+from flax.training import orbax_utils
+from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.in_hand_manipulation import InHandManipulation
 from utils.args import Args
+from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
@@ -74,17 +77,17 @@ class InHandManipulationArgs(Args):
 
 args = tyro.cli(InHandManipulationArgs, description=__doc__)
 
-# session = wandb.init(
-#     # set the wandb project where this run will be logged
-#     project=args.env_name,
-#     # track hyperparameters and run metadata
-#     config=args,
-# )
+session = wandb.init(
+    # set the wandb project where this run will be logged
+    project=args.env_name,
+    # track hyperparameters and run metadata
+    config=args,
+)
 
-# # save path init
-# session_path = create_data_directory(
-#     environment_name=args.env_name, session_name=session.name
-# )
+# save path init
+session_path = create_data_directory(
+    environment_name=args.env_name, session_name=session.name
+)
 
 # register enfironment
 envs.register_environment(args.env_name, InHandManipulation)
@@ -113,22 +116,20 @@ def checkpoint_callback(current_step, make_policy, params):
     A user-defined callback function that can be used for saving
     policy checkpoints
     """
-    pass
     # save checkpoints
-    # orbax_checkpointer = ocp.PyTreeCheckpointer()
-    # save_args = orbax_utils.save_args_from_target(params)
-    # path = session_path / "checkpoints" / f"{current_step}"
-    # orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+    orbax_checkpointer = ocp.PyTreeCheckpointer()
+    save_args = orbax_utils.save_args_from_target(params)
+    path = session_path / "checkpoints" / f"{current_step}"
+    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
 
 
 def evaluation_callback(num_steps, metrics: dict):
     """
     A user-defined callback function for reporting/plotting metrics
     """
-    # times.append(datetime.now())
-    # print(metrics)
-    # wandb.log(metrics)
-    pass
+    times.append(datetime.now())
+    print(metrics)
+    wandb.log(metrics)
 
 
 # define training function
