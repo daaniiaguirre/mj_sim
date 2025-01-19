@@ -1,7 +1,7 @@
 from typing import List
 
 import numpy as np
-from scipy.optimize import linprog
+from scipy.optimize import OptimizeResult, linprog
 
 from robots.base_robot import BaseRobot
 from utils.math import skew_symmetric
@@ -110,6 +110,51 @@ def rank_condition(G: np.ndarray, nv: int = 6) -> bool:
     return np.linalg.matrix_rank(G) == nv
 
 
+def frictional_form_closure_condition(G: np.ndarray, F_A: np.ndarray, nc: int) -> bool:
+    assert G.shape == (6, 6 * nc), (
+        f"Grasping matrix G should be of shape (6, 6*nc), but got {G.shape}"
+    )
+    # assert F_A.shape == ()
+    result: OptimizeResult = solve_lp2(G, F_A, nc)
+
+    return result.success
+
+
+def control_of_internal_force_condition(
+    G: np.ndarray, J: np.ndarray, E: np.ndarray
+) -> bool:
+    result = solve_lp3(G, J, E)
+    return result.success
+
+
+def in_force_closure(
+    fingers: List[BaseRobot],
+    contact_points: np.ndarray,
+    contact_frames: np.ndarray,
+    p_world_object: np.ndarray,
+    mu: np.ndarray,
+    nc: int,
+    nv: int = 6,
+) -> bool:
+    G = compute_G(
+        contact_points=contact_points,
+        contact_frames=contact_frames,
+        p_world_object=p_world_object,
+    )
+    F_A = compute_F(mu=mu, contact_frames=contact_frames)
+    J = compute_J(
+        fingers=fingers, contact_frames=contact_frames, contact_points=contact_points
+    )
+    E = compute_E(nc=nc)
+    condition_1 = rank_condition(G, nv)
+    condition_2 = frictional_form_closure_condition(G, F_A, nc)
+    condition_3 = control_of_internal_force_condition(G, J, E)
+
+    print(condition_1, condition_2, condition_3)
+
+    return condition_1 and condition_2 and condition_3
+
+
 def compute_Si(
     mu: float, b: float, ng: int, contact_type: ContactModelType = ContactModelType.SOFT
 ) -> np.ndarray:
@@ -147,25 +192,63 @@ def compute_S(
     return np.vstack(S)
 
 
-def get_e(num_contacts, ng):
-    """
-    Computes the normal force selector vector e.
+def compute_Hi(contact_model: ContactModelType = ContactModelType.SOFT) -> np.ndarray:
+    HiF = compute_HiF(contact_model)
+    HiM = compute_HiM(contact_model)
+    zeros_3x3 = np.zeros((3, 3))
+    Hi = np.block([[HiF, zeros_3x3], [zeros_3x3, HiM]])
+    return Hi
 
-    Parameters:
-        num_contacts (int): Number of contact points.
-        ng (int): Number of friction cone generators per contact.
 
-    Returns:
-        e (ndarray): Normal force selector vector.
-    """
-    num_wrenches = num_contacts * (ng + 2)  # Total number of wrenches
-    e = np.zeros(num_wrenches)  # Initialize zero vector of required size
+def compute_HiF(contact_model: ContactModelType = ContactModelType.SOFT) -> np.ndarray:
+    if contact_model is ContactModelType.SOFT:
+        return np.eye(3)
+    if contact_model is ContactModelType.HARD:
+        return np.zeros((3, 3))
+    if contact_model is ContactModelType.PwoF:
+        return np.zeros((3, 3))
 
-    # Select first row from each contact's wrench matrix
-    for i in range(num_contacts):
-        e[i * (ng + 2)] = 1  # Set the first component of each contact's force set to 1
 
-    return e
+def compute_HiM(contact_model: ContactModelType = ContactModelType.SOFT) -> np.ndarray:
+    if contact_model is ContactModelType.SOFT:
+        return np.eye(3)
+    if contact_model is ContactModelType.HARD:
+        return np.zeros((3, 3))
+    if contact_model is ContactModelType.PwoF:
+        return np.zeros((3, 3))
+
+
+def compute_E(
+    nc: int, contact_model: ContactModelType = ContactModelType.SOFT
+) -> np.ndarray:
+    Ei = []
+    H = [compute_Hi(contact_model) for i in range(nc)]
+    for i in range(nc):
+        ei = H[i][0, :]
+        Ei.append(ei.T)
+
+    def build_block_matrix(vectors: list) -> np.ndarray:
+        n = len(vectors[0])
+        # Initialize the output matrix
+        result = np.zeros((len(vectors) * n, len(vectors)))
+
+        # Fill the diagonal blocks
+        for i, vec in enumerate(vectors):
+            result[i * len(vec) : (i + 1) * len(vec), i] = vec
+        return result
+
+    return build_block_matrix(Ei)
+
+
+def compute_e(
+    nc: int, contact_model: ContactModelType = ContactModelType.SOFT
+) -> np.ndarray:
+    H = [compute_Hi(contact_model) for i in range(nc)]
+    Ei = []
+    for i in range(nc):
+        ei = H[i][0, :]
+        Ei.append(ei)
+    return np.hstack(Ei)
 
 
 def solve_lp2(G: np.ndarray, F_A: np.ndarray, n_c: int):
@@ -180,8 +263,14 @@ def solve_lp2(G: np.ndarray, F_A: np.ndarray, n_c: int):
     Returns:
     dict: Solution dictionary containing `success`, `d_star`, and `lambda`.
     """
+
     # Dimensions
     n_lambda = G.shape[1]
+
+    # print(f"{G.shape=}")
+    # print(f"{F_A.shape=}")
+    # print(f"{n_c=}")
+    # print(f"{n_lambda=}")
 
     # Objective: maximize d (equivalent to minimizing -d)
     c = np.zeros(n_lambda + 1)
@@ -190,6 +279,13 @@ def solve_lp2(G: np.ndarray, F_A: np.ndarray, n_c: int):
     # Equality constraint: Gλ = 0
     A_eq = np.hstack([G, np.zeros((G.shape[0], 1))])
     b_eq = np.zeros(G.shape[0])
+
+    # a_ub_1 = np.hstack([-F_A, np.zeros((F_A.shape[0], 1))])
+    # a_ub_2 = np.zeros((1, n_lambda + 1))
+    # a_ub_3 = np.hstack([np.ones((1, n_lambda)), [[-1]]])
+    # print(f"{a_ub_1.shape=}")
+    # print(f"{a_ub_2.shape=}")
+    # print(f"{a_ub_3.shape=}")
 
     # Inequality constraints: F_A λ >= 0, 1d >= 0, and e^T λ <= n_c
     A_ub = np.vstack(
@@ -209,6 +305,60 @@ def solve_lp2(G: np.ndarray, F_A: np.ndarray, n_c: int):
 
     # Solve the linear program
     result = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq, bounds=(None, None))
+    return result
+
+
+def solve_lp3(G: np.ndarray, J: np.ndarray, E: np.ndarray) -> OptimizeResult:
+    """
+    Solves LP3 to verify force closure condition.
+
+    Parameters:
+    - G: (m x n) Grasp matrix
+    - J: (n x k) Jacobian matrix
+    - E: (p x n) Matrix for the inequality constraint
+
+    Returns:
+    - result: Optimization result containing the status and the solution.
+    """
+
+    # Dimensions
+    n = G.shape[1]  # Length of the vector d
+
+    # Objective function: maximize d -> equivalent to minimize -d
+    c = np.zeros(n)
+    c[-1] = -1  # Maximize the last component, d
+
+    # Equality constraints: G * d = 0 and J.T * d = 0
+    A_eq = np.vstack([G, J.T])  # Combine G and J^T
+    b_eq = np.zeros(A_eq.shape[0])
+
+    # Inequality constraint: E @ d >= 1 -> equivalent to -E.T @ d <= -1
+    A_ineq = -E.T  # Transpose E for proper dimensionality
+    b_ineq = -np.ones(A_ineq.shape[0])  # Match the number of rows in A_ineq
+
+    # Bounds: d >= 0
+    bounds = [(0, None) for _ in range(n)]
+
+    # print(f"{G.shape=}")
+    # print(f"{J.shape=}")
+    # print(f"{E.shape=}")
+    # print(f"{A_eq.shape=}")
+    # print(f"{b_eq.shape=}")
+    # print(f"{A_ineq.shape=}")
+    # print(f"{b_ineq.shape=}")
+    # print(f"{c.shape=}")
+
+    # Solve the linear program
+    result = linprog(
+        c, A_ub=A_ineq, b_ub=b_ineq, A_eq=A_eq, b_eq=b_eq, bounds=bounds, method="highs"
+    )
+
+    # Check if force closure condition is satisfied
+    # if result.success and result.fun < 0:
+    #     print("The grasp does NOT have force closure.")
+    # else:
+    #     print("The grasp has force closure.")
+
     return result
 
 
@@ -262,13 +412,14 @@ def compute_Fi(
     # return np.dot(local_cone, block_diag(contact_frame.T, contact_frame.T))
 
 
-def compute_F(mu: float, contact_frames: np.ndarray) -> np.ndarray:
+def compute_F(mu: np.ndarray, contact_frames: np.ndarray) -> np.ndarray:
+    """ """
     F = []
     for i, contact_frame in enumerate(contact_frames):
         Ri_bar = compute_Ri_bar(contact_frame)
         Fi = compute_Fi(mu[i], Ri_bar)
         F.append(Fi)
-    return np.vstack(F)
+    return np.block(F)
 
 
 def _check_contact_point(contact_point: np.ndarray):
