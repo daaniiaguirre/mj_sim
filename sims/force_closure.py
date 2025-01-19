@@ -1,4 +1,5 @@
 from pathlib import Path
+from threading import Lock
 
 import glfw
 import mujoco as mj
@@ -9,8 +10,8 @@ from dm_control import mjcf
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.grasping import compute_G, compute_zij
-from utils.mj import ObjType, get_contact_states, get_pose, load_keyframe
+from utils.grasping import in_force_closure
+from utils.mj import ObjType, get_contact_states, get_pose
 from utils.sm import make_tf
 
 
@@ -83,7 +84,7 @@ class MjSim(BaseSim):
 
         self.Q = np.zeros(self.sh.info.n_actuators)
 
-        load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
+        # load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 
     def init(self):
         # root
@@ -96,26 +97,29 @@ class MjSim(BaseSim):
         # get global solref
         # scene.option.o_solref = [0.001, 4]
 
-        self.keyframe_path = Path(
-            _MJ_SIM / "keyframes" / ("mjx_in_hand_manipulation.xml")
-        )
+        # self.keyframe_path = Path(
+        #     _MJ_SIM / "keyframes" / ("mjx_in_hand_manipulation.xml")
+        # )
 
-        key_frames = mjcf.from_path(self.keyframe_path)
+        # key_frames = mjcf.from_path(self.keyframe_path)
 
-        scene.attach(key_frames)
+        # scene.attach(key_frames)
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
+        # cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
+        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1", mocap="true")
         # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
         cube.add(
             "geom",
             name="cube",
             type="box",
-            size="0.025 0.025 0.025",
+            size="0.01 0.025 0.025",
+            # size="0.025 0.025 0.025",
             mass="0.1",
             condim="6",
+            friction="0.8 0.8 0.8",
         )
-        cube.add("joint", name="cube", type="free")
+        # cube.add("joint", name="cube", type="free")
 
         # shadow hand path
         _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
@@ -172,41 +176,36 @@ class MjSim(BaseSim):
 
         tip_names = [finger.info.geom_names[-1] for finger in self.sh.fingers][:-1]
 
-        contact_point_finger = []
-
-        contact_points = []
-        contact_normals = []
-        contact_frames = []
-
-        ss.step()
-
-        for finger in self.sh.fingers[:-1]:
-            _, css = get_contact_states(
-                self.data, self.model, "cube", finger.info.geom_names[-1]
-            )
-            contact_points.append(css[0].pos)
-            contact_normals.append(css[0].normal)
-            contact_frames.append(css[0].frame.reshape((3, 3)))
-            contact_point_finger.append((finger, css[0].pos))
-
-        T_w_cube = get_pose(self.model, self.data, "cube", ObjType.GEOM)
-
-        G = compute_G(
-            contact_points=contact_points,
-            contact_frames=contact_frames,
-            p_world_object=T_w_cube.t,
-        )
-
-        print(f"{G.shape=}")
-
-        print(self.data.joint(10))
-
-        test_case = contact_point_finger[0]
-
-        print(compute_zij(test_case[0], test_case[1]))
-
         while True:
-            pass
+            fingers = []
+            contact_points = []
+            contact_normals = []
+            contact_frames = []
+            mu = []
+
+            in_any_contact = False
+            for finger in self.sh.fingers:
+                with Lock():
+                    in_contact, css = get_contact_states(
+                        self.data, self.model, "cube", finger.info.geom_names[-1]
+                    )
+                if not in_contact:
+                    continue
+                contact_points.append(css[0].pos)
+                contact_normals.append(css[0].normal)
+                mu.append(css[0].mu)
+                contact_frames.append(css[0].frame.reshape((3, 3)))
+                fingers.append(finger)
+
+            if len(contact_points) != 0:
+                T_w_cube = get_pose(self.model, self.data, "cube", ObjType.GEOM)
+                p_world_object = T_w_cube.t
+                nc = len(contact_points)
+
+                print(
+                    f"Am I in force closure? {in_force_closure(fingers, contact_points, contact_frames, p_world_object, mu, nc)}"
+                )
+            ss.step()
 
     @property
     def data(self) -> mj.MjData:

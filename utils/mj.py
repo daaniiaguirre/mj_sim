@@ -245,12 +245,27 @@ def get_names(model: mj.MjModel, obj_type: ObjType) -> List[str]:
 
 def get_type(
     model: mj.MjModel, identifier: Union[int, str], obj_type: ObjType
-) -> Union[JointType]:
+) -> Union[JointType, ObjType]:
     if not does_exist(model, identifier, obj_type):
         return ObjType.NOOBJECT
 
-    print(f"{model.joint(identifier).type=}")
-    print(f"{JointType(model.joint(identifier).type)=}")
+    if obj_type is ObjType.JOINT:
+        return JointType(model.joint(identifier).type)
+
+    elif obj_type is ObjType.GEOM:
+        return model.geom(identifier).type
+
+    elif obj_type is ObjType.BODY:
+        return model.body(identifier).type
+
+    elif obj_type is ObjType.ACTUATOR:
+        return model.actuator(identifier).type
+
+    elif obj_type is ObjType.SENSOR:
+        return model.sensor(identifier).type
+
+    else:
+        raise ValueError(f"Unsupported object type: {obj_type}")
 
 
 def get_ids(model: mj.MjModel, obj_type: ObjType) -> List[int]:
@@ -422,9 +437,33 @@ def get_pose(
         obj = pose_mapping[obj_type](identifier)
         t, q = obj.xpos, smb.r2q(np.reshape(obj.xmat, (3, 3)))
         return make_tf(pos=t, ori=q)
+
     if obj_type is ObjType.JOINT:
         obj = pose_mapping[obj_type](identifier)
-        t, q = obj.xanchor, smb.r2q(np.reshape(obj.xmat, (3, 3)))
+        # this is not the x-axis, but the primary axis of the joint. Big difference
+        joint_axis = obj.xaxis
+
+        def compute_frame(z_axis: np.ndarray) -> np.ndarray:
+            # Normalize the z-axis
+            z_axis = z_axis / np.linalg.norm(z_axis)
+
+            # Choose an arbitrary vector not collinear with z_axis
+            if np.allclose(z_axis, [1, 0, 0]):
+                v = np.array([0, 1, 0])
+            else:
+                v = np.array([1, 0, 0])
+
+            # Compute the x-axis
+            x_axis = np.cross(v, z_axis)
+            x_axis /= np.linalg.norm(x_axis)
+
+            # Compute the y-axis
+            y_axis = np.cross(z_axis, x_axis)
+
+            return np.vstack([x_axis, y_axis, z_axis]).T
+
+        # build rotation matrix from this axis, we choose this to be the z-axis of the rotation matrix
+        t, q = obj.xanchor, compute_frame(joint_axis)
         return make_tf(pos=t, ori=q)
 
     # Retrieve position and quaternion
@@ -1233,16 +1272,7 @@ def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str,
         geom_ids_in_contact.append((contact.geom1, contact.geom2))
 
     gids = [gid for gid in geom_ids_in_contact]
-    for gid in gids:
-        print(
-            "\t",
-            id2name(model, gid[0], ObjType.GEOM),
-            id2name(model, gid[1], ObjType.GEOM),
-        )
     bids = [model.geom_bodyid[gid[0]] for gid in gids]
-
-    print(f"{gids=}")
-    print(f"{bids=}")
 
     body_names = [
         (

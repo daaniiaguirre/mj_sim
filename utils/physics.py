@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import Enum, auto
 
 import numpy as np
 
@@ -203,3 +203,9 @@ def amperes_law(
     # Use Ampère's law to calculate the enclosed current
     I_enc = total_circulation / Constants.mu_0
     return I_enc
+
+
+class ContactModelType(Enum):
+    HARD = auto()
+    SOFT = auto()
+    PwoF = auto()
