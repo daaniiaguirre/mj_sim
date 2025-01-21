@@ -5,14 +5,10 @@ from pathlib import Path
 from typing import Callable
 
 import jax
-import mujoco as mj
-import mujoco.mjx as mjx
 import tyro
 from brax import envs
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
-from flax.training import orbax_utils
-from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.in_hand_manipulation import InHandManipulation
@@ -94,18 +90,6 @@ envs.register_environment(args.env_name, InHandManipulation)
 env: InHandManipulation = envs.get_environment(args.env_name)
 rng = jax.random.PRNGKey(0)
 
-print("testing reset --------------------------------")
-
-env.reset(rng)
-
-mj_data = mj.MjData(env.mj_model)
-mjx_data = mjx.put_data(env.mj_model, mj_data)
-
-print("testing obs --------------------------------")
-env._get_obs(mjx_data)
-
-# quit()
-
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
@@ -117,10 +101,11 @@ def checkpoint_callback(current_step, make_policy, params):
     policy checkpoints
     """
     # save checkpoints
-    orbax_checkpointer = ocp.PyTreeCheckpointer()
-    save_args = orbax_utils.save_args_from_target(params)
-    path = session_path / "checkpoints" / f"{current_step}"
-    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+    # orbax_checkpointer = ocp.PyTreeCheckpointer()
+    # save_args = orbax_utils.save_args_from_target(params)
+    # path = session_path / "checkpoints" / f"{current_step}"
+    # orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+    pass
 
 
 def evaluation_callback(num_steps, metrics: dict):
@@ -128,8 +113,8 @@ def evaluation_callback(num_steps, metrics: dict):
     A user-defined callback function for reporting/plotting metrics
     """
     times.append(datetime.now())
-    print(metrics)
     wandb.log(metrics)
+    pass
 
 
 # define training function

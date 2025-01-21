@@ -11,7 +11,6 @@ from brax.base import System
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils.epath import Path
-from jax import lax
 from jax import numpy as jp
 
 import utils.jax as ux
@@ -113,7 +112,7 @@ class InHandManipulation(PipelineEnv):
             type="box",
             size="0.025 0.025 0.025",
             mass="0.1",
-            condim="6",
+            condim="4",
         )
         cube.add("joint", name=self._cube_name, type="free")
 
@@ -150,7 +149,7 @@ class InHandManipulation(PipelineEnv):
         rng_cube, rng_qpos_hand, rng_ctrl_hand = jax.random.split(rng, 3)
         low, high = -self._reset_noise_scale, self._reset_noise_scale
 
-        ## get new random init permutate states ########
+        # get new random init permutate states ########
         random_hand_qpos = (
             jax.random.uniform(
                 rng_qpos_hand,
@@ -175,22 +174,30 @@ class InHandManipulation(PipelineEnv):
 
         ## replace old qpos and ctrl with new and random values
         # create copy
-        # init_q = jp.array(self._init_q)
+        # init_q = np.array(self._init_q)
 
         # # replace random hand qpos
-        # init_q.at[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1].set(
+        # init_q[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1] = (
         #     random_hand_qpos
         # )
+        # # init_q.at[self._hand_qpos_indxs[0] : self._hand_qpos_indxs[-1] + 1].set(
+        # #     random_hand_qpos
+        # # )
 
         # # replace random cube qpos
+        # init_q[self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]] = (
+        #     random_cube_quat
+        # )
         # init_q.at[self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]].set(
         #     random_cube_quat
         # )
 
         # Create a copy of the initial q array
-        init_q = jp.array(self._init_q)
+        init_q = jp.concatenate(
+            [self._init_q_cube[:3], random_cube_quat, random_hand_qpos]
+        )
 
-        # # Replace random hand qpos
+        # Replace random hand qpos
         # init_q = init_q.at[
         #     self._hand_qpos_indxs[0] : self._hand_qpos_indxs[
         #         len(self._hand_qpos_indxs) - 1
@@ -202,16 +209,6 @@ class InHandManipulation(PipelineEnv):
         # init_q = init_q.at[
         #     self._cube_quat_qpos_indxs[0] : self._cube_quat_qpos_indxs[-1]
         # ].set(random_cube_quat)
-
-        # replace random hand qpos
-        init_q = lax.dynamic_update_slice(
-            init_q, random_hand_qpos, (self._hand_qpos_indxs[0],)
-        )
-
-        # replace random cube qpos
-        init_q = lax.dynamic_update_slice(
-            init_q, random_cube_quat, (self._cube_quat_qpos_indxs[0],)
-        )
 
         print("[Brax]: initializing pipeline...")
         # create pipeline state from random state and 0 velocity
@@ -280,13 +277,8 @@ class InHandManipulation(PipelineEnv):
         T_w_current_cube = self._get_current_cube_pose(data)
         dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
 
-        print("-----1-----")
-
         position_error = jp.linalg.norm(dT[0])
-        print("-----2-----")
         orientation_error = jp.linalg.norm(dT[1])
-
-        print("-----3-----")
         action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
         force_closure = -1 if False else 1
@@ -313,21 +305,6 @@ class InHandManipulation(PipelineEnv):
         )
 
         return reward
-
-    # def _done(self, state, data0, data) -> bool:
-    #     T_w_current_cube = self._get_current_cube_pose(data)
-    #     dT = ux.pose_error(T_w_current_cube, self.T_w_init_cube)
-
-    #     position_error = dT[:3].at[0]
-    #     orientation_error = dT[:3].at[1]
-
-    #     is_done_position = jp.where(position_error > self._drop_radius, 1.0, 0)
-    #     is_done_orientation = jp.where(orientation_error < jp.deg2rad(1), 1.0, 0)
-    #     is_done_time = jp.where(data.time > self._time_out, 1.0, 0.0)
-
-    #     done = is_done_position + is_done_orientation + is_done_time
-
-    #     return done
 
     def _get_done(self, state, data0, data) -> bool:
         T_w_current_cube = self._get_current_cube_pose(data)
@@ -373,8 +350,6 @@ class InHandManipulation(PipelineEnv):
         print(f"{type(done)=}")
 
         state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
-
-        print("test &&&&&&&&&&&&&&&&&&&&&&&&&&&&")
 
         return state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
