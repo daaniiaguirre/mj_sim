@@ -202,9 +202,18 @@ class MjSim(BaseSim):
                 p_world_object = T_w_cube.t
                 nc = len(contact_points)
 
-                print(
-                    f"Am I in force closure? {in_force_closure(fingers, contact_points, contact_frames, p_world_object, mu, nc)}"
+                is_in_force_closure = in_force_closure(
+                    fingers,
+                    contact_points,
+                    contact_frames,
+                    p_world_object,
+                    mu,
+                    nc,
+                    contact_length=0.01,
+                    contact_width=0.01,
                 )
+
+                print(f"Am I in force closure? {is_in_force_closure}")
             ss.step()
 
     @property

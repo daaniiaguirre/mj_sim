@@ -135,13 +135,20 @@ def in_force_closure(
     mu: np.ndarray,
     nc: int,
     nv: int = 6,
+    contact_width: float = 0.001,
+    contact_length: float = 0.001,
 ) -> bool:
     G = compute_G(
         contact_points=contact_points,
         contact_frames=contact_frames,
         p_world_object=p_world_object,
     )
-    F_A = compute_F(mu=mu, contact_frames=contact_frames)
+    F_A = compute_F(
+        mu=mu,
+        contact_frames=contact_frames,
+        contact_length=contact_length,
+        contact_width=contact_width,
+    )
     J = compute_J(
         fingers=fingers, contact_frames=contact_frames, contact_points=contact_points
     )
@@ -412,12 +419,19 @@ def compute_Fi(
     # return np.dot(local_cone, block_diag(contact_frame.T, contact_frame.T))
 
 
-def compute_F(mu: np.ndarray, contact_frames: np.ndarray) -> np.ndarray:
+def compute_F(
+    mu: np.ndarray,
+    contact_frames: np.ndarray,
+    contact_length: float = 0.001,
+    contact_width: float = 0.001,
+) -> np.ndarray:
     """ """
     F = []
     for i, contact_frame in enumerate(contact_frames):
         Ri_bar = compute_Ri_bar(contact_frame)
-        Fi = compute_Fi(mu[i], Ri_bar)
+        Fi = compute_Fi(
+            mu[i], Ri_bar, contact_length=contact_length, contact_width=contact_width
+        )
         F.append(Fi)
     return np.block(F)
 
