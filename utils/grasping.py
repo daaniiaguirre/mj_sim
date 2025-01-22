@@ -157,7 +157,15 @@ def in_force_closure(
     condition_2 = frictional_form_closure_condition(G, F_A, nc)
     condition_3 = control_of_internal_force_condition(G, J, E)
 
-    print(condition_1, condition_2, condition_3)
+    print(f"{G.shape=}")
+    print(f"{F_A.shape=}")
+    print(f"{J.shape=}")
+    print(f"{E.shape=}")
+
+    print(f"is in force closure {condition_1 and condition_2 and condition_3}")
+    print(f"\t{condition_1=}")
+    print(f"\t{condition_2=}")
+    print(f"\t{condition_3=}")
 
     return condition_1 and condition_2 and condition_3
 
@@ -389,7 +397,11 @@ def compute_Fi(
     where `w` is the contact wrench at the contact point (``self.p``) in
     the world frame. See [Caron15]_ for the derivation of the formula for
     `F`.
-    source: https://hal.science/hal-02108449/document
+    sources:
+        https://github.com/stephane-caron/pymanoid/blob/master/pymanoid/contact.py [code]
+        https://arxiv.org/pdf/1501.04719 [paper]
+        https://hal.science/hal-02108449/document [more paper]
+        https://scaron.info/robotics/wrench-friction-cones.html [blog post]
     """
     X, Y = contact_length / 2, contact_width / 2
     mu = mu / np.sqrt(2)  # inner approximation

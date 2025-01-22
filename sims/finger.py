@@ -36,6 +36,11 @@ class MjSim(BaseSim):
         _XML_FINGER = Path(_HERE / "assets/shadow_hand/finger.xml")
         finger = mjcf.from_path(_XML_FINGER)
 
+        finger_base = finger.worldbody.find("body", "rh_mfknuckle")
+        finger_base.pos = [0, 0, 0]
+
+        print(finger_base)
+
         def tip_cfg(id: int):
             cfg = {
                 "0": [-0.009, 0.001, -0.006, -0.513, -0.459, 0.483, 0.540],
@@ -128,7 +133,7 @@ class MjSim(BaseSim):
                 self.model,
                 "finger/finger_tip",
             )
-            print(css)
+            # print(css)
             ss.step()
 
     @property

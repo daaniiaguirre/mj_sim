@@ -11,7 +11,7 @@ from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.grasping import in_force_closure
-from utils.mj import ObjType, get_contact_states, get_pose
+from utils.mj import ObjType, get_contact_states, get_pose, load_keyframe, save_keyframe
 from utils.sm import make_tf
 
 
@@ -84,7 +84,7 @@ class MjSim(BaseSim):
 
         self.Q = np.zeros(self.sh.info.n_actuators)
 
-        # load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
+        load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 
     def init(self):
         # root
@@ -97,13 +97,13 @@ class MjSim(BaseSim):
         # get global solref
         # scene.option.o_solref = [0.001, 4]
 
-        # self.keyframe_path = Path(
-        #     _MJ_SIM / "keyframes" / ("mjx_in_hand_manipulation.xml")
-        # )
+        self.keyframe_path = Path(
+            _MJ_SIM / "keyframes" / (Path(__file__).stem + ".xml")
+        )
 
-        # key_frames = mjcf.from_path(self.keyframe_path)
+        key_frames = mjcf.from_path(self.keyframe_path)
 
-        # scene.attach(key_frames)
+        scene.attach(key_frames)
 
         # prop
         # cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
@@ -122,7 +122,7 @@ class MjSim(BaseSim):
         # cube.add("joint", name="cube", type="free")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
+        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
         scene.worldbody.add(
@@ -227,6 +227,7 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            save_keyframe(self.model, self.data, "s0", self.keyframe_path)
 
     def control_loop(self):
         self.mocap.step()
