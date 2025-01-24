@@ -69,3 +69,37 @@ num_time_steps = 10_000_000 # This is NOT a proper overwrite
 ```python
 num_time_steps: int  = 10_000_000 # This IS a proper overwrite
 ```
+
+# Performance Booster
+
+To significantly improve performance consider the following configurations (These are taken from the [official MJX documentation](https://mujoco.readthedocs.io/en/stable/mjx.html))
+ 1. In case you are running on a NVIDIA GPU
+    ```bash
+    export XLA_FLAGS=--xla_gpu_triton_gemm_any=true
+    ```
+    Possibly add this to your `.bashrc`. This enables the Triton-based GEMM (matmul) emitter for any GEMM that it supports. This can yield a 30% speedup on NVIDIA GPUs. If you have multiple GPUs, you may also benefit from enabling flags related to communication between GPUs. 
+ 2. Play around with different values of `option/iterations` and `option/ls_iterations`. **Be aware**, this might cause simulation instabilities and should therefore be validated in `sims/` before training is initiated.
+ 3. For a great number of tasks, not all collisions are of relevance, and to dramatically improve performance consider make all meshes collision free and explicit tell MuJoCo which should be able to collide using the `<contact>` tag i.e.
+    <details>
+    <summary>contact include example XML</summary>
+
+    ```XML
+    <contact>
+        <pair geom1="left-foot" geom2="floor">
+        <pair geom1="right-foot" geom2="floor">
+    </contact>
+    ```
+    </details>
+    similarly you can also explicitly exclude contacts
+    <details>
+    <summary>contact exclude example XML</summary>
+
+    ```XML
+    <contact>
+        <exclude body1="left-foot" body2="floor">
+        <exclude body1="right-foot" body2="floor">
+    </contact>
+    ```
+    </details>
+    further examples can be found in the XML files for each of the examples in this repo.
+
