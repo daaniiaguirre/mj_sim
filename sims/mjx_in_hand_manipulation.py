@@ -143,12 +143,15 @@ class MjSim(BaseSim):
             type="box",
             size="0.025 0.025 0.025",
             mass="0.1",
-            condim="6",
+            condim="4",
         )
         cube.add("joint", name="cube", type="free")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
+        _XML_SHADOW_HAND = Path(
+            _MJ_SIM / "assets/mjx_shadow_hand/right_hand_tips_only.xml"
+        )
+        # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
         scene.worldbody.add(
@@ -170,6 +173,24 @@ class MjSim(BaseSim):
         )
         mocap_site = mocap_body.add("site")
         mocap_site.attach(shadow_hand)
+
+        print(scene.contact.all_children())
+
+        # a = scene.worldbody.find("geom", "rh_ffdistal")
+        # print(a)
+        # print(scene.to_xml_string())
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_ffdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_mfdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_rfdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_lfdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_thdistal")
+        # quit()
+
+        # <pair geom1="cube" geom2="rh_ffdistal" />
+        # <pair geom1="cube" geom2="rh_mfdistal" />
+        # <pair geom1="cube" geom2="rh_rfdistal" />
+        # <pair geom1="cube" geom2="rh_lfdistal" />
+        # <pair geom1="cube" geom2="rh_thdistal" />
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
