@@ -12,7 +12,7 @@ from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs.in_hand_manipulation import InHandManipulation
-from utils.args import Args
+from utils.args import Args, resolve_param
 from utils.learning import create_data_directory
 
 
@@ -27,9 +27,9 @@ class InHandManipulationArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    num_envs: int = 100
+    num_envs: int = 1000
 
-    batch_size: int = 100
+    batch_size: int = 200
 
     num_timesteps: int = 20_000_000
     """Total number of timesteps to train the agent."""
@@ -52,7 +52,7 @@ class InHandManipulationArgs(Args):
     unroll_length: int = 10
     """Length of unrolled sequences during training."""
 
-    num_minibatches: int = 24
+    num_minibatches: int = resolve_param(batch_size=batch_size, num_envs=num_envs)
     """Number of minibatches for policy updates."""
 
     num_updates_per_batch: int = 8

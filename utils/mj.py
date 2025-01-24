@@ -2,6 +2,7 @@ import os
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import List, Optional, Tuple, Union
 from xml.dom import minidom
 
@@ -1095,6 +1096,55 @@ def load_keyframe(
         print(f"File {file_path} not found.")
     if step:
         mj.mj_step(model, data)
+
+
+def mk_keyframe_file(file_path: str) -> Path | None:
+    """
+    Creates a keyframe file for a given MuJoCo simulation file if it does not already exist.
+
+    This function checks if a keyframe file already exists for the provided file path.
+    If not, it creates an empty keyframe XML file in the "keyframes" directory with the same
+    name as the input file, but with an `.xml` extension.
+
+    Args:
+        file_path (str): The path to the simulation file for which a keyframe file is to be created.
+
+    Returns:
+        Path | None: The path to the keyframe file if created or already exists, otherwise None.
+    """
+    path = Path(file_path)
+
+    # Check if the input file exists
+    if not path.exists():
+        print(f"[mk_keyframe_file]: The file '{file_path}' does not exist.")
+        return None
+
+    # Prepare the output keyframe file path
+    save_path = Path("keyframes") / (path.stem + ".xml")
+
+    # Check if the keyframe file already exists
+    if save_path.exists():
+        print(f"[mk_keyframe_file]: Keyframe file already exists at '{save_path}'.")
+        return save_path
+
+    # Ensure the "keyframes" directory exists
+    save_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Create the empty keyframe XML content
+    empty_keyframes_file = r"""
+    <?xml version="1.0" ?>
+    <mujoco>
+        <keyframe>
+        </keyframe>
+    </mujoco>
+    """
+
+    # Write the empty keyframe file to the save path
+    with open(save_path, "w") as f:
+        f.write(empty_keyframes_file.strip())
+
+    print(f"[mk_keyframe_file]: Keyframe file created at '{save_path}'.")
+    return save_path
 
 
 def save_keyframe(

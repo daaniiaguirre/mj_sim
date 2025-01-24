@@ -117,7 +117,10 @@ class InHandManipulation(PipelineEnv):
         cube.add("joint", name=self._cube_name, type="free")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
+        _XML_SHADOW_HAND = Path(
+            _MJ_SIM / "assets/mjx_shadow_hand/right_hand_tips_only.xml"
+        )
+        # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = dm_mjcf.from_path(_XML_SHADOW_HAND)
 
         for body in shadow_hand.find_all("body"):
