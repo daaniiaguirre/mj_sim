@@ -133,17 +133,28 @@ class MjSim(BaseSim):
         scene.attach(key_frames)
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
+        prop = scene.worldbody.add("body", name="prop", pos="0.33 0 1.11")
         # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
-        cube.add(
+        prop.add(
             "geom",
-            name="cube",
-            type="box",
-            size="0.025 0.025 0.025",
+            name="prop",
+            type="cylinder",
+            size="0.025 0.05",
             mass="0.1",
             condim="4",
         )
-        cube.add("joint", name="cube", type="free")
+        prop.add(
+            "geom",
+            name="prop_dir",
+            type="cylinder",
+            size="0.001 0.01",
+            pos="0 0 0.05",
+            euler="0 1.57 0",
+            rgba="1 0 0 1",
+            mass="0",
+        )
+        prop.add("joint", name="prop", type="hinge", frictionloss="0.01")
+        # cube.add("joint", name="cube", type="free")
 
         # shadow hand path
         _XML_SHADOW_HAND = Path(
@@ -172,23 +183,11 @@ class MjSim(BaseSim):
         mocap_site = mocap_body.add("site")
         mocap_site.attach(shadow_hand)
 
-        print(scene.contact.all_children())
-
-        # a = scene.worldbody.find("geom", "rh_ffdistal")
-        # print(a)
-        # print(scene.to_xml_string())
-        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_ffdistal")
-        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_mfdistal")
-        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_rfdistal")
-        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_lfdistal")
-        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_thdistal")
-        # quit()
-
-        # <pair geom1="cube" geom2="rh_ffdistal" />
-        # <pair geom1="cube" geom2="rh_mfdistal" />
-        # <pair geom1="cube" geom2="rh_rfdistal" />
-        # <pair geom1="cube" geom2="rh_lfdistal" />
-        # <pair geom1="cube" geom2="rh_thdistal" />
+        scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_ffdistal")
+        scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_mfdistal")
+        scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_rfdistal")
+        scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_lfdistal")
+        scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_thdistal")
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
