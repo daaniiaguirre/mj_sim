@@ -81,7 +81,7 @@ class InHandCylinderTurning(PipelineEnv):
 
     def init(self) -> System:
         # root
-        _MJ_SIM = Path(__file__).parent.parent
+        _MJ_SIM = Path(__file__).parent.parent.parent
 
         # scene path
         _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
@@ -90,7 +90,7 @@ class InHandCylinderTurning(PipelineEnv):
         # get global solref
         # scene.option.o_solref = [0.001, 4]
 
-        self.keyframe_path = _MJ_SIM / "keyframes" / "mjx_in_hand_cylinder_tuning.xml"
+        self.keyframe_path = _MJ_SIM / "keyframes" / "mjx_in_hand_cylinder_turning.xml"
 
         key_frames = dm_mjcf.from_path(self.keyframe_path)
 
