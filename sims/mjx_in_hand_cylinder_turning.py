@@ -138,7 +138,7 @@ class MjSim(BaseSim):
         prop.add(
             "geom",
             name="prop",
-            type="cylinder",
+            type="capsule",
             size="0.025 0.05",
             mass="0.1",
             condim="4",
@@ -146,9 +146,9 @@ class MjSim(BaseSim):
         prop.add(
             "geom",
             name="prop_dir",
-            type="cylinder",
+            type="capsule",
             size="0.001 0.01",
-            pos="0 0 0.05",
+            pos="0 0 0.08",
             euler="0 1.57 0",
             rgba="1 0 0 1",
             mass="0",
