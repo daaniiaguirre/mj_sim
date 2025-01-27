@@ -36,14 +36,14 @@ class InHandCylinderTurning(PipelineEnv):
 
         self._reset_noise_scale = 1e-2
 
-        self.t_w_goal_cube = self.mj_model.geom("cube").pos
-        self.q_w_goal_cube = self.mj_model.geom("cube").quat
+        self.t_w_goal_prop = self.mj_model.geom("prop").pos
+        self.q_w_goal_prop = self.mj_model.geom("prop").quat
 
-        self.T_w_init_cube = ux.make_tf(ori=self.q_w_goal_cube, pos=self.t_w_goal_cube)
-        self._cube_id = self.mj_model.geom("cube").id
-        self._cube_body = self.mj_model.body("cube").id
-        self._cube_qposadr = self.mj_model.jnt_qposadr[
-            self.mj_model.body("cube").jntadr[0]
+        self.T_w_init_prop = ux.make_tf(ori=self.q_w_goal_prop, pos=self.t_w_goal_prop)
+        self._prop_id = self.mj_model.geom("prop").id
+        self._prop_body = self.mj_model.body("prop").id
+        self._prop_qposadr = self.mj_model.jnt_qposadr[
+            self.mj_model.body("prop").jntadr[0]
         ]
 
         self._sh_info = RobotInfo(self.mj_model, "right_shadow_hand")
@@ -56,10 +56,10 @@ class InHandCylinderTurning(PipelineEnv):
 
         self._init_q = self.mj_model.key(self._init_state_name).qpos
 
-        self._cube_quat_qpos_indxs = np.array(
-            [self._cube_qposadr + 3, self._cube_qposadr + 7]
+        self._prop_quat_qpos_indxs = np.array(
+            [self._prop_qposadr + 3, self._prop_qposadr + 7]
         )
-        self._cube_quat_qpos_indxs = jp.array(self._cube_quat_qpos_indxs)
+        self._prop_quat_qpos_indxs = jp.array(self._prop_quat_qpos_indxs)
 
         self._init_ctrl_shadow_hand = self.mj_model.keyframe(self._init_state_name).ctrl
 
@@ -67,8 +67,8 @@ class InHandCylinderTurning(PipelineEnv):
             self._init_q[self._sh_info.joint_indxs]
         ).flatten()
 
-        self._init_q_cube = jp.array(
-            self._init_q[self._cube_qposadr : self._cube_qposadr + 7], dtype=jp.float32
+        self._init_q_prop = jp.array(
+            self._init_q[self._prop_qposadr : self._prop_qposadr + 7], dtype=jp.float32
         )
 
         self._hand_qpos_indxs = jp.array(self._sh_info.joint_indxs).flatten()
@@ -98,11 +98,11 @@ class InHandCylinderTurning(PipelineEnv):
 
         # prop
         prop = scene.worldbody.add("body", name="prop", pos="0.33 0 1.11")
-        # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
+        # prop = scene.worldbody.add("body", name="prop", pos="0.3 0 1.3", mocap="true")
         prop.add(
             "geom",
             name="prop",
-            type="cylinder",
+            type="capsule",
             size="0.025 0.05",
             mass="0.1",
             condim="4",
@@ -110,15 +110,15 @@ class InHandCylinderTurning(PipelineEnv):
         prop.add(
             "geom",
             name="prop_dir",
-            type="cylinder",
-            size="0.001 0.01",
+            type="capsule",
+            size="0.001 0.08",
             pos="0 0 0.05",
             euler="0 1.57 0",
             rgba="1 0 0 1",
             mass="0",
         )
         prop.add("joint", name="prop", type="hinge", frictionloss="0.01")
-        # cube.add("joint", name="cube", type="free")
+        # prop.add("joint", name="prop", type="free")
 
         # shadow hand path
         _XML_SHADOW_HAND = Path(
@@ -157,7 +157,7 @@ class InHandCylinderTurning(PipelineEnv):
         return mjcf.load_model(m)
 
     def reset(self, rng: jp.ndarray) -> State:
-        rng_cube, rng_qpos_hand, rng_ctrl_hand = jax.random.split(rng, 3)
+        rng_prop, rng_qpos_hand, rng_ctrl_hand = jax.random.split(rng, 3)
         low, high = -self._reset_noise_scale, self._reset_noise_scale
 
         # get new random init permutate states ########
@@ -181,7 +181,7 @@ class InHandCylinderTurning(PipelineEnv):
             + self._init_ctrl_shadow_hand
         )
         # print(f"{random_hand_ctrl.shape=}")
-        # random_cube_quat = self.random_quaternion(rng_cube)
+        # random_prop_quat = self.random_quaternion(rng_prop)
         init_cylinder_q = jp.array([0])
 
         # Create a copy of the initial q array
@@ -199,10 +199,8 @@ class InHandCylinderTurning(PipelineEnv):
 
         reward, done, zero = jp.zeros(3)
         metrics = {
-            "reward_position_error": zero,
-            "reward_orientation_error": zero,
             "reward_action_penalty": zero,
-            "reward_grasp": zero,
+            "reward_angle": zero,
         }
 
         return State(pipeline_state, obs, reward, done, metrics)
@@ -213,7 +211,7 @@ class InHandCylinderTurning(PipelineEnv):
     def _get_obs(self, data: mjx.Data) -> jp.ndarray:
         """
         observation space:
-        Delta pose between goal and current pose of cube (2,) (position l2 norm error and angle from axis-angle)
+        Delta pose between goal and current pose of prop (2,) (position l2 norm error and angle from axis-angle)
         Pose of each finger tip in palm frame
          - ff tip (7,)
          - mf tip (7,)
@@ -225,8 +223,8 @@ class InHandCylinderTurning(PipelineEnv):
          - 1 x (5 * 7 + 2) = (37,)
         """
 
-        # get d pose of cube
-        prop_q = data.qpos[0]
+        # get d pose of prop
+        prop_q = jp.array([data.qpos[0]])
 
         # get tip poses in world frame
         tip_poses = [
@@ -249,7 +247,7 @@ class InHandCylinderTurning(PipelineEnv):
     ) -> float:
         action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
-        angle = data.qos[0]
+        angle = data.qpos[0]
 
         reward = angle - action_penalty - data.time
         state.metrics.update(
@@ -260,7 +258,7 @@ class InHandCylinderTurning(PipelineEnv):
         return reward
 
     def _get_done(self, state, data0, data) -> bool:
-        return jp.array([0.0])
+        return 0.0
 
     def step(self, state: State, action: jp.ndarray) -> State:
         """

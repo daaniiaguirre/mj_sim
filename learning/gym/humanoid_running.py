@@ -29,6 +29,12 @@ class HumanoidRunningArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
+    num_timesteps: int = 100000
+
+    episode_length: int = 10
+
+    num_evals: int = 1000
+
 
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
@@ -53,11 +59,51 @@ jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
 
-def checkpoint_callback(current_step, make_policy, params):
+def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: tuple):
     """
     A user-defined callback function that can be used for saving
     policy checkpoints
     """
+    # from brax.training.acme.running_statistics import RunningStatisticsState
+
+    # R = RunningStatisticsState()
+
+    print("→", type(make_inference_fn))
+    print("→", type(params), type(params[0]), type(params[1]))
+    print("→", type(make_inference_fn(params)))
+    # params = params[1]
+    running_stats, policy_net, value_net = params[0], params[1].policy, params[1].value
+
+    env: HumanoidRunning = envs.get_environment(args.env_name)
+
+    inference_fn = make_inference_fn((running_stats, policy_net))
+    # jit_inference_fn = jax.jit(inference_fn)
+
+    # initialize the state
+    rng = jax.random.PRNGKey(0)
+    state = env.reset(rng)
+    rollout = [state.pipeline_state]
+
+    for i in range(10):
+        act_rng, rng = jax.random.split(rng)
+        print(state.obs, state.obs.shape)
+
+        ctrl, _ = inference_fn(state.obs, act_rng)
+        state = jit_step(state, ctrl)
+        rollout.append(state.pipeline_state)
+
+    # eval_env = envs.get_environment(args.env_name)
+
+    # if not isinstance(params, tuple):
+    #     print("// redefined params /////////////////////")
+    #     params = (params.value, params.policy)
+
+    # cp_frames = env.get_demo_video(
+    #     make_inference_fn=make_inference_fn, params=params, eval_env=eval_env
+    # )
+    # wandb.log(
+    #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+    # )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
@@ -65,7 +111,7 @@ def checkpoint_callback(current_step, make_policy, params):
     orbax_checkpointer.save(path, params, force=True, save_args=save_args)
 
 
-def evaluation_callback(num_steps, metrics: dict):
+def evaluation_callback(num_steps: int, metrics: dict):
     """
     A user-defined callback function for reporting/plotting metrics
     """

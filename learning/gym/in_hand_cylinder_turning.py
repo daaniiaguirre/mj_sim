@@ -9,6 +9,8 @@ import tyro
 from brax import envs
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
+from flax.training import orbax_utils
+from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.in_hand_cylinder_turning import InHandCylinderTurning
@@ -31,10 +33,11 @@ class InHandCylinderTurningArgs(Args):
 
     batch_size: int = 200
 
-    num_timesteps: int = 20_000_000
+    num_timesteps: int = 1_000_000
+    # num_timesteps: int = 20_000_000
     """Total number of timesteps to train the agent."""
 
-    num_evals: int = 500
+    num_evals: int = 5000
     """Number of evaluations to perform during training."""
 
     reward_scaling: float = 0.1
@@ -95,16 +98,21 @@ jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
 
-def checkpoint_callback(current_step, make_policy, params):
+def checkpoint_callback(current_step, make_inference_fn, params):
     """
     A user-defined callback function that can be used for saving
     policy checkpoints
     """
+    print(f"{type(params)=}", f"{type(make_inference_fn)=}")
+    cp_frames = env.get_demo_video(make_inference_fn=make_inference_fn, params=params)
+    wandb.log(
+        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+    )
     # save checkpoints
-    # orbax_checkpointer = ocp.PyTreeCheckpointer()
-    # save_args = orbax_utils.save_args_from_target(params)
-    # path = session_path / "checkpoints" / f"{current_step}"
-    # orbax_checkpointer.save(path, params, force=True, save_args=save_args)
+    orbax_checkpointer = ocp.PyTreeCheckpointer()
+    save_args = orbax_utils.save_args_from_target(params)
+    path = session_path / "checkpoints" / f"{current_step}"
+    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
     pass
 
 

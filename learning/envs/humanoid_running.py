@@ -211,11 +211,16 @@ class HumanoidRunning(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
+        eval_env: "HumanoidRunning",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:
         jit_reset = jax.jit(self.reset)
         jit_step = jax.jit(self.step)
+
+        print(f"{type(params)=}", f"{len(params)=}")
+        print(f"{type(params[0])=}", f"{type(params[1])=}")
+
         inference_fn = make_inference_fn(params)
         jit_inference_fn = jax.jit(inference_fn)
 
@@ -226,12 +231,15 @@ class HumanoidRunning(PipelineEnv):
 
         for i in range(n_steps):
             act_rng, rng = jax.random.split(rng)
+
+            # print(state.obs, state.obs.shape)
+
             ctrl, _ = jit_inference_fn(state.obs, act_rng)
             state = jit_step(state, ctrl)
             rollout.append(state.pipeline_state)
 
         # convert to numpy array
-        frames = np.array(self.render(rollout[::render_every]))
+        frames = np.array(eval_env.render(rollout[::render_every]))
 
         # proper dimensions of frames
         frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
