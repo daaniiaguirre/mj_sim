@@ -151,6 +151,17 @@ pybind11-stubgen rtde_io -o ./typings/
 ```
 For more documentation see [here](https://github.com/sizmailov/pybind11-stubgen).
 
+[OMPL](https://ompl.kavrakilab.org/) can be installed using the precompiled binary wheels from [here](https://github.com/ompl/ompl/releases/tag/prerelease). Download the wheel corresponding to your platform and install it using
+
+```bash
+pip install ompl-1.6.0-cp312-cp312-manylinux_2_28_x86_64.whl # replace the file w. your file
+```
+
+Generate then the `.pyi` files for vscode to find your OMPL types and functions
+```bash
+stubgen -p ompl -o typings
+``` 
+
 # License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
