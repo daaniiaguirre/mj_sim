@@ -77,8 +77,6 @@ class InHandCylinderTurning(PipelineEnv):
         self._palm_name = [bn for bn in self._sh_info.body_names if "palm" in bn][0]
         self._tip_geom_names = [gn for gn in self._sh_info.geom_names if "distal" in gn]
 
-        print(f"{self._tip_geom_names=}")
-
     def init(self) -> System:
         # root
         _MJ_SIM = Path(__file__).parent.parent.parent
@@ -130,7 +128,7 @@ class InHandCylinderTurning(PipelineEnv):
         shadow_hand_base = shadow_hand.find("body", "rh_forearm")
         shadow_hand_base.pos = [0, 0, 1]
 
-        print(shadow_hand.to_xml_string())
+        scene.attach(shadow_hand)
 
         scene.worldbody.add(
             "camera",
@@ -250,13 +248,14 @@ class InHandCylinderTurning(PipelineEnv):
     def _get_reward(
         self, state: State, data0: State, data: State, action: jp.ndarray
     ) -> float:
-        action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
+        # action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
         d_angle = data.qpos[0] - data0.qpos[0]
 
-        reward = d_angle - action_penalty - data.time
+        reward = d_angle - data.time
+        # reward = d_angle - action_penalty - data.time
         state.metrics.update(
-            reward_action_penalty=action_penalty,
+            # reward_action_penalty=action_penalty,
             reward_angle=d_angle,
         )
 

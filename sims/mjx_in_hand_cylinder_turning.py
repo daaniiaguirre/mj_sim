@@ -162,7 +162,6 @@ class MjSim(BaseSim):
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
         shadow_hand_base = shadow_hand.find("body", "rh_forearm")
-        print(f"{shadow_hand.model}/rh_forearm")
         shadow_hand_base.pos = [0, 0, 1]
 
         scene.attach(shadow_hand)
