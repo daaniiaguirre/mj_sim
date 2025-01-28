@@ -275,19 +275,19 @@ class InHandCylinderTurning(PipelineEnv):
         Returns:
             State: Updated state after applying the action.
         """
+
         data0 = state.pipeline_state
-        print("... pre action")
+
+        # if action is Δctrl add it to current ctrl
+        action = data0.ctrl + action
+
         data = self.pipeline_step(data0, action)
-        print("... post action")
 
         obs = self._get_obs(data)
-        print(f"{type(obs)=}")
 
         reward = self._get_reward(state, data0, data, action)
-        print(f"{type(reward)=}")
 
         done = self._get_done(state, data0, data)
-        print(f"{type(done)=}")
 
         state.replace(pipeline_state=data, obs=obs, reward=reward, done=done)
 
