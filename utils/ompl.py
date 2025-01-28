@@ -1,9 +1,9 @@
-from typing import Any, Callable, Tuple
+from typing import Callable, Tuple
 
 import numpy as np
 import ompl.base as ob
 import ompl.geometric as og
-from ompl.base._base import Planner
+from ompl.base._base import Planner, State
 
 from utils.mj import RobotInfo
 
@@ -12,7 +12,7 @@ def mk_plan(
     robot_info: RobotInfo,
     start: np.ndarray,
     goal: np.ndarray,
-    validity_check_fn: Callable[[Any], bool],
+    validity_check_fn: Callable[[State], bool],
     planner_type: ob.Planner,
     max_step_size: float = 0.1,
 ) -> Tuple[bool, np.ndarray]:

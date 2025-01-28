@@ -11,11 +11,12 @@ import numpy as np
 import ompl.geometric as og
 import spatialmath as sm
 from dm_control import mjcf
+from ompl.base._base import State
 
 from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import ObjType, get_names
+from utils.mj import ObjType, get_contact_states, get_names
 from utils.ompl import mk_plan
 
 
@@ -31,6 +32,8 @@ class MjSim(BaseSim):
         # UR5e robot interface
         self.ur5e = URRobot(self._model, self._data, robot_type=URRobot.Type.UR5e)
 
+        self.data_plan = mj.MjData(self.model)
+
         start = self.ur5e.q
         goal = -np.ones(self.ur5e.info.n_actuators) * np.pi / 2
 
@@ -39,10 +42,31 @@ class MjSim(BaseSim):
             start=start,
             goal=goal,
             planner_type=og.RRTConnect,
-            validity_check_fn=lambda x: True,
+            validity_check_fn=self.is_free,
+            max_step_size=0.01,
         )
 
         self.tasks = [self.spin]
+
+    def is_free(self, state: State):
+        # convert into q for simplicity
+        q = np.array([state[i] for i in range(self.ur5e.info.n_actuators)])
+
+        # set ur5e joints to q
+        for i, jid in enumerate(self.ur5e.info.joint_ids):
+            self.data_plan.joint(jid).qpos = q[i]
+
+        # compute kinematics
+        mj.mj_step(self.model, self.data_plan)
+
+        # compute contact states
+        is_in_contact, css = get_contact_states(
+            self.data_plan, self.model, self.ur5e.info.geom_ids
+        )
+        if is_in_contact:
+            print(is_in_contact)
+
+        return not is_in_contact
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root
@@ -127,22 +151,22 @@ class MjSim(BaseSim):
         scene.attach(mounting_plate)
 
         # spawn obstacles
-        # obstacle_2 = scene.worldbody.add("body", name="obstacle_1", pos="0.8 0.1 0.5")
-        # obstacle_1_geom = obstacle_2.add(
-        #     "geom",
-        #     name="obstacle_1",
-        #     type="box",
-        #     size="0.3 0.1 0.3",
-        #     rgba="0.8 0 0 0.8",
-        # )
-        # obstacle_2 = scene.worldbody.add("body", name="obstacle_2", pos="0.8 0.7 0.5")
-        # obstacle_2_geom = obstacle_2.add(
-        #     "geom",
-        #     name="obstacle_2",
-        #     type="box",
-        #     size="0.3 0.1 0.3",
-        #     rgba="0.8 0 0 0.8",
-        # )
+        obstacle_2 = scene.worldbody.add("body", name="obstacle_1", pos="0.8 0.1 0.5")
+        obstacle_1_geom = obstacle_2.add(
+            "geom",
+            name="obstacle_1",
+            type="box",
+            size="0.3 0.1 0.3",
+            rgba="0.8 0 0 0.8",
+        )
+        obstacle_2 = scene.worldbody.add("body", name="obstacle_2", pos="0.8 0.7 0.5")
+        obstacle_2_geom = obstacle_2.add(
+            "geom",
+            name="obstacle_2",
+            type="box",
+            size="0.3 0.1 0.3",
+            rgba="0.8 0 0 0.8",
+        )
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
