@@ -6,7 +6,7 @@ import numpy as np
 import spatialmath as sm
 from dm_control import mjcf
 
-from robots import Mocap, ShadowHand
+from robots import ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import mk_keyframe_file, save_keyframe
@@ -69,8 +69,6 @@ class MjSim(BaseSim):
         self._model, self._data = self.init()
 
         self.sh = ShadowHand(self.model, self.data)
-
-        self.mocap = Mocap(self.model, self.data)
 
         # self.tasks = []
         self.tasks = [self.spin]
@@ -163,6 +161,12 @@ class MjSim(BaseSim):
         # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
+        shadow_hand_base = shadow_hand.find("body", "rh_forearm")
+        print(f"{shadow_hand.model}/rh_forearm")
+        shadow_hand_base.pos = [0, 0, 1]
+
+        scene.attach(shadow_hand)
+
         scene.worldbody.add(
             "camera",
             name="cam",
@@ -171,17 +175,17 @@ class MjSim(BaseSim):
             pos="0.5 0.5 1.5",
         )
 
-        mocap_body = scene.worldbody.add(
-            "body",
-            name="mocap",
-            pos="0 0 1",
-            mocap="true",
-        )
-        mocap_geom = mocap_body.add(
-            "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
-        )
-        mocap_site = mocap_body.add("site")
-        mocap_site.attach(shadow_hand)
+        # mocap_body = scene.worldbody.add(
+        #     "body",
+        #     name="mocap",
+        #     pos="0 0 1",
+        #     mocap="true",
+        # )
+        # mocap_geom = mocap_body.add(
+        #     "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
+        # )
+        # mocap_site = mocap_body.add("site")
+        # mocap_site.attach(shadow_hand)
 
         scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_ffdistal")
         scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_mfdistal")
