@@ -29,12 +29,6 @@ class HumanoidRunningArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    num_timesteps: int = 100000
-
-    episode_length: int = 10
-
-    num_evals: int = 1000
-
 
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
@@ -58,6 +52,8 @@ env: HumanoidRunning = envs.get_environment(args.env_name)
 jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
+check_point_eval_env: HumanoidRunning = envs.get_environment(args.env_name)
+
 
 def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: tuple):
     """
@@ -68,42 +64,23 @@ def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: 
 
     # R = RunningStatisticsState()
 
-    print("→", type(make_inference_fn))
-    print("→", type(params), type(params[0]), type(params[1]))
-    print("→", type(make_inference_fn(params)))
+    # print("→", type(make_inference_fn))
+    # print("→", type(params), type(params[0]), type(params[1]))
+    # print("→", type(make_inference_fn(params)))
     # params = params[1]
     running_stats, policy_net, value_net = params[0], params[1].policy, params[1].value
 
-    env: HumanoidRunning = envs.get_environment(args.env_name)
+    # env: HumanoidRunning = envs.get_environment(args.env_name)
 
-    inference_fn = make_inference_fn((running_stats, policy_net))
-    # jit_inference_fn = jax.jit(inference_fn)
+    cp_frames = env.get_demo_video(
+        make_inference_fn=make_inference_fn,
+        params=(running_stats, policy_net),
+        eval_env=check_point_eval_env,
+    )
 
-    # initialize the state
-    rng = jax.random.PRNGKey(0)
-    state = env.reset(rng)
-    rollout = [state.pipeline_state]
-
-    for i in range(10):
-        act_rng, rng = jax.random.split(rng)
-        print(state.obs, state.obs.shape)
-
-        ctrl, _ = inference_fn(state.obs, act_rng)
-        state = jit_step(state, ctrl)
-        rollout.append(state.pipeline_state)
-
-    # eval_env = envs.get_environment(args.env_name)
-
-    # if not isinstance(params, tuple):
-    #     print("// redefined params /////////////////////")
-    #     params = (params.value, params.policy)
-
-    # cp_frames = env.get_demo_video(
-    #     make_inference_fn=make_inference_fn, params=params, eval_env=eval_env
-    # )
-    # wandb.log(
-    #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
-    # )
+    wandb.log(
+        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+    )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
@@ -160,7 +137,7 @@ model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
 demo_video_frames = env.get_demo_video(
-    make_inference_fn=make_inference_fn, params=params
+    make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
 )
 
 # send demo video to wandb

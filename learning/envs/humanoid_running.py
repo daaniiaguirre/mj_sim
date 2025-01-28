@@ -218,9 +218,6 @@ class HumanoidRunning(PipelineEnv):
         jit_reset = jax.jit(self.reset)
         jit_step = jax.jit(self.step)
 
-        print(f"{type(params)=}", f"{len(params)=}")
-        print(f"{type(params[0])=}", f"{type(params[1])=}")
-
         inference_fn = make_inference_fn(params)
         jit_inference_fn = jax.jit(inference_fn)
 

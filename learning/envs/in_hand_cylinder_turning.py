@@ -127,6 +127,11 @@ class InHandCylinderTurning(PipelineEnv):
         # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = dm_mjcf.from_path(_XML_SHADOW_HAND)
 
+        shadow_hand_base = shadow_hand.find("body", "rh_forearm")
+        shadow_hand_base.pos = [0, 0, 1]
+
+        print(shadow_hand.to_xml_string())
+
         scene.worldbody.add(
             "camera",
             name="cam",
@@ -135,17 +140,17 @@ class InHandCylinderTurning(PipelineEnv):
             pos="0.5 0.5 1.5",
         )
 
-        mocap_body = scene.worldbody.add(
-            "body",
-            name="mocap",
-            pos="0 0 1",
-            mocap="true",
-        )
-        mocap_geom = mocap_body.add(
-            "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
-        )
-        mocap_site = mocap_body.add("site")
-        mocap_site.attach(shadow_hand)
+        # mocap_body = scene.worldbody.add(
+        #     "body",
+        #     name="mocap",
+        #     pos="0 0 1",
+        #     mocap="true",
+        # )
+        # mocap_geom = mocap_body.add(
+        #     "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
+        # )
+        # mocap_site = mocap_body.add("site")
+        # mocap_site.attach(shadow_hand)
 
         scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_ffdistal")
         scene.contact.add("pair", geom1="prop", geom2="right_shadow_hand/rh_mfdistal")
@@ -247,12 +252,12 @@ class InHandCylinderTurning(PipelineEnv):
     ) -> float:
         action_penalty = jp.linalg.norm(action) * 0.01  # Encourage efficient actions
 
-        angle = data.qpos[0]
+        d_angle = data.qpos[0] - data0.qpos[0]
 
-        reward = angle - action_penalty - data.time
+        reward = d_angle - action_penalty - data.time
         state.metrics.update(
             reward_action_penalty=action_penalty,
-            reward_angle=angle,
+            reward_angle=d_angle,
         )
 
         return reward
@@ -303,11 +308,13 @@ class InHandCylinderTurning(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
+        eval_env: "InHandCylinderTurning",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:
         jit_reset = jax.jit(self.reset)
         jit_step = jax.jit(self.step)
+
         inference_fn = make_inference_fn(params)
         jit_inference_fn = jax.jit(inference_fn)
 
@@ -318,12 +325,15 @@ class InHandCylinderTurning(PipelineEnv):
 
         for i in range(n_steps):
             act_rng, rng = jax.random.split(rng)
+
+            # print(state.obs, state.obs.shape)
+
             ctrl, _ = jit_inference_fn(state.obs, act_rng)
             state = jit_step(state, ctrl)
             rollout.append(state.pipeline_state)
 
         # convert to numpy array
-        frames = np.array(self.render(rollout[::render_every]))
+        frames = np.array(eval_env.render(rollout[::render_every]))
 
         # proper dimensions of frames
         frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
