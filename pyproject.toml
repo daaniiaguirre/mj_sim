@@ -22,6 +22,7 @@ pandas= "==2.2.2"
 pybind11-stubgen = ">=2.5.1"
 lark = "==1.2.2"
 dm_control = "==1.0.26"
+mypy = ">=1.14.1"
 
 [tool.poetry.group.learning]
 optional = true
