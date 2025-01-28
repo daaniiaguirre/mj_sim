@@ -37,7 +37,8 @@ class InHandCylinderTurningArgs(Args):
     num_timesteps: int = 20_000_000
     """Total number of timesteps to train the agent."""
 
-    num_evals: int = 5000
+    num_evals: int = 500
+    # num_evals: int = 5000
     """Number of evaluations to perform during training."""
 
     reward_scaling: float = 0.1

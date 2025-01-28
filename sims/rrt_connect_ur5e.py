@@ -8,6 +8,7 @@ from typing import Tuple
 import glfw
 import mujoco as mj
 import numpy as np
+import ompl.geometric as og
 import spatialmath as sm
 from dm_control import mjcf
 
@@ -15,6 +16,7 @@ from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import ObjType, get_names
+from utils.ompl import mk_plan
 
 
 class MjSim(BaseSim):
@@ -28,6 +30,17 @@ class MjSim(BaseSim):
 
         # UR5e robot interface
         self.ur5e = URRobot(self._model, self._data, robot_type=URRobot.Type.UR5e)
+
+        start = self.ur5e.q
+        goal = -np.ones(self.ur5e.info.n_actuators) * np.pi / 2
+
+        success, self.plan = mk_plan(
+            robot_info=self.ur5e.info,
+            start=start,
+            goal=goal,
+            planner_type=og.RRTConnect,
+            validity_check_fn=lambda x: True,
+        )
 
         self.tasks = [self.spin]
 
@@ -114,22 +127,22 @@ class MjSim(BaseSim):
         scene.attach(mounting_plate)
 
         # spawn obstacles
-        obstacle_2 = scene.worldbody.add("body", name="obstacle_1", pos="0.8 0.1 0.5")
-        obstacle_1_geom = obstacle_2.add(
-            "geom",
-            name="obstacle_1",
-            type="box",
-            size="0.3 0.1 0.3",
-            rgba="0.8 0 0 0.8",
-        )
-        obstacle_2 = scene.worldbody.add("body", name="obstacle_2", pos="0.8 0.7 0.5")
-        obstacle_2_geom = obstacle_2.add(
-            "geom",
-            name="obstacle_2",
-            type="box",
-            size="0.3 0.1 0.3",
-            rgba="0.8 0 0 0.8",
-        )
+        # obstacle_2 = scene.worldbody.add("body", name="obstacle_1", pos="0.8 0.1 0.5")
+        # obstacle_1_geom = obstacle_2.add(
+        #     "geom",
+        #     name="obstacle_1",
+        #     type="box",
+        #     size="0.3 0.1 0.3",
+        #     rgba="0.8 0 0 0.8",
+        # )
+        # obstacle_2 = scene.worldbody.add("body", name="obstacle_2", pos="0.8 0.7 0.5")
+        # obstacle_2_geom = obstacle_2.add(
+        #     "geom",
+        #     name="obstacle_2",
+        #     type="box",
+        #     size="0.3 0.1 0.3",
+        #     rgba="0.8 0 0 0.8",
+        # )
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
@@ -146,6 +159,10 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
+        for q in self.plan:
+            self.ur5e.set_ctrl(q)
+            ss.step()
+
         while True:
             ss.step()
 
