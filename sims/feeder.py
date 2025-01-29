@@ -18,12 +18,13 @@ class MjSim(BaseSim):
 
     def init(self):
         # root
-        _HERE = Path(__file__).parent.parent
+        _MJ_SIM = Path(__file__).parent.parent
+
         # scene path
-        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
-        _XML_FEEDER = Path(_HERE / "assets/props/feeder.xml")
+        _XML_FEEDER = Path(_MJ_SIM / "assets/props/feeder.xml")
         feeder = mjcf.from_path(_XML_FEEDER)
 
         feeder_body = feeder.worldbody.find("body", "feeder")
