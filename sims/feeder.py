@@ -41,7 +41,6 @@ class MjSim(BaseSim):
 
         particles_composite.all_children()[0].size = "0.01"
 
-        # m = mj.MjModel.from_xml_string(XML)
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
 
@@ -51,18 +50,8 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
-        # reset
-
-        # i = 0
         while True:
-            # if i % interval == 0:
-            #     self.data.actuator("x").ctrl = 0.01
-            #     self.data.actuator("z").ctrl = 0.01
-            # if i % reset_interval == 0:
-            #     self.data.actuator("x").ctrl = 0.0
-            #     self.data.actuator("z").ctrl = 0.0
             ss.step()
-        #     i += 1
 
     @property
     def data(self) -> mj.MjData:
