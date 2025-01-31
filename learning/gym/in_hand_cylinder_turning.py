@@ -29,7 +29,7 @@ class InHandCylinderTurningArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    num_envs: int = 3000
+    num_envs: int = 2000
 
     batch_size: int = 200
 
@@ -37,7 +37,8 @@ class InHandCylinderTurningArgs(Args):
     num_timesteps: int = 20_000_000
     """Total number of timesteps to train the agent."""
 
-    num_evals: int = 5000
+    num_evals: int = 50
+    # num_evals: int = 5000
     """Number of evaluations to perform during training."""
 
     reward_scaling: float = 0.1
