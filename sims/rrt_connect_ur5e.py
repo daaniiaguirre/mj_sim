@@ -1,4 +1,5 @@
 import argparse
+import copy
 import logging
 import sys
 from pathlib import Path
@@ -6,15 +7,19 @@ from threading import Lock
 from typing import Tuple
 
 import glfw
+import matplotlib.pyplot as plt
 import mujoco as mj
 import numpy as np
+import ompl.geometric as og
 import spatialmath as sm
 from dm_control import mjcf
+from ompl.base._base import State
 
 from robots.ur_robot import URRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import ObjType, get_names
+from utils.mj import ObjType, get_contact_states, get_names
+from utils.ompl import mk_plan
 
 
 class MjSim(BaseSim):
@@ -29,7 +34,56 @@ class MjSim(BaseSim):
         # UR5e robot interface
         self.ur5e = URRobot(self._model, self._data, robot_type=URRobot.Type.UR5e)
 
+        self.data_plan = copy.deepcopy(self.data)
+
+        print(self.data.qpos)
+        print(self.data_plan.qpos)
+
+        start = self.ur5e.q
+        goal = self.ur5e.q + np.array([-np.pi, 0, 0, 0, 0, 0])
+
+        success, self.plan = mk_plan(
+            robot_info=self.ur5e.info,
+            start=start,
+            goal=goal,
+            planner_type=og.RRTConnect,
+            validity_check_fn=self.is_free,
+            max_step_size=0.01,
+        )
+
+        # plt.plot(self.plan[:, 0], label=f"{0}")
+        # plt.plot(self.plan[:, 1], label=f"{1}")
+        # plt.plot(self.plan[:, 2], label=f"{2}")
+        # plt.plot(self.plan[:, 3], label=f"{3}")
+        # plt.plot(self.plan[:, 4], label=f"{4}")
+        # plt.plot(self.plan[:, 5], label=f"{5}")
+
+        ts = np.array([self.ur5e.fk(q).t for q in self.plan])
+        plt.plot(ts[:, 0], label="x")
+        plt.plot(ts[:, 1], label="y")
+        plt.plot(ts[:, 2], label="z")
+        plt.legend()
+        plt.show()
+
         self.tasks = [self.spin]
+
+    def is_free(self, state: State):
+        # convert into q for simplicity
+        q = np.array([state[i] for i in range(self.ur5e.info.n_actuators)])
+
+        # set ur5e joints to q
+        for i, jid in enumerate(self.ur5e.info.joint_ids):
+            self.data_plan.joint(jid).qpos = q[i]
+
+        # compute kinematics
+        mj.mj_step(self.model, self.data_plan)
+
+        # compute contact states
+        in_contact, css = get_contact_states(
+            self.data_plan, self.model, self.ur5e.info.geom_ids
+        )
+
+        return not in_contact
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root
@@ -146,8 +200,13 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
-        while True:
+        for q in self.plan:
+            for i, jid in enumerate(self.ur5e.info.joint_ids):
+                self.data.joint(jid).qpos = q[i]
             ss.step()
+
+        # while True:
+        #     ss.step()
 
     @property
     def data(self) -> mj.MjData:
