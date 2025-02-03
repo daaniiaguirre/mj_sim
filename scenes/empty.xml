@@ -12,6 +12,8 @@
 
     <extension>
         <plugin plugin="mujoco.sensor.touch_grid" />
+        <!-- <plugin plugin="mujoco.elasticity.solid" /> -->
+        <plugin plugin="mujoco.elasticity.shell" />
 	</extension>
 
     <statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
