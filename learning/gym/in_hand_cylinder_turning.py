@@ -29,7 +29,7 @@ class InHandCylinderTurningArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    num_envs: int = 3000
+    num_envs: int = 2000
 
     batch_size: int = 200
 

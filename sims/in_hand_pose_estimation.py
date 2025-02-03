@@ -16,45 +16,44 @@ class MjSim(BaseSim):
 
         self.sh = ShadowHand(self.model, self.data)
 
-        self.tasks = []
-        # self.tasks = [self.spin]
+        self.tasks = [self.spin]
 
         self.begin = False
 
     def init(self):
         # root
-        _HERE = Path(__file__).parent.parent
+        _MJ_SIM = Path(__file__).parent.parent
 
         # scene path
-        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
         # get global solref
         scene.option.o_solref = [0.00000001, 4]
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.35 0 1.1")
-        cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
+        _XML_PROP = Path(_MJ_SIM / "assets/wrs2018/15_SBARB6200ZZ_30.xml")
+        prop = mjcf.from_path(_XML_PROP)
+
+        prop_base = prop.worldbody.find("body", "15_SBARB6200ZZ_30")
+
+        prop_base.pos = [0, 0, 0.5]
+
+        scene.attach(prop)
+
+        test = scene.worldbody.find("body", "15_SBARB6200ZZ_30")
+        test2 = scene.worldbody.find("body", "15_SBARB6200ZZ_30/")
+
+        print(scene.to_xml_string())
+        print(test)
+        print(test2)
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
+        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/shadow_rh.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
-
         shadow_hand_base = shadow_hand.find("body", "rh_forearm_base")
         del shadow_hand_base.quat
-        # shadow_hand_base.axisangle = "0 1 0 1.57"
-
-        # mocap_body = scene.worldbody.add(
-        #     "body",
-        #     name="mocap",
-        #     pos="0 0 1",
-        #     mocap="true",
-        # )
-        # mocap_geom = mocap_body.add(
-        #     "geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0"
-        # )
-        # mocap_site = mocap_body.add("site")
-        # mocap_site.attach(shadow_hand)
+        shadow_hand_base.axisangle = [0, 0, 1, 1.57]
 
         scene.attach(shadow_hand)
 
@@ -81,6 +80,10 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            self.begin = True
+
+    def control_loop(self):
+        self.mocap.step()
 
 
 if __name__ == "__main__":
