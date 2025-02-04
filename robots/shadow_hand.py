@@ -219,7 +219,8 @@ class ShadowHand(BaseRobot):
         self._args = args
         self._data = data
         self._model = model
-        self._name = f"{type.value}_shadow_hand"
+        self._name = "shadow_rh"
+        # self._name = f"{type.value}_shadow_hand"
 
         self._info = RobotInfo(self._model, self.name)
 
