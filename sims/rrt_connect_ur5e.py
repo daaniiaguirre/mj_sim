@@ -202,11 +202,9 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
-        print(len(self.plan))
-
         for q in self.plan:
             self.ur5e.set_ctrl(q)
-            sleep(0.1, ss, self.model)
+            sleep(0.2, ss, self.model)
             # for i, jid in enumerate(self.ur5e.info.joint_ids):
             #     self.data.joint(jid).qpos = q[i]
             #     self.ur5e.set_ctrl(self.plan[-1])
