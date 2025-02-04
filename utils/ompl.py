@@ -15,6 +15,7 @@ def mk_plan(
     validity_check_fn: Callable[[State], bool],
     planner_type: ob.Planner,
     max_step_size: float = 0.1,
+    simplify: bool = False,
 ) -> Tuple[bool, np.ndarray]:
     """
     Plans a joint trajectory for the robot.
@@ -65,7 +66,8 @@ def mk_plan(
 
     if solved:
         # Simplify and retrieve the solution
-        ss.simplifySolution()
+        if simplify:
+            ss.simplifySolution()
         path = ss.getSolutionPath()
 
         # Extract joint values from the path

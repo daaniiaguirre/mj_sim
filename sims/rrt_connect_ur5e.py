@@ -17,7 +17,7 @@ from ompl.base._base import State
 
 from robots.ur_robot import URRobot
 from sims import BaseSim
-from sims.base_sim import SimSync
+from sims.base_sim import SimSync, sleep
 from utils.mj import ObjType, get_contact_states, get_names
 from utils.ompl import mk_plan
 
@@ -48,8 +48,10 @@ class MjSim(BaseSim):
             goal=goal,
             planner_type=og.RRTConnect,
             validity_check_fn=self.is_free,
-            max_step_size=0.01,
+            max_step_size=0.02,
+            # max_step_size=0.01,
         )
+        print(self.plan.shape)
 
         # plt.plot(self.plan[:, 0], label=f"{0}")
         # plt.plot(self.plan[:, 1], label=f"{1}")
@@ -200,13 +202,20 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
+        print(len(self.plan))
+
         for q in self.plan:
-            for i, jid in enumerate(self.ur5e.info.joint_ids):
-                self.data.joint(jid).qpos = q[i]
+            self.ur5e.set_ctrl(q)
+            sleep(0.1, ss, self.model)
+            # for i, jid in enumerate(self.ur5e.info.joint_ids):
+            #     self.data.joint(jid).qpos = q[i]
+            #     self.ur5e.set_ctrl(self.plan[-1])
+            # input()
             ss.step()
 
-        # while True:
-        #     ss.step()
+        self.ur5e.set_ctrl(self.plan[-1])
+        while True:
+            ss.step()
 
     @property
     def data(self) -> mj.MjData:
