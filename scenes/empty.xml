@@ -1,14 +1,22 @@
 <mujoco model="empty scene">
 
     <compiler angle="radian" autolimits="true" />
-    <option timestep="0.002" 
-            integrator="implicitfast" 
-            solver="Newton" 
-            gravity="0 0 -9.82"
-            cone="elliptic" 
-    />
-            <!-- sdf_iterations="20" 
-            sdf_initpoints="40"  -->
+    <option timestep="0.002"
+        integrator="implicitfast"
+        solver="Newton"
+        gravity="0 0 -9.82"
+        cone="elliptic"
+        sdf_iterations="5"
+        sdf_initpoints="30"
+    >
+        <!-- mjMAXCONPAIR="10" -->
+        <!-- <flag multiccd="enable" /> -->
+    </option>
+
+    <custom>
+        <numeric data="15" name="max_contact_points" />
+        <numeric data="15" name="max_geom_pairs" />
+    </custom>
 
     <extension>
         <plugin plugin="mujoco.sensor.touch_grid" />
