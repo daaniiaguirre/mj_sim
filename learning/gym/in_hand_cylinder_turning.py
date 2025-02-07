@@ -119,7 +119,7 @@ def checkpoint_callback(current_step, make_inference_fn, params):
 
     # change the current step i.e. 100 to 00...000100 such
     # that when we have the data it is properly sorted
-    step_number = str(current_step).zfill(args.num_timesteps)
+    step_number = str(current_step).zfill(len(str(args.num_timesteps)))
 
     wandb.log(
         {f"{session.name} demo: step {step_number}": wandb.Video(cp_frames, fps=60)}
