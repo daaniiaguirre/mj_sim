@@ -117,13 +117,17 @@ def checkpoint_callback(current_step, make_inference_fn, params):
         eval_env=check_point_eval_env,
     )
 
+    # change the current step i.e. 100 to 00...000100 such
+    # that when we have the data it is properly sorted
+    step_number = str(current_step).zfill(len(str(args.num_timesteps)))
+
     wandb.log(
-        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+        {f"{session.name} demo: step {step_number}": wandb.Video(cp_frames, fps=60)}
     )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
-    path = session_path / "checkpoints" / f"{current_step}"
+    path = session_path / "checkpoints" / f"{step_number}"
     orbax_checkpointer.save(path, params, force=True, save_args=save_args)
 
 
