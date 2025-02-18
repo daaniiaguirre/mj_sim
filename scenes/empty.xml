@@ -8,9 +8,12 @@
         cone="elliptic"
         sdf_iterations="5"
         sdf_initpoints="30"
+        noslip_iterations="3"
     >
+        <!-- impratio="100" -->
         <!-- mjMAXCONPAIR="10" -->
-        <!-- <flag multiccd="enable" /> -->
+        <flag multiccd="enable" />
+        <flag nativeccd="enable" />
     </option>
 
     <custom>
@@ -24,7 +27,7 @@
         <plugin plugin="mujoco.elasticity.shell" />
 	</extension>
 
-    <statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
+    <!-- <statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" /> -->
 
     <visual>
         <headlight diffuse="0.6 0.6 0.6" ambient="0.1 0.1 0.1" specular="0 0 0" />

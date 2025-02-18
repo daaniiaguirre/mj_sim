@@ -1612,11 +1612,39 @@ class RobotInfo:
         self.name = name
         self.m = model
 
+        def is_robot_entity(entity_name: str, robot_name: str):
+            """
+            Check if an entity belongs to the robot (and not to a nested component).
+
+            Args:
+                entity_name (str): The name of the entity to check.
+                robot_name (str): The name of the robot or tool.
+
+            Returns:
+                bool: True if the entity belongs to the robot, False otherwise.
+            """
+            # Normalize names to lowercase for case-insensitive comparison
+            entity_name = entity_name.lower()
+            robot_name = robot_name.lower()
+
+            namespace_list = entity_name.split("/")
+            if len(namespace_list) == 1 or namespace_list[-1] == "":
+                return False
+
+            if robot_name not in namespace_list:
+                return False
+            robot_indx = namespace_list.index(robot_name)
+            # print(a,b, len(a))
+            if len(namespace_list) == robot_indx + 2:
+                return True
+            else:
+                return False
+
         # Use list comprehensions to filter bodies and geometries by name
         self._body_ids = [
             model.body(i).id
             for i in range(model.nbody)
-            if (self.name.lower() in model.body(i).name.lower())
+            if is_robot_entity(model.body(i).name.lower(), self.name)
         ]
 
         self._body_names = [id2name(model, id, ObjType.BODY) for id in self._body_ids]
@@ -1631,17 +1659,17 @@ class RobotInfo:
         self._joint_indxs = [
             model.joint(i).qposadr
             for i in range(model.njnt)
-            if (self.name.lower() in model.joint(i).name.lower())
+            if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._dof_indxs = [
             model.joint(i).dofadr
             for i in range(model.njnt)
-            if (self.name.lower() in model.joint(i).name.lower())
+            if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._joint_ids = [
             model.joint(i).id
             for i in range(model.njnt)
-            if (self.name.lower() in model.joint(i).name.lower())
+            if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._joint_names = [
             id2name(model, id, ObjType.JOINT) for id in self._joint_ids
@@ -1650,7 +1678,7 @@ class RobotInfo:
         self._actuator_ids = [
             model.actuator(i).id
             for i in range(model.nu)
-            if (self.name.lower() in model.actuator(i).name.lower())
+            if is_robot_entity(model.actuator(i).name.lower(), self.name)
         ]
         self._actuator_names = [
             id2name(model, id, ObjType.ACTUATOR) for id in self._actuator_ids
@@ -1659,7 +1687,7 @@ class RobotInfo:
         self._site_ids = [
             model.site(i).id
             for i in range(model.nsite)
-            if (self.name.lower() in model.site(i).name.lower())
+            if is_robot_entity(model.site(i).name.lower(), self.name)
         ]
         self._site_names = [id2name(model, id, ObjType.SITE) for id in self._site_ids]
 
@@ -1667,7 +1695,7 @@ class RobotInfo:
         self._sensor_ids = [
             model.sensor(i).id
             for i in range(model.nsensor)
-            if (self.name.lower() in model.sensor(i).name.lower())
+            if is_robot_entity(model.sensor(i).name.lower(), self.name)
         ]
         self._sensor_names = [
             id2name(model, id, ObjType.SENSOR) for id in self._sensor_ids
@@ -1677,66 +1705,71 @@ class RobotInfo:
         self._camera_ids = [
             model.camera(i).id
             for i in range(model.ncam)
-            if (self.name.lower() in model.camera(i).name.lower())
+            if is_robot_entity(model.camera(i).name.lower(), self.name)
         ]
         self._camera_names = [
             id2name(model, id, ObjType.CAMERA) for id in self._camera_ids
         ]
 
-    def print(self) -> None:
+    def __repr__(self) -> str:
         """
-        Print the robot's information in a formatted and indented list.
+        Return a string representation of the robot's information.
 
         This method outputs the robot's detailed information, including base body name,
         number of bodies, actuators, joints, geometries, joint limits, and actuator limits.
         Each component's name and ID are listed with proper indentation to provide a clear,
         organized view of the robot's structure and components.
         """
-        print(f"Robot Name: {self.name}")
-        print(f"Number of Bodies: {len(self.body_names)}")
-        print(f"Number of Actuators: {self.n_actuators}")
-        print(f"Number of Joints: {self.n_joints}")
-        print(f"Number of Geometries: {len(self.geom_names)}\n")
+        output = []
+        output.append(f"Robot Name: {self.name}")
+        output.append(f"Number of Bodies: {len(self.body_names)}")
+        output.append(f"Number of Actuators: {self.n_actuators}")
+        output.append(f"Number of Joints: {self.n_joints}")
+        output.append(f"Number of Geometries: {len(self.geom_names)}\n")
 
-        print("Bodies:")
+        output.append("Bodies:")
         for i, body_name in enumerate(self.body_names):
-            print(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
+            output.append(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
 
-        print("\nActuators:")
+        output.append("\nActuators:")
         for i, actuator_name in enumerate(self.actuator_names):
-            print(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
+            output.append(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
 
-        print("\nJoints:")
+        output.append("\nJoints:")
         for i, joint_name in enumerate(self.joint_names):
-            print(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
+            output.append(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
 
-        print("\nJoint Limits (min, max):")
+        output.append("\nJoint Limits (min, max):")
         for i, (joint_name, limits) in enumerate(
             zip(self.joint_names, self.joint_limits.T)
         ):
-            print(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+            output.append(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
 
-        print("\nActuator Limits (min, max):")
+        output.append("\nActuator Limits (min, max):")
         for i, (actuator_name, limits) in enumerate(
             zip(self.actuator_names, self.actuator_limits.T)
         ):
-            print(f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+            output.append(
+                f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}"
+            )
 
-        print("\nGeometries:")
+        output.append("\nGeometries:")
         for i, geom_name in enumerate(self.geom_names):
-            print(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
+            output.append(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
 
-        print("\nSites:")
+        output.append("\nSites:")
         for i, site_name in enumerate(self.site_names):
-            print(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
+            output.append(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
 
-        print("\nSensors:")
+        output.append("\nSensors:")
         for i, sensor_name in enumerate(self.sensor_names):
-            print(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
+            output.append(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
 
-        print("\nCameras:")
+        output.append("\nCameras:")
         for i, camera_name in enumerate(self.camera_names):
-            print(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
+            output.append(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
+
+        return "\n".join(output)
 
     @property
     def body_ids(self) -> List[int]:
@@ -1897,6 +1930,10 @@ class RobotInfo:
     def camera_names(self) -> List[str]:
         """List of camera names associated with the robot model."""
         return self._camera_names
+
+    @camera_names.setter
+    def camera_names(self, value: List[str]):
+        self._camera_names = value
 
     @camera_names.setter
     def camera_names(self, value: List[str]):

@@ -1,26 +1,28 @@
 from collections import deque
+from typing import Union
 
 import mujoco as mj
 import mujoco.viewer
+import numpy as np
 import spatialmath as sm
 
 from robots import BaseRobot
+from sims.base_sim import SimSync
 from utils.mj import ObjType, RobotInfo, get_pose
 
 
-class Twof85(BaseRobot):
-    def __init__(self, model: mj.MjModel, data: mj.MjData, args=None) -> None:
-        self._args = args
+class TwoF85(BaseRobot):
+    def __init__(self, model: mj.MjModel, data: mj.MjData) -> None:
         self._data = data
         self._model = model
 
         self._info = RobotInfo(self._model, self.name)
 
-        self._info.print()
+        # self._info.print()
 
         self._task_queue = deque()
 
-        self.tcp_name = [sn for sn in self._info.site_names if "tcp" in sn][0]
+        # self.tcp_name = [sn for sn in self._info.site_names if "tcp" in sn][0]
 
     def step(self) -> None:
         if self._task_queue:
@@ -65,7 +67,7 @@ class Twof85(BaseRobot):
 
     @property
     def name(self) -> str:
-        return "2f85"
+        return "robotiq_2f85"
 
     def get_ee_pose(self) -> sm.SE3:
         """
@@ -81,3 +83,19 @@ class Twof85(BaseRobot):
             The pose of the robot's end-effector (TCP) in 3D space.
         """
         return get_pose(self.model, self.data, self.tcp_name, ObjType.SITE)
+
+    def move_ctrl(
+        self,
+        x: Union[list, int, float, np.ndarray],
+        ss: SimSync,
+        sleep_time: float = 1.0,
+    ):
+        if isinstance(x, (float, int)):
+            x = [x]
+
+        self.set_ctrl(x)
+        t_step = int(sleep_time / self.model.opt.timestep)
+        t = np.linspace(0, sleep_time, t_step)
+        for _ in t:
+            ss.step()
+            # sleep(self.model.opt.timestep, ss, self.model)

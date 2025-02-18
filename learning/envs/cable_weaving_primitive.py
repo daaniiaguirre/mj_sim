@@ -13,7 +13,7 @@ from etils.epath import Path
 from jax import numpy as jp
 
 from ctrl.dmp_cartesian import DMPCartesian
-from robots import Twof85
+from robots import TwoF85
 from utils.mj import (
     ObjType,
     get_contact_states,
@@ -40,7 +40,7 @@ class CableWeavingPrimitive(PipelineEnv):
 
         super().__init__(sys, **kwargs)
 
-        self.twof85 = Twof85(sys.mj_model, sys.mj_model)
+        self.twof85 = TwoF85(sys.mj_model, sys.mj_model)
 
         self.spec = {
             "o0": {"name": "wire_washer_3", "dir": "ccw"},

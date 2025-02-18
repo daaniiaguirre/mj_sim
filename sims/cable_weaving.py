@@ -8,7 +8,7 @@ import spatialmath as sm
 from dm_control import mjcf
 
 from robots.mocap import Mocap
-from robots.twof85 import Twof85
+from robots.twof85 import TwoF85
 from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.math import angle, rotate_vector_2d
@@ -22,7 +22,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.twof85 = Twof85(self._model, self._data)
+        self.twof85 = TwoF85(self._model, self._data)
         self.mocap = Mocap(self.model, self.data)
 
         T_w_mocap = get_pose(self.model, self.data, "mocap_site", ObjType.SITE)
@@ -182,7 +182,7 @@ class MjSim(BaseSim):
             T = self.opp4(z_height, T_init=T)
             traj[f"opp4_{i}"] = T
             if i <= N_SPEC - 2:
-                o_next_name = self.spec[f"o{i+1}"]["name"]
+                o_next_name = self.spec[f"o{i + 1}"]["name"]
                 phi = self.angle_to_next_alignment(i, o_name, o_next_name, T_init=T)
                 T = self.rotate_about(o_name, o_dir, phi, T_init=T)
                 for j, Ti in enumerate(T):
@@ -225,7 +225,7 @@ class MjSim(BaseSim):
             self.mocap.move_l(T @ self.T_mocap_tcp.inv(), ss, velocity=DEFAULT_VEL)
             if i <= N_SPEC - 2:
                 # rotate about the obstacle until the gripper is aligned with the new
-                o_next_name = self.spec[f"o{i+1}"]["name"]
+                o_next_name = self.spec[f"o{i + 1}"]["name"]
                 phi = self.angle_to_next_alignment(i, o_name, o_next_name, T_init=T)
                 T = self.rotate_about(o_name, o_dir, phi, T_init=T)
                 for Ti in T:

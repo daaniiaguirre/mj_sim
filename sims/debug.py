@@ -58,20 +58,14 @@ class MjSim(BaseSim):
         # root
         _HERE = Path(__file__).parent.parent
         # scene path
-        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        _XML_SCENE = Path(_HERE / "scenes/debug.xml")
         scene = mjcf.from_path(_XML_SCENE)
-
-        # shadow hand path
-        _XML_HANDE = Path(_HERE / "assets/robotiq_hande/hande.xml")
-        hande = mjcf.from_path(_XML_HANDE)
-
-        hande_base = hande.find("body", "hande")
-        hande_base.axisangle = "0 0 1 1.57"
 
         cube = scene.worldbody.add("body", name="prop", pos="0 0 0.13")
         cube.add("geom", name="prop", type="box", size="0.01 0.01 0.01")
 
-        scene.attach(hande)
+        sphere = scene.worldbody.add("body", name="prop", pos="0 0.1 0.13")
+        sphere.add("geom", name="prop", type="sphere", size="0.01")
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
