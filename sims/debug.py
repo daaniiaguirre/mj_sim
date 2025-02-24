@@ -61,11 +61,9 @@ class MjSim(BaseSim):
         _XML_SCENE = Path(_HERE / "scenes/debug.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
-        cube = scene.worldbody.add("body", name="prop", pos="0 0 0.13")
-        cube.add("geom", name="prop", type="box", size="0.01 0.01 0.01")
-
-        sphere = scene.worldbody.add("body", name="prop", pos="0 0.1 0.13")
-        sphere.add("geom", name="prop", type="sphere", size="0.01")
+        prop = scene.worldbody.add("body", name="prop", pos="0 0 0.13")
+        prop.add("freejoint")
+        prop.add("geom", name="prop", type="sphere", size="0.1")
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
@@ -77,8 +75,14 @@ class MjSim(BaseSim):
 
     def spin(self, ss: SimSync):
         while True:
-            css = get_contact_states(self._data, self._model, "prop")
-            # print(css)
+            in_contact, css = get_contact_states(self._data, self._model, "prop")
+            if in_contact:
+                p = css[0].pos
+                n = css[0].normal
+                d = css[0].dist
+                print(n, n * d, p, (p - n * d), (p + n * d))
+                p -= n * d
+                print("{:.5f}".format(p[2]), "{:.5f}".format(css[0].pos[2]), "{:.5f}".format(css[0].dist),len(css))
             ss.step()
 
     @property
