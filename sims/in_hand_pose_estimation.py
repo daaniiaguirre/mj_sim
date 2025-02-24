@@ -17,7 +17,6 @@ from sims.base_sim import SimSync
 from utils.mj import (
     ContactState,
     ObjType,
-    get_bodies_in_contact,
     get_contact_states,
     get_pose,
 )
@@ -225,18 +224,6 @@ class MjSim(BaseSim):
         # self.prop_name = "prop"
         self.prop_name = "15_SBARB6200ZZ_30/15_SBARB6200ZZ_30"
 
-        print(self.sh.info)
-
-        # T_w_palm = get_pose(self.model, self.data, "shadow_rh/rh_palm", ObjType.BODY)
-        # T_w_prop = get_pose(
-        #     self.model, self.data, "15_SBARB6200ZZ_30/15_SBARB6200ZZ_30", ObjType.BODY
-        # )
-        # T_w_palm_new = (
-        #     T_w_palm
-        #     @ sm.SE3.Rz(-np.pi / 2)
-        #     @ sm.SE3.Trans(np.array([-52.60389602, 4.41462479, 72.00901807]) / 1000)
-        # )
-
     def init(self):
         # root
         _MJ_SIM = Path(__file__).parent.parent
@@ -363,8 +350,6 @@ class MjSim(BaseSim):
         self.sh.set_ctrl(self.ctrl2)
 
         while True:
-            a = get_bodies_in_contact(self.data, self.model)
-            print(a)
             ss.step()
 
     @property
