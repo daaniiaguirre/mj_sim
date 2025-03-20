@@ -1,4 +1,5 @@
 import datetime
+import json
 import pickle
 from pathlib import Path
 from typing import List, Tuple
@@ -29,10 +30,11 @@ class MjSim(BaseSim):
         super().__init__()
 
         # self.prop_name = "prop"
-        self.prop = "obj_27"
+        # self.prop = "obj_27"
         # self.prop = "obj_25"
         # self.prop = "obj_14"
         # self.prop = "obj_1"
+        self.prop = "15_SBARB6200ZZ_30"
         self.prop_name = f"{self.prop}/{self.prop}"
 
         self._model, self._data = self.init()
@@ -204,10 +206,11 @@ class MjSim(BaseSim):
         # prop_base.pos = T_prop_pose.t * 1000
         # prop_base.quat = smb.r2q(T_prop_pose.R)
 
-        prop_base.pos = [0.13, 0.01, 0.4]
-        # prop_base.pos = [0.08, 0.01, 0.4]
+        # prop_base.pos = [0.13, 0.01, 0.4]
+        prop_base.pos = [0.08, 0.01, 0.4]
         # prop_base.euler = [0, 0, 0]
-        prop_base.euler = [1.57, 0, 1.57 / 5]
+        prop_base.euler = [1.57 / 2, 0, 0]
+        # prop_base.euler = [1.57, 0, 1.57 / 5]
         # prop_base.pos = [0.02165, -0.008, 0.4272]
 
         scene.attach(prop)
@@ -302,29 +305,57 @@ class MjSim(BaseSim):
         T_w_palm: sm.SE3,
         unit: str = "mm",
         correct_for_indent:bool = True
-    ) -> np.ndarray:
+    ) -> dict:
         tip_names = ["th", "ff", "mf", "rf", "lf"]
-        _css = {}
+        contact_and_site_positions = {}  # Dictionary to store (contact_position, site_position) by finger name
 
+        T_palm_w = T_w_palm.inv()  # Inverse transformation (palm frame to world frame)
+
+        # Get site positions for all fingers
+        site_positions = {}
+        for site_name in self.sh.info.site_names:
+            # Extract finger name from site name (assuming site_name contains finger name, e.g., "th_site")
+            for tip_name in tip_names:
+                if tip_name in site_name:
+                    # Get the site position in the world frame
+                    tip_pos_world = get_pose(self.model, self.data, site_name, ObjType.SITE).t
+                    # Transform site position to palm frame
+                    tip_pos_palm = T_palm_w.R @ tip_pos_world + T_palm_w.t
+                    # Convert to millimeters if required
+                    if unit == "mm":
+                        tip_pos_palm *= 1000
+                    # Store the site position
+                    site_positions[tip_name] = tip_pos_palm.tolist()
+                    break
+
+        # Get contact positions for all fingers
         for tip_name in tip_names:
             for cs in css:
+                # Check if the contact state involves the current finger
                 if tip_name in cs.geom2_name or tip_name in cs.geom1_name:
-                    _css[f"{tip_name}"] = cs
+                    # Correct for indentation if required
+                    if correct_for_indent:
+                        cs.pos = cs.pos + cs.normal * cs.dist
 
-        print(_css)
-        if correct_for_indent:
-            for fn, cs in _css.items():
-                cs.pos = cs.pos + cs.normal * cs.dist 
-        print(_css)
+                    # Transform contact position to palm frame
+                    pos_palm = T_palm_w.R @ cs.pos + T_palm_w.t
 
-        positive_points = []
-        T_palm_w = T_w_palm.inv()
-        for name, cs in _css.items():
-            positive_points.append(T_palm_w.R @ cs.pos + T_palm_w.t)
+                    # Convert to millimeters if required
+                    if unit == "mm":
+                        pos_palm *= 1000
 
-        positive_points = np.array(positive_points, dtype=np.float32)
+                    # Store the contact position and site position in the dictionary
+                    if tip_name in site_positions:
+                        contact_and_site_positions[tip_name] = (pos_palm.tolist(), site_positions[tip_name])
+                    # else:
+                    #     # If no site position is found for the finger, store None for the site position
+                    #     contact_and_site_positions[tip_name] = (pos_palm, None)
 
-        return positive_points if unit != "mm" else positive_points * 1000
+        print(contact_and_site_positions)
+        # for k,v in contact_and_site_positions.items():
+        #     print(np.linalg.norm( v[0]-v[1] ))
+
+        return contact_and_site_positions
 
     def get_negative_points(
         self,
@@ -337,12 +368,6 @@ class MjSim(BaseSim):
             [
                 get_pose(self.model, self.data, jn, ObjType.JOINT).t
                 for jn in self.sh.info.joint_names
-            ]
-        )
-        Pts.extend(
-            [
-                get_pose(self.model, self.data, sn, ObjType.SITE).t
-                for sn in self.sh.info.site_names
             ]
         )
 
@@ -412,7 +437,9 @@ class MjSim(BaseSim):
         np.save(path / f"negative_points_{n_contacts}.npy", negative_points)
 
         positive_points = self.get_positive_points(css,T_w_palm)
-        np.save(path / f"positive_points_{n_contacts}.npy", positive_points)
+        with open(path / f"positive_points_{n_contacts}.json", "w") as f:
+            json.dump(positive_points, f, indent=4)
+        # np.save(path / f"positive_points_{n_contacts}.npy", positive_points)
 
         img = self.cam.image
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
