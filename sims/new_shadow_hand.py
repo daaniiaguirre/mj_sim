@@ -90,9 +90,9 @@ class MjSim(BaseSim):
         scene.option.o_solref = [0.00000001, 4]
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.35 0 1.1")
+        # cube = scene.worldbody.add("body", name="cube", pos="0.35 0 1.1")
+        # cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
         # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.1")
-        cube.add("geom", name="cube", type="box", size="0.02 0.02 0.02")
 
         # shadow hand path
         # _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/mjx_shadow_hand.xml")
