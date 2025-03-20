@@ -1,6 +1,4 @@
 import datetime
-import json
-import pickle
 from pathlib import Path
 from typing import List, Tuple
 
@@ -18,7 +16,6 @@ from sims.base_sim import SimSync
 from utils.mj import (
     ContactState,
     ObjType,
-    get_bodies_in_contact,
     get_contact_states,
     get_pose,
 )
@@ -30,8 +27,6 @@ class MjSim(BaseSim):
         super().__init__()
 
         # self.prop_name = "prop"
-        # self.prop = "obj_27"
-        # self.prop = "obj_25"
         # self.prop = "obj_14"
         # self.prop = "obj_1"
         self.prop = "15_SBARB6200ZZ_30"
@@ -178,8 +173,6 @@ class MjSim(BaseSim):
         for i in range(self.model.nq):
             self.data.joint(i).qpos = q[i]
 
-
-
     def init(self):
         # root
         _MJ_SIM = Path(__file__).parent.parent
@@ -206,29 +199,14 @@ class MjSim(BaseSim):
         # prop_base.pos = T_prop_pose.t * 1000
         # prop_base.quat = smb.r2q(T_prop_pose.R)
 
-        # prop_base.pos = [0.13, 0.01, 0.4]
+        # prop_base.pos = [0.1, 0.01, 0.4]
         prop_base.pos = [0.08, 0.01, 0.4]
-        # prop_base.euler = [0, 0, 0]
         prop_base.euler = [1.57 / 2, 0, 0]
-        # prop_base.euler = [1.57, 0, 1.57 / 5]
+        # prop_base.euler = [0, 1.57 / 2, 0]
+        # prop_base.euler = [0, 0, 1.57 / 2]
         # prop_base.pos = [0.02165, -0.008, 0.4272]
 
         scene.attach(prop)
-
-        # positive_points = np.load("data/in_hand_pose_estimation/20250221_173632/positive_points_5_w.npy")
-
-        # for i, pp in enumerate(positive_points):
-        #     pp_body = scene.worldbody.add("body", name=f"pp_{i}", mocap="true")
-        #     pp_body.add(
-        #         "geom",
-        #         name=f"pp_{i}",
-        #         rgba="0 1 0 2",
-        #         # pos=pos_points[i],
-        #         pos=pp,
-        #         conaffinity="0",
-        #         contype="0",
-        #         size="0.001",
-        #     )
 
         # shadow hand path
         _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/shadow_hand/shadow_rh.xml")
@@ -304,8 +282,8 @@ class MjSim(BaseSim):
         css: List[ContactState],
         T_w_palm: sm.SE3,
         unit: str = "mm",
-        correct_for_indent:bool = True
-    ) -> dict:
+        correct_for_indent: bool = True,
+    ) -> np.ndarray:
         tip_names = ["th", "ff", "mf", "rf", "lf"]
         contact_and_site_positions = {}  # Dictionary to store (contact_position, site_position) by finger name
 
@@ -337,8 +315,11 @@ class MjSim(BaseSim):
                     if correct_for_indent:
                         cs.pos = cs.pos + cs.normal * cs.dist
 
-                    # Transform contact position to palm frame
-                    pos_palm = T_palm_w.R @ cs.pos + T_palm_w.t
+        print(_css)
+        if correct_for_indent:
+            for fn, cs in _css.items():
+                cs.pos = cs.pos + cs.normal * cs.dist
+        print(_css)
 
                     # Convert to millimeters if required
                     if unit == "mm":
@@ -380,7 +361,6 @@ class MjSim(BaseSim):
 
         new_Pts = np.array(new_Pts, dtype=np.float32)
 
-
         return new_Pts if unit != "mm" else new_Pts * 1000
 
     def _sanetize_css(self, css: List[ContactState]) -> Tuple[List[ContactState], int]:
@@ -417,14 +397,16 @@ class MjSim(BaseSim):
         if not in_contact or len(css) < 2:
             print("Either not in contact or not enough contacts...")
             return
-        
+
         save_folder = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         path = Path(f"data/in_hand_pose_estimation/{self.prop}/" + save_folder)
         path.mkdir(parents=True, exist_ok=True)
 
         css, n_contacts = self._sanetize_css(css)
 
-        T_w_palm = get_pose(self.model, self.data, f"{self.sh.name}/rh_palm", ObjType.BODY)
+        T_w_palm = get_pose(
+            self.model, self.data, f"{self.sh.name}/rh_palm", ObjType.BODY
+        )
         np.save(path / "T_w_palm.npy", T_w_palm.A)
 
         T_w_prop = get_pose(self.model, self.data, self.prop_name, ObjType.BODY)
@@ -436,15 +418,15 @@ class MjSim(BaseSim):
         negative_points = self.get_negative_points(T_w_palm=T_w_palm)
         np.save(path / f"negative_points_{n_contacts}.npy", negative_points)
 
-        positive_points = self.get_positive_points(css,T_w_palm)
-        with open(path / f"positive_points_{n_contacts}.json", "w") as f:
-            json.dump(positive_points, f, indent=4)
-        # np.save(path / f"positive_points_{n_contacts}.npy", positive_points)
+        positive_points = self.get_positive_points(css, T_w_palm)
+        np.save(path / f"positive_points_{n_contacts}.npy", positive_points)
+
+        np.save(path / "ctrl.npy", self.sh.ctrl)
 
         img = self.cam.image
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         cv2.imwrite(path / f"img_{n_contacts}.png", img)
-        print("saved data!")
+        print(f"saved data! {n_contacts=}")
 
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
@@ -452,16 +434,7 @@ class MjSim(BaseSim):
             self.save_dataset()
 
         if key is glfw.KEY_PERIOD:
-
-            positive_points = np.load("data/in_hand_pose_estimation/20250221_173632/positive_points_5.npy") / 1000
-
-            T_w_palm = np.load("data/in_hand_pose_estimation/20250221_173632/T_w_palm.npy")
-
-            positive_points = np.array([ T_w_palm[:3,:3] @ pi + T_w_palm[:3,3] for pi in positive_points ]) * 1000
-
-            np.save(
-                "data/in_hand_pose_estimation/20250221_173632/positive_points_5_w.npy", positive_points / 1000
-            )
+            pass
 
 
 if __name__ == "__main__":

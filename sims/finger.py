@@ -2,6 +2,7 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
+import numpy as np
 import spatialmath.base as smb
 from dm_control import mjcf
 
@@ -38,8 +39,6 @@ class MjSim(BaseSim):
 
         finger_base = finger.worldbody.find("body", "rh_mfknuckle")
         finger_base.pos = [0, 0, 0]
-
-        print(finger_base)
 
         def tip_cfg(id: int):
             cfg = {
@@ -98,7 +97,11 @@ class MjSim(BaseSim):
 
         # prop
         prop = scene.worldbody.add(
-            "body", name="prop", pos=" 0.015 -0.04 0.1", euler="0 1.57 0"
+            "body",
+            name="prop",
+            pos=" 0.015 -0.04 0.05",
+            euler="0 1.57 0",
+            # "body", name="prop", pos=" 0.015 -0.04 0.1", euler="0 1.57 0"
         )
         prop.add("geom", name="prop", type="cylinder", size="0.01 0.02")
         prop.add(
@@ -133,6 +136,12 @@ class MjSim(BaseSim):
                 self.model,
                 "finger/finger_tip",
             )
+            print(self.data.qfrc_passive)
+
+            if is_in_contact:
+                F = np.linalg.norm(css[0].w_wrench)
+                print(F)
+
             # print(css)
             ss.step()
 

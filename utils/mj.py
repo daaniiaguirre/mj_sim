@@ -1410,6 +1410,7 @@ def get_geom_distance(
     - Ensure that both `geom1` and `geom2` are valid geometry IDs or names within the MuJoCo model.
     - The distance calculation is sensitive to the model and simulation state. Ensure that the simulation is updated
       if necessary before calling this function.
+    - OBS: Be aware that this method does not work on mesh geoms (last checked 18/03/2025)
     """
 
     if not isinstance(distmax, (int, float)) or distmax <= 0:
