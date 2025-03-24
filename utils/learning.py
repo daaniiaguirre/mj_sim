@@ -1,3 +1,4 @@
+import collections
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
@@ -11,6 +12,10 @@ from brax.training.acme.running_statistics import RunningStatisticsState
 from jax import numpy as jp
 
 from utils.args import Args
+
+StepData = collections.namedtuple(
+    "StepData", ("observation", "logits", "action", "reward", "done", "truncation")
+)
 
 
 def create_data_directory(environment_name: str, session_name: str) -> Path:

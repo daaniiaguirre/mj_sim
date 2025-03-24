@@ -117,7 +117,7 @@ class ShadowHand(BaseRobot):
         def step(self) -> None:
             return
 
-        def set_ctrl(
+        def set_ctrl_2(
             self, x: Union[List, np.ndarray], ss: SimSync, time: float = 5.0
         ) -> None:
             assert len(x) == self.info.n_actuators
@@ -249,6 +249,7 @@ class ShadowHand(BaseRobot):
     @property
     def info(self) -> RobotInfo:
         return self._info
+
 
     def step(self) -> None:
         if self._task_queue:

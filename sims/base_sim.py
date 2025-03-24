@@ -203,6 +203,7 @@ class BaseSim(ABC):
             viewer.cam.lookat = self.model.stat.center
             viewer.cam.distance = self.model.stat.extent
 
+
             while viewer.is_running():
                 step_start = time.time()
 
