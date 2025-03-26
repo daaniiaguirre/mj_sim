@@ -17,7 +17,7 @@ from brax.training.agents.ppo import train as ppo
 from IPython.display import clear_output
 from torch import nn, optim
 
-from .ppo import Agent
+# from .ppo import Agent
 
 
 class PPOGAEAgent(nn.Module):

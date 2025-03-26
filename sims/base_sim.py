@@ -202,7 +202,11 @@ class BaseSim(ABC):
             viewer.cam.elevation = self.model.vis.global_.elevation
             viewer.cam.lookat = self.model.stat.center
             viewer.cam.distance = self.model.stat.extent
-
+            # viewer.opt.frame = mj.mjtFrame.mjFRAME_BODY
+            # print(self.model.vis.scale.framelength)
+            # self.model.vis.scale.framelength = 2
+            # self.model.vis.scale.framewidth = 0.1
+            # print(self.model.vis.scale.framelength)
 
             while viewer.is_running():
                 step_start = time.time()

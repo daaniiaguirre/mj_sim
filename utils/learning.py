@@ -1,6 +1,6 @@
 import collections
 from pathlib import Path
-from typing import Callable, Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple, Union
 
 import jax
 import mujoco as mj
@@ -66,6 +66,27 @@ def get_dimensions_from_params(
     a_dim = np.array(parameter_dict[hidden_last]["kernel"]).shape[1] // 2
 
     return o_dim, a_dim
+
+
+def get_mlp_architecture_from_params(
+    params: Union[Tuple[RunningStatisticsState, Dict], str, Path],
+) -> List[int]:
+    if isinstance(params, str):
+        params = Path(params)
+    if isinstance(params, Path):
+        params = model.load_params(params)
+
+    parameter_dict: dict = params[1]["params"]
+    hidden_keys: List[str] = list(parameter_dict.keys())
+    dims = []
+    for i, hk in enumerate(hidden_keys):
+        layer_shape = np.array(parameter_dict[hk]["kernel"]).shape
+        if i == len(hidden_keys) - 1:
+            dims.append(layer_shape[1])
+        else:
+            dims.append(layer_shape[0])
+    dims[-1] //= 2
+    return dims
 
 
 def generate_demo_video(
