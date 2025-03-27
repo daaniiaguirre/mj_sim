@@ -18,7 +18,7 @@ from IPython.display import clear_output
 from torch import nn, optim
 
 
-class PPOAgent(nn.Module):
+class Agent(nn.Module):
     """Standard PPO Agent with GAE and observation normalization."""
 
     def __init__(
@@ -30,7 +30,7 @@ class PPOAgent(nn.Module):
         reward_scaling: float,
         device: str,
     ):
-        super(PPOAgent, self).__init__()
+        super(Agent, self).__init__()
 
         policy = []
         for w1, w2 in zip(policy_layers, policy_layers[1:]):

@@ -17,10 +17,8 @@ from brax.training.agents.ppo import train as ppo
 from IPython.display import clear_output
 from torch import nn, optim
 
-# from .ppo import Agent
 
-
-class PPOGAEAgent(nn.Module):
+class Agent(nn.Module):
     """Standard PPO Agent with GAE and observation normalization."""
 
     def __init__(
@@ -32,7 +30,7 @@ class PPOGAEAgent(nn.Module):
         reward_scaling: float,
         device: str,
     ):
-        super(PPOGAEAgent, self).__init__()
+        super(Agent, self).__init__()
 
         policy = []
         for w1, w2 in zip(policy_layers, policy_layers[1:]):
@@ -58,6 +56,88 @@ class PPOGAEAgent(nn.Module):
         self.lambda_ = 0.95
         self.epsilon = 0.3
         self.device = device
+
+    def save(self, path: str):
+        """Save the agent's state to a file."""
+        torch.save(
+            {
+                "agent_state_dict": self.state_dict(),
+                "config": {
+                    "policy_layers": [self.policy[0].in_features]
+                    + [m.out_features for m in self.policy if isinstance(m, nn.Linear)],
+                    "value_layers": [self.value[0].in_features]
+                    + [m.out_features for m in self.value if isinstance(m, nn.Linear)],
+                    "entropy_cost": self.entropy_cost,
+                    "discounting": self.discounting,
+                    "reward_scaling": self.reward_scaling,
+                    "device": self.device,
+                },
+            },
+            path,
+        )
+
+    def load(path: str, device: str):
+        """Load an agent from a file."""
+        checkpoint = torch.load(path, map_location=device, weights_only=False)
+        agent = Agent(
+            policy_layers=checkpoint["config"]["policy_layers"],
+            value_layers=checkpoint["config"]["value_layers"],
+            entropy_cost=checkpoint["config"]["entropy_cost"],
+            discounting=checkpoint["config"]["discounting"],
+            reward_scaling=checkpoint["config"]["reward_scaling"],
+            device=device,
+        )
+        agent.load_state_dict(checkpoint["agent_state_dict"])
+        return agent
+
+    # def save(self, path: str):
+    #     """Save the agent's state to a file."""
+    #     torch.save(
+    #         {
+    #             "policy_state_dict": self.policy.state_dict(),
+    #             "value_state_dict": self.value.state_dict(),
+    #             "running_mean": self.running_mean,
+    #             "running_variance": self.running_variance,
+    #             "num_steps": self.num_steps,
+    #             "config": {
+    #                 "policy_layers": [self.policy[0].in_features]
+    #                 + [m.out_features for m in self.policy if isinstance(m, nn.Linear)],
+    #                 "value_layers": [self.value[0].in_features]
+    #                 + [m.out_features for m in self.value if isinstance(m, nn.Linear)],
+    #                 "entropy_cost": self.entropy_cost,
+    #                 "discounting": self.discounting,
+    #                 "reward_scaling": self.reward_scaling,
+    #                 "device": self.device,
+    #             },
+    #         },
+    #         path,
+    #     )
+
+    # @classmethod
+    # def load(cls, path: str, device: str = None):
+    #     """Load an agent from a saved state."""
+    #     checkpoint = torch.load(path, map_location=device)
+    #     config = checkpoint["config"]
+
+    #     if device is not None:
+    #         config["device"] = device
+
+    #     agent = cls(
+    #         policy_layers=config["policy_layers"],
+    #         value_layers=config["value_layers"],
+    #         entropy_cost=config["entropy_cost"],
+    #         discounting=config["discounting"],
+    #         reward_scaling=config["reward_scaling"],
+    #         device=config["device"],
+    #     )
+
+    #     agent.policy.load_state_dict(checkpoint["policy_state_dict"])
+    #     agent.value.load_state_dict(checkpoint["value_state_dict"])
+    #     agent.running_mean = checkpoint["running_mean"]
+    #     agent.running_variance = checkpoint["running_variance"]
+    #     agent.num_steps = checkpoint["num_steps"]
+
+    #     return agent
 
     @torch.jit.export
     def dist_create(self, logits):
