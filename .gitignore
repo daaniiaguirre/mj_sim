@@ -15,6 +15,9 @@ TODO.md
 wandb/
 learning/data/*
 test.py
+runs/
+learning/tmp/
+humanoid_running_single_sim_dataset.npz
 
 
 # Byte-compiled / optimized / DLL files

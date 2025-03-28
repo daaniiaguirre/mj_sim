@@ -2,6 +2,7 @@ import collections
 import copy
 import functools
 import itertools
+import json
 import math
 import os
 import sys
@@ -31,6 +32,7 @@ from skrl.agents.torch.td3 import TD3, TD3_DEFAULT_CONFIG
 from skrl.envs.torch import load_isaacgym_env_preview4, wrap_env
 from skrl.envs.wrappers.torch import Wrapper
 from skrl.memories.torch import RandomMemory
+from skrl.memories.torch.base import Memory
 
 # Import the skrl components to build the RL system
 from skrl.models.torch import DeterministicMixin, GaussianMixin, Model
@@ -40,6 +42,7 @@ from skrl.resources.schedulers.torch import KLAdaptiveRL
 from skrl.trainers.torch import ParallelTrainer, SequentialTrainer
 from skrl.utils import postprocessing, set_seed
 from torch import optim
+from tqdm import tqdm
 
 from learning.algos.pytorch.IBRL import IBRL
 from learning.algos.pytorch.ppo_gae import Agent
@@ -142,28 +145,22 @@ class Critic(DeterministicMixin, Model):
         ), {}
 
 
-# class BraxToGymObservationWrapper(gym.Wrapper):
-#     def __init__(self, env):
-#         super().__init__(env)
-#         # Keep original shape but make it Gym-compatible
-#         self.observation_space = Box(
-#             low=-np.inf,
-#             high=np.inf,
-#             shape=env.observation_space.shape,  # Keep original shape
-#             dtype=np.float64,
-#         )
-
-#     # def reset(self, **kwargs):
-#     #     obs = super().reset(**kwargs)
-#     #     return self._convert_obs(obs)
-
-#     # def step(self, action):
-#     #     obs, reward, done, info = super().step(action)
-#     #     return self._convert_obs(obs), reward, done, info
-
-#     # def _convert_obs(self, obs):
-#     #     # Convert to float32 and ensure correct shape
-#     #     return obs.astype(np.float64).reshape(-1)
+def random_memory(
+    observation_space, action_space, size: int = 1000, devise: str = "cuda"
+):
+    memory = RandomMemory(
+        memory_size=size,
+        device=device,
+        replacement=False,
+    )
+    memory.create_tensor(name="states", size=observation_space, dtype=torch.float32)
+    memory.create_tensor(
+        name="next_states", size=observation_space, dtype=torch.float32
+    )
+    memory.create_tensor(name="actions", size=action_space, dtype=torch.float32)
+    memory.create_tensor(name="rewards", size=1, dtype=torch.float32)
+    memory.create_tensor(name="terminated", size=1, dtype=torch.bool)
+    return memory
 
 
 StepData = collections.namedtuple(
@@ -195,6 +192,8 @@ class HumanoidRunningPytorchArgs(Args):
 
     memory_size: int = 100_000
     expert_memory_size: int = 5_000
+
+    expert_data_path: str = "humanoid_running_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
 
 
 args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)
@@ -229,10 +228,10 @@ env = envs.create(
     episode_length=args.episode_length,
     backend=backend,
 )
+env = wrap_env(env)
 # env = gym_wrapper.VectorGymWrapper(env)
 # automatically convert between jax ndarrays and torch tensors:
 # env: gym.Env = Wrapper(env)
-env = wrap_env(env)
 
 # env: gym.Env = Wrapper(env, device=device)
 # env: gym.Env = torch_wrapper.TorchWrapper(env, device=device)
@@ -250,19 +249,61 @@ env = wrap_env(env)
 #     dtype=np.float64,  # Explicitly set dtype
 # )
 
+
+print(f"Loading expert data from {args.expert_data_path}")
+# Load data into memory
+expert_data = np.load(args.expert_data_path)
+
+print(expert_data)
+# exit()
+
+n_transitions = -1
+
+n_expert_transitions = len(expert_data["states"][:n_transitions])
+
+# Create memory buffer
+expert_memory = random_memory(
+    env.observation_space, env.action_space, n_expert_transitions
+)
+# expert_memory = RandomMemory(
+#     memory_size=n_expert_transitions,
+#     device=device,
+#     replacement=False,
+# )
+
+
+for i in tqdm(range(n_expert_transitions)):
+    expert_memory.add_samples(
+        states=torch.tensor(
+            expert_data["states"][i], dtype=torch.float32, device=device
+        ),
+        actions=torch.tensor(
+            expert_data["actions"][i], dtype=torch.float32, device=device
+        ),
+        rewards=torch.tensor(
+            expert_data["rewards"][i], dtype=torch.float32, device=device
+        ),
+        next_states=torch.tensor(
+            expert_data["next_states"][i], dtype=torch.float32, device=device
+        ),
+        terminated=torch.tensor(
+            # expert_data["dones"][i],
+            # device=device,
+            expert_data["dones"][i],
+            # dtype=torch.int64,
+            device=device,
+        ),
+    )
+
+
+# fill expert from file:
 # Instantiate a RandomMemory (without replacement) as shared experience replay memory
+
+
 memory = RandomMemory(
-    memory_size=args.memory_size,
-    num_envs=args.num_envs,
-    device=device,
-    replacement=True,
+    memory_size=100000, num_envs=env.num_envs, device=device, replacement=True
 )
-expert_memory = RandomMemory(
-    memory_size=args.expert_memory_size,
-    num_envs=args.num_envs,
-    device=device,
-    replacement=False,
-)
+
 
 # Behavior clone (BC) requires 1 model to learn the expert behavior, directly load
 models_BC = {}
@@ -270,10 +311,10 @@ models_BC = {}
 #     env.observation_space, env.action_space, device, clip_actions=True
 # )
 
-loaded_agent = Agent.load(
-    "learning/data/humanoid_running_pytorch/neat-grass-22/checkpoints/best_model.pt",
-    device=device,
-)
+# loaded_agent = Agent.load(
+#     "test.pt",
+#     device=device,
+# )
 
 
 # 2. Create a wrapper to use just the policy
@@ -287,8 +328,28 @@ class PolicyWrapper(nn.Module):
         return self.policy(x)
 
 
+models_BC = {}
+models_BC["policy"] = ILActor(
+    env.observation_space, env.action_space, device, clip_actions=True
+)
+# Load the full saved state
+saved_state = torch.load("runs/25-03-28_15-41-18-773527_BC/checkpoints/best_agent.pt")
+# saved_state = torch.load("runs/25-03-28_13-10-23-805999_BC/checkpoints/agent_4000.pt")
+# Extract just the policy weights
+
+policy_state = saved_state["policy"]
+
+models_BC["policy"].load_state_dict(policy_state)
+
+# print(models_BC["policy"].net)
+
+# for param in models_BC["policy"].named_parameters():
+#     print(param)
+
+# print(models_BC["policy"].named_parameters())
+# sys.exit()
 # 3. Wrap the policy and script it
-models_BC["policy"] = loaded_agent
+# models_BC["policy"] = loaded_agent
 # models_BC["policy"] = torch.jit.script(PolicyWrapper(loaded_agent.policy))
 
 
@@ -318,7 +379,8 @@ cfg_td3["smooth_regularization_clip"] = 0.1
 cfg_td3["gradient_steps"] = 1
 cfg_td3["batch_size"] = 256  # 512
 cfg_td3["random_timesteps"] = 0
-cfg_td3["learning_starts"] = 5000  # 30000
+cfg_td3["learning_starts"] = 100  # 30000
+# cfg_td3["learning_starts"] = 5000  # 30000
 # logging to TensorBoard and write checkpoints each 25 and 1000 timesteps respectively
 cfg_td3["experiment"]["write_interval"] = 50
 cfg_td3["experiment"]["checkpoint_interval"] = 2000
@@ -334,11 +396,13 @@ agent_IBRL = IBRL(
     device=device,
 )
 # Configure and instantiate the RL trainer
-cfg = {"timesteps": 100000, "headless": True}
+cfg = {"timesteps": 1_000_000, "headless": True}
+# cfg = {"timesteps": 100000, "headless": True}
 
 # trainer = ParallelTrainer(cfg=cfg, env=env, agents=agent_IBRL)
 trainer = SequentialTrainer(cfg=cfg, env=env, agents=agent_IBRL)
 
+print("training...")
 # start training
 trainer.train()
 sys.exit()

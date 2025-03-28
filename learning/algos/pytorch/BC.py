@@ -1,76 +1,69 @@
-from typing import Union, Tuple, Dict, Any, Optional
-
-from skrl.agents.torch.td3 import TD3, TD3_DEFAULT_CONFIG
-
-import gym, gymnasium
 import copy
 import itertools
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple, Union
+
+import gym
+import gymnasium
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
+from skrl.agents.torch.td3 import TD3, TD3_DEFAULT_CONFIG
 from skrl.memories.torch import Memory
 from skrl.models.torch import Model
 from skrl.utils import postprocessing
 
-from algorithms.base import Agent
-
+from learning.algos.pytorch.base import Agent
 
 BC_DEFAULT_CONFIG = {
-    "gradient_steps": 1,            # gradient steps
-    "batch_size": 256,               # training batch size
-
-    "discount_factor": 0.99,        # discount factor (gamma)
-    "polyak": 0.005,                # soft update hyperparameter (tau)
-
-    "actor_learning_rate": 1e-3,    # actor learning rate
-    "learning_rate_scheduler": None,        # learning rate scheduler class (see torch.optim.lr_scheduler)
-    "learning_rate_scheduler_kwargs": {},   # learning rate scheduler's kwargs (e.g. {"step_size": 1e-3})
-
-    "state_preprocessor": None,             # state preprocessor class (see skrl.resources.preprocessors)
-    "state_preprocessor_kwargs": {},        # state preprocessor's kwargs (e.g. {"size": env.observation_space})
-
-    "random_timesteps": 0,          # random exploration steps
-    "learning_starts": 0,           # learning starts after this many steps
-
-    "grad_norm_clip": 0,            # clipping coefficient for the norm of the gradients
-
+    "gradient_steps": 1,  # gradient steps
+    "batch_size": 256,  # training batch size
+    "discount_factor": 0.99,  # discount factor (gamma)
+    "polyak": 0.005,  # soft update hyperparameter (tau)
+    "actor_learning_rate": 1e-3,  # actor learning rate
+    "learning_rate_scheduler": None,  # learning rate scheduler class (see torch.optim.lr_scheduler)
+    "learning_rate_scheduler_kwargs": {},  # learning rate scheduler's kwargs (e.g. {"step_size": 1e-3})
+    "state_preprocessor": None,  # state preprocessor class (see skrl.resources.preprocessors)
+    "state_preprocessor_kwargs": {},  # state preprocessor's kwargs (e.g. {"size": env.observation_space})
+    "random_timesteps": 0,  # random exploration steps
+    "learning_starts": 0,  # learning starts after this many steps
+    "grad_norm_clip": 0,  # clipping coefficient for the norm of the gradients
     "exploration": {
-        "noise": None,              # exploration noise
-        "initial_scale": 0.1,       # initial scale for the noise
-        "final_scale": 1e-3,        # final scale for the noise
-        "timesteps": None,          # timesteps for the noise decay
+        "noise": None,  # exploration noise
+        "initial_scale": 0.1,  # initial scale for the noise
+        "final_scale": 1e-3,  # final scale for the noise
+        "timesteps": None,  # timesteps for the noise decay
     },
-
-    "smooth_regularization_noise": None,    # smooth noise for regularization
-    "smooth_regularization_clip": 0.1,      # clip for smooth regularization
-
-
-    "rewards_shaper": None,         # rewards shaping function: Callable(reward, timestep, timesteps) -> reward
-
+    "smooth_regularization_noise": None,  # smooth noise for regularization
+    "smooth_regularization_clip": 0.1,  # clip for smooth regularization
+    "rewards_shaper": None,  # rewards shaping function: Callable(reward, timestep, timesteps) -> reward
     "experiment": {
-        "directory": "",            # experiment's parent directory
-        "experiment_name": "",      # experiment name
-        "write_interval": 50,      # TensorBoard writing interval (timesteps)
-
-        "checkpoint_interval": 100,        # interval for checkpoints (timesteps)
-        "store_separately": False,          # whether to store checkpoints separately
-
-        "wandb": False,             # whether to use Weights & Biases
-        "wandb_kwargs": {}          # wandb kwargs (see https://docs.wandb.ai/ref/python/init)
-    }
+        "directory": "",  # experiment's parent directory
+        "experiment_name": "",  # experiment name
+        "write_interval": 50,  # TensorBoard writing interval (timesteps)
+        "checkpoint_interval": 100,  # interval for checkpoints (timesteps)
+        "store_separately": False,  # whether to store checkpoints separately
+        "wandb": False,  # whether to use Weights & Biases
+        "wandb_kwargs": {},  # wandb kwargs (see https://docs.wandb.ai/ref/python/init)
+    },
 }
 
 
 class BC(Agent):
-    def __init__(self,
-                 models: Dict[str, Model],
-                 expert_memory: Optional[Union[Memory, Tuple[Memory]]] = None,
-                 observation_space: Optional[Union[int, Tuple[int], gym.Space, gymnasium.Space]] = None,
-                 action_space: Optional[Union[int, Tuple[int], gym.Space, gymnasium.Space]] = None,
-                 device: Optional[Union[str, torch.device]] = None,
-                 cfg: Optional[dict] = None) -> None:
+    def __init__(
+        self,
+        models: Dict[str, Model],
+        expert_memory: Optional[Union[Memory, Tuple[Memory]]] = None,
+        observation_space: Optional[
+            Union[int, Tuple[int], gym.Space, gymnasium.Space]
+        ] = None,
+        action_space: Optional[
+            Union[int, Tuple[int], gym.Space, gymnasium.Space]
+        ] = None,
+        device: Optional[Union[str, torch.device]] = None,
+        cfg: Optional[dict] = None,
+    ) -> None:
         """Behavior Clone (BC)
 
         :param models: Models used by the agent
@@ -93,13 +86,14 @@ class BC(Agent):
         """
         _cfg = copy.deepcopy(BC_DEFAULT_CONFIG)
         _cfg.update(cfg if cfg is not None else {})
-        super().__init__(models=models,
-                         expert_memory=expert_memory,
-                         observation_space=observation_space,
-                         action_space=action_space,
-                         device=device,
-                         cfg=_cfg)
-
+        super().__init__(
+            models=models,
+            expert_memory=expert_memory,
+            observation_space=observation_space,
+            action_space=action_space,
+            device=device,
+            cfg=_cfg,
+        )
 
         # models
         self.policy = self.models.get("policy", None)
@@ -132,44 +126,69 @@ class BC(Agent):
 
         # set up optimizers and learning rate schedulers
         if self.policy is not None:
-            self.policy_optimizer = torch.optim.Adam(self.policy.parameters(), lr=self._actor_learning_rate)
+            self.policy_optimizer = torch.optim.Adam(
+                self.policy.parameters(), lr=self._actor_learning_rate
+            )
             if self._learning_rate_scheduler is not None:
-                self.policy_scheduler = self._learning_rate_scheduler(self.policy_optimizer, **self.cfg["learning_rate_scheduler_kwargs"])
+                self.policy_scheduler = self._learning_rate_scheduler(
+                    self.policy_optimizer, **self.cfg["learning_rate_scheduler_kwargs"]
+                )
             self.checkpoint_modules["policy_optimizer"] = self.policy_optimizer
 
         # set up preprocessors
         if self._state_preprocessor:
-            self._state_preprocessor = self._state_preprocessor(**self.cfg["state_preprocessor_kwargs"])
+            self._state_preprocessor = self._state_preprocessor(
+                **self.cfg["state_preprocessor_kwargs"]
+            )
             self.checkpoint_modules["state_preprocessor"] = self._state_preprocessor
         else:
             self._state_preprocessor = self._empty_preprocessor
 
     def init(self, trainer_cfg: Optional[Dict[str, Any]] = None) -> None:
-        """Initialize the agent
-        """
+        """Initialize the agent"""
         super().init(trainer_cfg=trainer_cfg)
         self.set_mode("eval")
 
         # create tensors in memory
         # # self.expert_memory
         if self.expert_memory is not None:
-            self.expert_memory.create_tensor(name="states", size=self.observation_space, dtype=torch.float32)
-            self.expert_memory.create_tensor(name="next_states", size=self.observation_space, dtype=torch.float32)
-            self.expert_memory.create_tensor(name="actions", size=self.action_space, dtype=torch.float32)
-            self.expert_memory.create_tensor(name="rewards", size=1, dtype=torch.float32)
-            self.expert_memory.create_tensor(name="terminated", size=1, dtype=torch.bool)
+            self.expert_memory.create_tensor(
+                name="states", size=self.observation_space, dtype=torch.float32
+            )
+            self.expert_memory.create_tensor(
+                name="next_states", size=self.observation_space, dtype=torch.float32
+            )
+            self.expert_memory.create_tensor(
+                name="actions", size=self.action_space, dtype=torch.float32
+            )
+            self.expert_memory.create_tensor(
+                name="rewards", size=1, dtype=torch.float32
+            )
+            self.expert_memory.create_tensor(
+                name="terminated", size=1, dtype=torch.bool
+            )
 
-            self._tensors_names = ["states", "actions", "rewards", "next_states", "terminated"]
-            expert_memory = postprocessing.MemoryFileIterator("/home/chen/Downloads/new/memories/expert.csv")
+            self._tensors_names = [
+                "states",
+                "actions",
+                "rewards",
+                "next_states",
+                "terminated",
+            ]
+            expert_memory = postprocessing.MemoryFileIterator(
+                "/home/chen/Downloads/new/memories/expert.csv"
+            )
             for j, data in expert_memory:
                 # self.expert_memory.add_samples(d)
                 keys = list(data.keys())
                 for i in range(0, 10000):
-                    self.expert_memory.add_samples(states=torch.Tensor(np.array(data[keys[3]][i])),
-                                                   actions=torch.Tensor(np.array(data[keys[0]][i])),
-                                                   rewards=torch.Tensor(np.array(data[keys[2]][i])),
-                                                   next_states=torch.Tensor(np.array(data[keys[1]][i])),
-                                                   terminated=torch.Tensor(np.array(data[keys[4]][i])))
+                    self.expert_memory.add_samples(
+                        states=torch.Tensor(np.array(data[keys[3]][i])),
+                        actions=torch.Tensor(np.array(data[keys[0]][i])),
+                        rewards=torch.Tensor(np.array(data[keys[2]][i])),
+                        next_states=torch.Tensor(np.array(data[keys[1]][i])),
+                        terminated=torch.Tensor(np.array(data[keys[4]][i])),
+                    )
             # self.expert_memory.load("/home/chen/Downloads/memories/2000_new.pt")
             # self.expert_memory.save("/home/chen/Downloads/memories", "csv")
             print("load memory successfully")
@@ -188,7 +207,9 @@ class BC(Agent):
         :rtype: torch.Tensor
         """
         # sample deterministic actions
-        actions, _, _ = self.policy.act({"states": self._state_preprocessor(states)}, role="policy")
+        actions, _, _ = self.policy.act(
+            {"states": self._state_preprocessor(states)}, role="policy"
+        )
 
         # BNN
         # actions, _, _ = self.policy({"states": self._state_preprocessor(states)}, role="policy")
@@ -223,18 +244,24 @@ class BC(Agent):
 
             # apply exploration noise
             if timestep <= self._exploration_timesteps:
-                scale = (1 - timestep / self._exploration_timesteps) \
-                        * (self._exploration_initial_scale - self._exploration_final_scale) \
-                        + self._exploration_final_scale
+                scale = (1 - timestep / self._exploration_timesteps) * (
+                    self._exploration_initial_scale - self._exploration_final_scale
+                ) + self._exploration_final_scale
                 noises.mul_(scale)
 
                 # modify actions
                 actions.add_(noises)
 
                 # record noises
-                self.track_data("Exploration / Exploration noise (max)", torch.max(noises).item())
-                self.track_data("Exploration / Exploration noise (min)", torch.min(noises).item())
-                self.track_data("Exploration / Exploration noise (mean)", torch.mean(noises).item())
+                self.track_data(
+                    "Exploration / Exploration noise (max)", torch.max(noises).item()
+                )
+                self.track_data(
+                    "Exploration / Exploration noise (min)", torch.min(noises).item()
+                )
+                self.track_data(
+                    "Exploration / Exploration noise (mean)", torch.mean(noises).item()
+                )
 
             else:
                 # record noises
@@ -244,17 +271,18 @@ class BC(Agent):
 
         return actions, None, None
 
-
-    def record_transition(self,
-                          states: torch.Tensor,
-                          actions: torch.Tensor,
-                          rewards: torch.Tensor,
-                          next_states: torch.Tensor,
-                          terminated: torch.Tensor,
-                          truncated: torch.Tensor,
-                          infos: Any,
-                          timestep: int,
-                          timesteps: int) -> None:
+    def record_transition(
+        self,
+        states: torch.Tensor,
+        actions: torch.Tensor,
+        rewards: torch.Tensor,
+        next_states: torch.Tensor,
+        terminated: torch.Tensor,
+        truncated: torch.Tensor,
+        infos: Any,
+        timestep: int,
+        timesteps: int,
+    ) -> None:
         """Record an environment transition in memory
 
         :param states: Observations/states of the environment used to make the decision
@@ -276,12 +304,28 @@ class BC(Agent):
         :param timesteps: Number of timesteps
         :type timesteps: int
         """
-        super().record_transition(states, actions, rewards, next_states, terminated, truncated, infos, timestep, timesteps)
+        super().record_transition(
+            states,
+            actions,
+            rewards,
+            next_states,
+            terminated,
+            truncated,
+            infos,
+            timestep,
+            timesteps,
+        )
         # storage transition in memory
-        self.expert_memory.add_samples(states=states, actions=actions, rewards=rewards, next_states=next_states,
-                                    terminated=terminated, truncated=truncated)
+        self.expert_memory.add_samples(
+            states=states,
+            actions=actions,
+            rewards=rewards,
+            next_states=next_states,
+            terminated=terminated,
+            truncated=truncated,
+        )
         # self.eval_memory.save("/home/chen/Downloads/new", "pt")
-        if timestep == timesteps-1:
+        if timestep == timesteps - 1:
             self.expert_memory.save("/home/chen/Downloads/new/eval", "csv")
         # pass
 
@@ -318,13 +362,22 @@ class BC(Agent):
         :type timesteps: int
         """
         # Sample expert buffer
-        sampled_states, sampled_actions, sampled_rewards, sampled_next_states, sampled_dones = \
-                self.expert_memory.sample(names=self._tensors_names, batch_size=self._batch_size)[0]
+        (
+            sampled_states,
+            sampled_actions,
+            sampled_rewards,
+            sampled_next_states,
+            sampled_dones,
+        ) = self.expert_memory.sample(
+            names=self._tensors_names, batch_size=self._batch_size
+        )[0]
 
         # gradient steps
         for gradient_step in range(self._gradient_steps):
             # print('sampled_states', sampled_states)
-            sampled_states = self._state_preprocessor(sampled_states, train=not gradient_step)
+            sampled_states = self._state_preprocessor(
+                sampled_states, train=not gradient_step
+            )
             # print('sampled_states', sampled_states)
 
             # sample noises
@@ -354,4 +407,13 @@ class BC(Agent):
             self.track_data("Loss / Policy loss", bc_loss.item())
 
             if self._learning_rate_scheduler:
-                self.track_data("Learning / Policy learning rate", self.policy_scheduler.get_last_lr()[0])
+                self.track_data(
+                    "Learning / Policy learning rate",
+                    self.policy_scheduler.get_last_lr()[0],
+                )
+
+    def load_memories(self, path: Union[str, Path]) -> None:
+        """
+        state action reward next_state terminated
+        """
+        self.expert_memory = np.load(path)

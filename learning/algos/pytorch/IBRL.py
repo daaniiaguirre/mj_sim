@@ -12,6 +12,7 @@ from numpy.ma.core import argmax
 from skrl.memories.torch import Memory
 from skrl.models.torch import Model
 from skrl.utils import postprocessing
+from tqdm import tqdm
 
 from learning.algos.pytorch.IBRLbase import Agent
 
@@ -199,6 +200,9 @@ class IBRL(Agent):
         else:
             self._state_preprocessor = self._empty_preprocessor
 
+        print(f"{len(self.expert_memory)=}")
+        print(f"{len(self.memory)=}")
+
     def init(self, trainer_cfg: Optional[Dict[str, Any]] = None) -> None:
         """Initialize the agent"""
         super().init(trainer_cfg=trainer_cfg)
@@ -224,42 +228,49 @@ class IBRL(Agent):
                 "next_states",
                 "terminated",
             ]
-            exp_memory = postprocessing.MemoryFileIterator(
-                "/home/chen/Downloads/new/memories/expert_bc.csv"
-            )
-            for k, data0 in exp_memory:
-                # self.expert_memory.add_samples(d)
-                keys = list(data0.keys())
-                for i in range(0, 10000):
-                    self.memory.add_samples(
-                        states=torch.Tensor(np.array(data0[keys[3]][i])),
-                        actions=torch.Tensor(np.array(data0[keys[0]][i])),
-                        rewards=torch.Tensor(np.array(data0[keys[2]][i])),
-                        next_states=torch.Tensor(np.array(data0[keys[1]][i])),
-                        terminated=torch.Tensor(np.array(data0[keys[4]][i])),
-                    )
-            # self.expert_memory.load("/home/chen/Downloads/memories/2000_new.pt")
-            # self.memory.save("/home/chen/Downloads/memories", "csv")
-            print("load memory successfully")
+            # print(
+            #     "/////////////////////////////////////////////////////////////////////////"
+            # )
+            # exp_memory = postprocessing.MemoryFileIterator(
+            #     "/home/chen/Downloads/new/memories/expert_bc.csv"
+            # )
+            # print(
+            #     "/////////////////////////////////////////////////////////////////////////"
+            # )
+            # for k, data0 in exp_memory:
+            # # for k, data0 in exp_memory:
+            #     # self.expert_memory.add_samples(d)
+            #     keys = list(data0.keys())
+            #     for i in range(0, 10000):
+            #         self.memory.add_samples(
+            #             states=torch.Tensor(np.array(data0[keys[3]][i])),
+            #             actions=torch.Tensor(np.array(data0[keys[0]][i])),
+            #             rewards=torch.Tensor(np.array(data0[keys[2]][i])),
+            #             next_states=torch.Tensor(np.array(data0[keys[1]][i])),
+            #             terminated=torch.Tensor(np.array(data0[keys[4]][i])),
+            #         )
+            # # self.expert_memory.load("/home/chen/Downloads/memories/2000_new.pt")
+            # # self.memory.save("/home/chen/Downloads/memories", "csv")
+            # print("load memory successfully")
 
-        # create tensors in memory
-        # # self.expert_memory
-        if self.expert_memory is not None:
-            self.expert_memory.create_tensor(
-                name="states", size=self.observation_space, dtype=torch.float32
-            )
-            self.expert_memory.create_tensor(
-                name="next_states", size=self.observation_space, dtype=torch.float32
-            )
-            self.expert_memory.create_tensor(
-                name="actions", size=self.action_space, dtype=torch.float32
-            )
-            self.expert_memory.create_tensor(
-                name="rewards", size=1, dtype=torch.float32
-            )
-            self.expert_memory.create_tensor(
-                name="terminated", size=1, dtype=torch.bool
-            )
+            # create tensors in memory
+            # # self.expert_memory
+            # if self.expert_memory is not None:
+            #     self.expert_memory.create_tensor(
+            #         name="states", size=self.observation_space, dtype=torch.float32
+            #     )
+            #     self.expert_memory.create_tensor(
+            #         name="next_states", size=self.observation_space, dtype=torch.float32
+            #     )
+            #     self.expert_memory.create_tensor(
+            #         name="actions", size=self.action_space, dtype=torch.float32
+            #     )
+            #     self.expert_memory.create_tensor(
+            #         name="rewards", size=1, dtype=torch.float32
+            #     )
+            #     self.expert_memory.create_tensor(
+            #         name="terminated", size=1, dtype=torch.bool
+            #     )
             self._tensors_names = [
                 "states",
                 "actions",
@@ -267,20 +278,20 @@ class IBRL(Agent):
                 "next_states",
                 "terminated",
             ]
-            expert_memory = postprocessing.MemoryFileIterator(
-                "/home/chen/Downloads/new/memories/expert_bc.csv"
-            )
-            for j, data in expert_memory:
-                # self.expert_memory.add_samples(d)
-                keys = list(data.keys())
-                for i in range(0, 5000):
-                    self.expert_memory.add_samples(
-                        states=torch.Tensor(np.array(data[keys[3]][i])),
-                        actions=torch.Tensor(np.array(data[keys[0]][i])),
-                        rewards=torch.Tensor(np.array(data[keys[2]][i])),
-                        next_states=torch.Tensor(np.array(data[keys[1]][i])),
-                        terminated=torch.Tensor(np.array(data[keys[4]][i])),
-                    )
+            # expert_memory = postprocessing.MemoryFileIterator(
+            #     "/home/chen/Downloads/new/memories/expert_bc.csv"
+            # )
+            # for j, data in expert_memory:
+            #     # self.expert_memory.add_samples(d)
+            #     keys = list(data.keys())
+            #     for i in range(0, 5000):
+            #         self.expert_memory.add_samples(
+            #             states=torch.Tensor(np.array(data[keys[3]][i])),
+            #             actions=torch.Tensor(np.array(data[keys[0]][i])),
+            #             rewards=torch.Tensor(np.array(data[keys[2]][i])),
+            #             next_states=torch.Tensor(np.array(data[keys[1]][i])),
+            #             terminated=torch.Tensor(np.array(data[keys[4]][i])),
+            #         )
             # self.expert_memory.load("/home/chen/Downloads/memories/2000_new.pt")
             # self.expert_memory.save("/home/chen/Downloads/memories", "csv")
             print("load expert memory successfully")
@@ -350,6 +361,11 @@ class IBRL(Agent):
             # Boltzmann exploration
             probs = F.softmax(target_q_values * self._soft_update_beta, dim=1)
             action_indices = probs.multinomial(1).squeeze(1)
+            # print(f"{batch_size=}")
+            # print(f"{action_indices=}")
+            # print(f"{torch.arange(batch_size)=}")
+            # print(f"{rl_bc_actions=}")
+            # print(f"{rl_bc_actions[torch.arange(batch_size), action_indices]=}")
             actions = rl_bc_actions[torch.arange(batch_size), action_indices]
             # print(action_indices)
             # actions = rl_actions * (1 - action_indices) + il_actions * action_indices
@@ -499,7 +515,7 @@ class IBRL(Agent):
                     truncated=truncated,
                 )
             if timestep == timesteps - 1:
-                self.memory.save("/home/chen/Downloads/new/eval", "csv")
+                self.memory.save("learning/tmp", "csv")
         # print("Recording memory from record_transition...")
         # self.memory.save("/home/chen/Downloads", "csv")
 
@@ -597,6 +613,7 @@ class IBRL(Agent):
                 names=self._tensors_names,
                 batch_size=int(self._batch_size * expert_buffer_ratio),
             )[0]
+
             sampled_states = torch.cat((sampled_states_r, expert_states))
             sampled_actions = torch.cat((sampled_actions_r, expert_actions))
             sampled_next_states = torch.cat((sampled_next_states_r, expert_next_states))

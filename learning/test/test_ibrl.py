@@ -268,13 +268,14 @@ models_BC["policy"] = ILActor(
     env.observation_space, env.action_space, device, clip_actions=True
 )
 
-loaded_agent = Agent.load(
-    "/home/vims/git/mj_sim/learning/data/humanoid_running_pytorch/dandy-dew-12/checkpoints/best_model.pt",
-    device=device,
-)
+# loaded_agent = Agent.load(
+#     "test.pt",
+#     # "/home/vims/git/mj_sim/learning/data/humanoid_running_pytorch/dandy-dew-12/checkpoints/best_model.pt",
+#     device=device,
+# )
 
-print(loaded_agent)
-exit()
+# print(loaded_agent)
+# exit()
 
 
 # 2. Create a wrapper to use just the policy
@@ -289,7 +290,8 @@ class PolicyWrapper(nn.Module):
 
 
 # 3. Wrap the policy and script it
-models_BC["policy"] = torch.jit.script(PolicyWrapper(loaded_agent.policy))
+# models_BC["policy"] = ILActor()
+# models_BC["policy"] = torch.jit.script(PolicyWrapper(loaded_agent.policy))
 
 
 models_td3 = {}
