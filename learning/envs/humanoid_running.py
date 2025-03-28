@@ -2,6 +2,7 @@ from typing import Callable, List, Sequence
 
 import jax
 import mujoco
+import mujoco as mj
 import mujoco.mjx as mjx
 import numpy as np
 from brax import base
@@ -38,12 +39,12 @@ class HumanoidRunning(PipelineEnv):
         exclude_current_positions_from_observation = True
 
         path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
-        mj_model.opt.iterations = 6
-        mj_model.opt.ls_iterations = 6
+        self.mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
+        self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
+        self.mj_model.opt.iterations = 6
+        self.mj_model.opt.ls_iterations = 6
 
-        sys = mjcf.load_model(mj_model)
+        sys = mjcf.load_model(self.mj_model)
 
         # the number of times to step the physics pipeline for each environment step
         physics_steps_per_control_step = 5
@@ -61,6 +62,35 @@ class HumanoidRunning(PipelineEnv):
         self._exclude_current_positions_from_observation = (
             exclude_current_positions_from_observation
         )
+
+        # debug #############################################
+
+        d = mj.MjData(self.mj_model)
+        mj.mj_step(self.mj_model, d)
+
+        # Calculate observation size manually
+        self._observation_size = self._calculate_observation_size()
+        self._action_size = self.sys.nu  # This is safe to access
+
+    def _calculate_observation_size(self) -> int:
+        """Correct observation size calculation matching Brax's implementation"""
+        d = mj.MjData(self.mj_model)
+        mj.mj_step(self.mj_model, d)
+        o_size = len(self._get_obs(d, jp.zeros(self.mj_model.na)))
+        del d
+        return o_size
+
+    @property
+    def observation_size(self) -> int:
+        """Safe observation size access that doesn't trigger pipeline init."""
+        return self._observation_size
+
+    @property
+    def action_size(self) -> int:
+        """Safe action size access."""
+        return self._action_size
+
+    # debug - end ###############################################
 
     def reset(self, rng: jp.ndarray) -> State:
         """
@@ -155,7 +185,6 @@ class HumanoidRunning(PipelineEnv):
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
         reward = forward_reward + healthy_reward - ctrl_cost
-
         state.metrics.update(
             forward_reward=forward_reward,
             reward_linvel=forward_reward,
@@ -186,7 +215,6 @@ class HumanoidRunning(PipelineEnv):
         if self._exclude_current_positions_from_observation:
             position = position[2:]
 
-        # external_contact_forces are excluded
         return jp.concatenate(
             [
                 position,

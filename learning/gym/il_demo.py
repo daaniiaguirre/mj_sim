@@ -15,8 +15,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import tyro
-import wandb
 from brax import envs
+from brax.envs.wrappers import gym as gym_wrapper
+from brax.envs.wrappers import torch as torch_wrapper
+from brax.envs.wrappers.training import AutoResetWrapper, EpisodeWrapper
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
 from flax.training import orbax_utils
@@ -35,6 +37,7 @@ from skrl.resources.schedulers.torch import KLAdaptiveRL
 from skrl.trainers.torch import SequentialTrainer
 from skrl.utils import postprocessing, set_seed
 
+import wandb
 from learning.algos.pytorch.IBRL import IBRL
 from learning.envs.humanoid_running import HumanoidRunning
 from utils.args import Args
@@ -148,26 +151,26 @@ class HumanoidRunningArgs(Args):
 
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
-# register enfironment
+# Register environment
 envs.register_environment(args.env_name, HumanoidRunning)
-env: HumanoidRunning = envs.get_environment(args.env_name)
 
-# Load and wrap the Isaac Gym environment
-# env = isaacgymenvs.make(
-#     seed=0,
-#     task="AemRL",
-#     num_envs=1,
-#     sim_device="cuda:0",
-#     rl_device="cpu",
-#     graphics_device_id=0,
-#     headless=False,
-# )
+# Create batched environment (num_envs > 1)
+env = envs.create(env_name=args.env_name, batch_size=256)  # You can adjust batch_size
 
-# env = wrap_env(env)
+# Apply Brax wrappers
+env = EpisodeWrapper(env, episode_length=1000, action_repeat=5)
+env = AutoResetWrapper(env)
 
+# Convert to Gym interface (this will handle the batching requirement)
+env = gym_wrapper.VectorGymWrapper(env)
+
+# Now wrap for PyTorch compatibility
+env = torch_wrapper.TorchWrapper(env, device="cuda:0")
+
+# Finally wrap for skrl compatibility
+env = wrap_env(env)
 
 device = env.device
-
 
 # Instantiate a RandomMemory (without replacement) as shared experience replay memory
 memory = RandomMemory(
@@ -184,6 +187,7 @@ models_BC["policy"] = ILActor(
 )
 # Load the full saved state
 saved_state = torch.load("./runs/BC/checkpoints/agent_3000.pt")
+
 # Extract just the policy weights
 policy_state = saved_state["policy"]
 models_BC["policy"].load_state_dict(policy_state)

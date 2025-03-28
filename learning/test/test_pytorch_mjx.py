@@ -3,23 +3,38 @@ import functools
 import math
 import os
 import time
+from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Sequence
 
 import gym
+import jax
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
+import tyro
 from brax import envs
 from brax.envs.wrappers import gym as gym_wrapper
 from brax.envs.wrappers import torch as torch_wrapper
-from brax.io import metrics
+from brax.envs.wrappers.training import AutoResetWrapper, EpisodeWrapper
+from brax.io import metrics, model
 from brax.training.agents.ppo import train as ppo
+from flax.training import orbax_utils
 from IPython.display import clear_output
+from orbax import checkpoint as ocp
 from torch import nn, optim
 
-from utils.learning import StepData
+import wandb
+from learning.algos.pytorch.ppo_gae import PPOGAEAgent
+from learning.envs.humanoid_running import HumanoidRunning
+from utils.args import Args
+from utils.learning import (
+    StepData,
+    create_data_directory,
+    get_mlp_architecture_from_params,
+)
 
 
 def sd_map(f: Callable[..., torch.Tensor], *sds) -> StepData:
@@ -68,70 +83,141 @@ def train_unroll(
     return observation, td
 
 
+@dataclass(frozen=True)
+class HumanoidRunningPytorchArgs(Args):
+    """
+    Configuration arguments for training and environment setup.
+    """
+
+    env_name: str = "humanoid_running_pytorch"
+
+    algo: Callable = ppo.train
+    """Algorithm to use for training."""
+
+    eval_frequency: int = Args.num_timesteps / Args.num_evals
+
+
+args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)
+
+os.environ["XLA_PYTHON_CLIENT_MEM_FRACTION"] = "0.8"  # Limit JAX memory usage
+os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
+# session = wandb.init(
+#     # set the wandb project where this run will be logged
+#     project=args.env_name,
+#     # track hyperparameters and run metadata
+#     config=args,
+# )
+
+# # save path init
+# session_path = create_data_directory(
+#     environment_name=args.env_name, session_name=session.name
+# )
 backends = ["generalized", "positional", "spring", "mjx"]
+
+# register enfironment
+envs.register_environment(args.env_name, HumanoidRunning)
+env: HumanoidRunning = envs.get_environment(args.env_name)
+
+# print("a_size = ", env.action_size)
+# print("o_size = ", env.observation_size)
+
+# exit()
 
 
 def train(
-    agent: nn.Module = None,
-    backend: str = "generalized",
-    env_name: str = "ant",
-    num_envs: int = 2048,
-    episode_length: int = 1000,
+    # agent: nn.Module = None,
+    env_name: str = "humanoid_running_pytorch",
+    backend: str = "mjx",
     device: str = "cuda",
-    num_timesteps: int = 30_000_000,
-    eval_frequency: int = 10,
-    unroll_length: int = 5,
-    batch_size: int = 1024,
-    num_minibatches: int = 32,
-    num_update_epochs: int = 4,
-    reward_scaling: float = 0.1,
-    entropy_cost: float = 1e-2,
-    discounting: float = 0.97,
-    learning_rate: float = 3e-4,
     progress_fn: Optional[Callable[[int, Dict[str, Any]], None]] = None,
 ):
     """Trains a policy via PPO."""
+    # Register environment
+    envs.register_environment(args.env_name, HumanoidRunning)
+
+    # Create batched environment (num_envs > 1)
     env = envs.create(
-        env_name, batch_size=num_envs, episode_length=episode_length, backend=backend
-    )
-    env = gym_wrapper.VectorGymWrapper(env)
-    # automatically convert between jax ndarrays and torch tensors:
+        env_name=args.env_name, batch_size=args.batch_size
+    )  # You can adjust batch_size
+
+    # Apply Brax wrappers
+    env = EpisodeWrapper(env, episode_length=args.episode_length, action_repeat=5)
+    env = AutoResetWrapper(env)
+
+    # Convert to Gym interface (this will handle the batching requirement)
+    env = gym_wrapper.VectorGymWrapper(env, backend=device)
+
+    # Now wrap for PyTorch compatibility
     env = torch_wrapper.TorchWrapper(env, device=device)
 
     # env warmup
     env.reset()
-    action = torch.zeros(env.action_space.shape).to(device)
-    env.step(action)
+    # action = torch.zeros(env.action_space.shape).to(device)
+    # Create actions with correct shape (batch_size, action_dim)
+    t = (args.num_envs, *env.action_space.shape)
+    print(t)
+    # Right after creating the environment
+    print(f"Action space shape: {env.action_space.shape}")
+    print(f"Number of envs: {args.num_envs if hasattr(args, 'num_envs') else 1}")
+    # Replace your current action creation with:
+
+    action_shape = env.action_space.shape
+    if len(action_shape) == 1:  # Standard case
+        action = torch.zeros((args.batch_size, action_shape[0]), device=device)
+    else:  # Handle unusual action spaces
+        action = torch.zeros((args.batch_size,) + action_shape, device=device)
+    # exit()
+    action = torch.zeros(action_shape, device=device)
+    # action = torch.zeros((args.num_envs, *env.action_space.shape), device=device)
+    # action = torch.zeros(env.action_space.shape, device=device)
+    # action = torch.zeros((args.num_envs, env.action_space.shape), device=device)
+
+    # Step through environment
+    obs, reward, done, info = env.step(action)
+    # env.step(action)
+
+    policy_layer_dims = get_mlp_architecture_from_params(
+        "learning/docs/humanoid_running"
+    )
 
     # create the agent
     policy_layers = [
-        env.observation_space.shape[-1],
-        64,
-        64,
-        env.action_space.shape[-1] * 2,
+        *policy_layer_dims
+        # env.observation_space.shape[-1],
+        # 64,
+        # 64,
+        # env.action_space.shape[-1] * 2,
     ]
+
     value_layers = [env.observation_space.shape[-1], 64, 64, 1]
-    agent = Agent(
-        policy_layers, value_layers, entropy_cost, discounting, reward_scaling, device
+    agent = PPOGAEAgent(
+        policy_layers,
+        value_layers,
+        args.entropy_cost,
+        args.discounting,
+        args.reward_scaling,
+        device,
     )
     # agent = Agent(
     #     policy_layers, value_layers, entropy_cost, discounting, reward_scaling, device
     # )
     agent = torch.jit.script(agent.to(device))
-    optimizer = optim.Adam(agent.parameters(), lr=learning_rate)
+    optimizer = optim.Adam(agent.parameters(), lr=args.learning_rate)
 
     sps = 0
     total_steps = 0
     total_loss = 0
-    for eval_i in range(eval_frequency + 1):
+    for eval_i in range(args.eval_frequency + 1):
         if progress_fn:
             t = time.time()
             with torch.no_grad():
-                episode_count, episode_reward = eval_unroll(agent, env, episode_length)
+                episode_count, episode_reward = eval_unroll(
+                    agent, env, args.episode_length
+                )
             duration = time.time() - t
             # TODO: only count stats from completed episodes
-            episode_avg_length = env.num_envs * episode_length / episode_count
-            eval_sps = env.num_envs * episode_length / duration
+            episode_avg_length = args.num_envs * args.episode_length / episode_count
+            eval_sps = args.num_envs * args.episode_length / duration
             progress = {
                 "eval/episode_reward": episode_reward,
                 "eval/completed_episodes": episode_count,
@@ -142,18 +228,18 @@ def train(
             }
             progress_fn(total_steps, progress)
 
-        if eval_i == eval_frequency:
+        if eval_i == args.eval_frequency:
             break
 
         observation = env.reset()
-        num_steps = batch_size * num_minibatches * unroll_length
-        num_epochs = num_timesteps // (num_steps * eval_frequency)
-        num_unrolls = batch_size * num_minibatches // env.num_envs
+        num_steps = args.batch_size * args.num_minibatches * args.unroll_length
+        num_epochs = args.num_timesteps // (num_steps * args.eval_frequency)
+        num_unrolls = args.batch_size * args.num_minibatches // env.num_envs
         total_loss = 0
         t = time.time()
         for _ in range(num_epochs):
             observation, td = train_unroll(
-                agent, env, observation, num_unrolls, unroll_length
+                agent, env, observation, num_unrolls, args.unroll_length
             )
 
             # make unroll first
@@ -166,7 +252,7 @@ def train(
             # update normalization statistics
             agent.update_normalization(td.observation)
 
-            for _ in range(num_update_epochs):
+            for _ in range(args.num_update_epochs):
                 # shuffle and batch the data
                 with torch.no_grad():
                     permutation = torch.randperm(td.observation.shape[1], device=device)
@@ -174,13 +260,14 @@ def train(
                     def shuffle_batch(data):
                         data = data[:, permutation]
                         data = data.reshape(
-                            [data.shape[0], num_minibatches, -1] + list(data.shape[2:])
+                            [data.shape[0], args.num_minibatches, -1]
+                            + list(data.shape[2:])
                         )
                         return data.swapaxes(0, 1)
 
                     epoch_td = sd_map(shuffle_batch, td)
 
-                for minibatch_i in range(num_minibatches):
+                for minibatch_i in range(args.num_minibatches):
                     td_minibatch = sd_map(lambda d: d[minibatch_i], epoch_td)
                     loss = agent.loss(td_minibatch._asdict())
                     optimizer.zero_grad()
@@ -190,12 +277,16 @@ def train(
 
         duration = time.time() - t
         total_steps += num_epochs * num_steps
-        total_loss = total_loss / (num_epochs * num_update_epochs * num_minibatches)
+        total_loss = total_loss / (
+            num_epochs * args.num_update_epochs * args.num_minibatches
+        )
         sps = num_epochs * num_steps / duration
 
 
 # temporary fix to cuda memory OOM
-os.environ["XLA_PYTHON_CLIENT_ALLOCATOR"] = "platform"
+# os.environ["XLA_PYTHON_CLIENT_ALLOCATOR"] = "platform"
+# Configure JAX memory management
+
 
 xdata = []
 ydata = []
@@ -217,7 +308,7 @@ def progress(num_steps, metrics):
     plt.ylabel("reward per episode")
     plt.plot(xdata, ydata)
     print(xdata, ydata)
-    plt.savefig(f"learning/test/results/{backend}/plot_{num_steps}.png")
+    plt.savefig(f"learning/test/results/mjx/plot_{num_steps}.png")
 
 
 train(progress_fn=progress)

@@ -136,11 +136,11 @@ class MjSim(BaseSim):
                 self.model,
                 "finger/finger_tip",
             )
-            print(self.data.qfrc_passive)
+            # print(self.data.qfrc_passive)
 
-            if is_in_contact:
-                F = np.linalg.norm(css[0].w_wrench)
-                print(F)
+            # if is_in_contact:
+            #     F = np.linalg.norm(css[0].w_wrench)
+            #     print(F)
 
             # print(css)
             ss.step()

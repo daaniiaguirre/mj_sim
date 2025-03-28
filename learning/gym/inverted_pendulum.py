@@ -76,7 +76,11 @@ def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: 
     # wandb.log(
     #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
     # )
+<<<<<<< HEAD
     # # save checkpoints
+=======
+    # save checkpoints
+>>>>>>> f51c684989b3d078987e15fff9c5a5d7d2544360
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
     path = session_path / "checkpoints" / f"{current_step}"
@@ -131,9 +135,9 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-demo_video_frames = env.get_demo_video(
-    make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
-)
+# demo_video_frames = env.get_demo_video(
+#     make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
+# )
 
 # send demo video to wandb
-wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
