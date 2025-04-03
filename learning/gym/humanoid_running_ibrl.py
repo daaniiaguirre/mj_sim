@@ -233,22 +233,6 @@ env = wrap_env(env)
 # automatically convert between jax ndarrays and torch tensors:
 # env: gym.Env = Wrapper(env)
 
-# env: gym.Env = Wrapper(env, device=device)
-# env: gym.Env = torch_wrapper.TorchWrapper(env, device=device)
-
-# env.observation_space = gymnasium.spaces.Box(
-#     low=env.observation_space.low,
-#     high=env.observation_space.high,
-#     shape=env.observation_space.shape,
-#     dtype=np.float64,  # Explicitly set dtype
-# )
-# env.action_space = gymnasium.spaces.Box(
-#     low=env.action_space.low,
-#     high=env.action_space.high,
-#     shape=env.action_space.shape,
-#     dtype=np.float64,  # Explicitly set dtype
-# )
-
 
 print(f"Loading expert data from {args.expert_data_path}")
 # Load data into memory
@@ -396,7 +380,11 @@ agent_IBRL = IBRL(
     device=device,
 )
 # Configure and instantiate the RL trainer
-cfg = {"timesteps": 1_000_000, "headless": True}
+cfg = TD3_DEFAULT_CONFIG.copy()
+cfg["timesteps"] = 1_000_000
+cfg["headless"] = True
+cfg["experiment"]["checkpoint_interval"] = 1000
+
 # cfg = {"timesteps": 100000, "headless": True}
 
 # trainer = ParallelTrainer(cfg=cfg, env=env, agents=agent_IBRL)

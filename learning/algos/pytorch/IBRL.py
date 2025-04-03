@@ -200,8 +200,22 @@ class IBRL(Agent):
         else:
             self._state_preprocessor = self._empty_preprocessor
 
-        print(f"{len(self.expert_memory)=}")
-        print(f"{len(self.memory)=}")
+        self._backward_compatibility = tuple(
+            map(int, (torch.__version__.split(".")[:2]))
+        ) < (1, 9)
+
+        if self.action_space is not None:
+            self.clip_actions_min = torch.tensor(
+                self.action_space.low, device=self.device
+            )
+            self.clip_actions_max = torch.tensor(
+                self.action_space.high, device=self.device
+            )
+        print(f"{self.clip_actions_max=}")
+        print(f"{self.clip_actions_min=}")
+
+        # print(f"{len(self.expert_memory)=}")
+        # print(f"{len(self.memory)=}")
 
     def init(self, trainer_cfg: Optional[Dict[str, Any]] = None) -> None:
         """Initialize the agent"""
@@ -228,74 +242,18 @@ class IBRL(Agent):
                 "next_states",
                 "terminated",
             ]
-            # print(
-            #     "/////////////////////////////////////////////////////////////////////////"
-            # )
-            # exp_memory = postprocessing.MemoryFileIterator(
-            #     "/home/chen/Downloads/new/memories/expert_bc.csv"
-            # )
-            # print(
-            #     "/////////////////////////////////////////////////////////////////////////"
-            # )
-            # for k, data0 in exp_memory:
-            # # for k, data0 in exp_memory:
-            #     # self.expert_memory.add_samples(d)
-            #     keys = list(data0.keys())
-            #     for i in range(0, 10000):
-            #         self.memory.add_samples(
-            #             states=torch.Tensor(np.array(data0[keys[3]][i])),
-            #             actions=torch.Tensor(np.array(data0[keys[0]][i])),
-            #             rewards=torch.Tensor(np.array(data0[keys[2]][i])),
-            #             next_states=torch.Tensor(np.array(data0[keys[1]][i])),
-            #             terminated=torch.Tensor(np.array(data0[keys[4]][i])),
-            #         )
-            # # self.expert_memory.load("/home/chen/Downloads/memories/2000_new.pt")
-            # # self.memory.save("/home/chen/Downloads/memories", "csv")
-            # print("load memory successfully")
 
-            # create tensors in memory
-            # # self.expert_memory
-            # if self.expert_memory is not None:
-            #     self.expert_memory.create_tensor(
-            #         name="states", size=self.observation_space, dtype=torch.float32
-            #     )
-            #     self.expert_memory.create_tensor(
-            #         name="next_states", size=self.observation_space, dtype=torch.float32
-            #     )
-            #     self.expert_memory.create_tensor(
-            #         name="actions", size=self.action_space, dtype=torch.float32
-            #     )
-            #     self.expert_memory.create_tensor(
-            #         name="rewards", size=1, dtype=torch.float32
-            #     )
-            #     self.expert_memory.create_tensor(
-            #         name="terminated", size=1, dtype=torch.bool
-            #     )
-            self._tensors_names = [
-                "states",
-                "actions",
-                "rewards",
-                "next_states",
-                "terminated",
-            ]
-            # expert_memory = postprocessing.MemoryFileIterator(
-            #     "/home/chen/Downloads/new/memories/expert_bc.csv"
-            # )
-            # for j, data in expert_memory:
-            #     # self.expert_memory.add_samples(d)
-            #     keys = list(data.keys())
-            #     for i in range(0, 5000):
-            #         self.expert_memory.add_samples(
-            #             states=torch.Tensor(np.array(data[keys[3]][i])),
-            #             actions=torch.Tensor(np.array(data[keys[0]][i])),
-            #             rewards=torch.Tensor(np.array(data[keys[2]][i])),
-            #             next_states=torch.Tensor(np.array(data[keys[1]][i])),
-            #             terminated=torch.Tensor(np.array(data[keys[4]][i])),
-            #         )
-            # self.expert_memory.load("/home/chen/Downloads/memories/2000_new.pt")
-            # self.expert_memory.save("/home/chen/Downloads/memories", "csv")
+            # self._tensors_names = [
+            #     "states",
+            #     "actions",
+            #     "rewards",
+            #     "next_states",
+            #     "terminated",
+            # ]
+
             print("load expert memory successfully")
 
+        print("init 1")
         # clip noise bounds
         if self.action_space is not None:
             self.clip_actions_min = torch.tensor(
@@ -305,10 +263,12 @@ class IBRL(Agent):
                 self.action_space.high, device=self.device
             )
 
+        print("init 2")
         # backward compatibility: torch < 1.9 clamp method does not support tensors
         self._backward_compatibility = tuple(
             map(int, (torch.__version__.split(".")[:2]))
         ) < (1, 9)
+        print(self._backward_compatibility)
 
     def _select_act(self, obs: torch.Tensor, soft: bool, target: bool):
         if target:

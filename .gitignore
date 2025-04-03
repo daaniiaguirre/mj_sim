@@ -16,7 +16,7 @@ wandb/
 learning/data/*
 test.py
 runs/
-learning/tmp/
+learning/tmp/*.png
 humanoid_running_single_sim_dataset.npz
 
 

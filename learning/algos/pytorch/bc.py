@@ -1,5 +1,7 @@
 import copy
+import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
@@ -9,12 +11,22 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import tyro
+from brax import envs
 from skrl.agents.torch.td3 import TD3, TD3_DEFAULT_CONFIG
-from skrl.memories.torch import Memory
-from skrl.models.torch import Model
-from skrl.utils import postprocessing
+from skrl.envs.torch import load_isaacgym_env_preview4, wrap_env
+from skrl.memories.torch import Memory, RandomMemory
+from skrl.models.torch import DeterministicMixin, GaussianMixin, Model
+from skrl.resources.noises.torch import GaussianNoise, OrnsteinUhlenbeckNoise
+from skrl.trainers.torch import ParallelTrainer, SequentialTrainer
+from skrl.utils import postprocessing, set_seed
+from tqdm import tqdm
 
 from learning.algos.pytorch.base import Agent
+
+# from learning.algos.pytorch.BC import BC, BC_DEFAULT_CONFIG
+from learning.envs.humanoid_running import HumanoidRunning
+from utils.args import Args
 
 BC_DEFAULT_CONFIG = {
     "gradient_steps": 1,
@@ -140,6 +152,7 @@ class BC(Agent):
         Args:
             memory: Pre-populated memory buffer to load
         """
+
         self.expert_memory = memory
         self.expert_memory.create_tensor(
             name="states", size=self.observation_space, dtype=torch.float32
@@ -152,6 +165,29 @@ class BC(Agent):
         )
         self.expert_memory.create_tensor(name="rewards", size=1, dtype=torch.float32)
         self.expert_memory.create_tensor(name="terminated", size=1, dtype=torch.bool)
+        print("Loading in memory...")
+        for i in tqdm(range(len(memory["states"]))):
+            self.expert_memory.add_samples(
+                states=torch.tensor(
+                    memory["states"][i], dtype=torch.float32, device=self.device
+                ),
+                actions=torch.tensor(
+                    memory["actions"][i], dtype=torch.float32, device=self.device
+                ),
+                rewards=torch.tensor(
+                    memory["rewards"][i], dtype=torch.float32, device=self.device
+                ),
+                next_states=torch.tensor(
+                    memory["next_states"][i], dtype=torch.float32, device=self.device
+                ),
+                terminated=torch.tensor(
+                    # expert_data["dones"][i],
+                    # device=device,
+                    memory["dones"][i],
+                    # dtype=torch.int64,
+                    device=self.device,
+                ),
+            )
 
     def load_memory_from_file(
         self, path: Union[str, Path], format: str = "npz"
@@ -162,8 +198,9 @@ class BC(Agent):
             format: File format ('npz', 'pt', etc.)
         """
         if format == "npz":
-            data = np.load(path)[:1000]
-            memory = Memory()
+            data = np.load(path)
+
+            memory = RandomMemory(memory_size=len(data["states"]))
             memory.create_tensor(
                 name="states", size=self.observation_space, dtype=torch.float32
             )
@@ -177,15 +214,16 @@ class BC(Agent):
             memory.create_tensor(name="terminated", size=1, dtype=torch.bool)
 
             # Assuming data contains keys matching our tensor names
-            for i in range(len(data["observations"])):
+            for i in tqdm(range(len(data["states"]))):
                 memory.add_samples(
-                    states=torch.tensor(data["observations"][i], dtype=torch.float32),
+                    states=torch.tensor(data["states"][i], dtype=torch.float32),
                     actions=torch.tensor(data["actions"][i], dtype=torch.float32),
                     rewards=torch.tensor(data["rewards"][i], dtype=torch.float32),
                     next_states=torch.tensor(
-                        data["next_observations"][i], dtype=torch.float32
+                        data["next_states"][i], dtype=torch.float32
                     ),
-                    terminated=torch.tensor(data["dones"][i], dtype=torch.bool),
+                    terminated=torch.tensor(data["dones"][i]),
+                    # terminated=torch.tensor(data["dones"][i], dtype=torch.bool),
                 )
 
             self.expert_memory = memory
@@ -196,13 +234,13 @@ class BC(Agent):
         """Load memory from numpy arrays
         Args:
             data: Dictionary containing numpy arrays with keys:
-                  - 'observations'
+                  - 'states'
                   - 'actions'
                   - 'rewards'
-                  - 'next_observations'
+                  - 'next_states'
                   - 'dones'
         """
-        memory = Memory()
+        memory = RandomMemory()
         memory.create_tensor(
             name="states", size=self.observation_space, dtype=torch.float32
         )
@@ -215,14 +253,12 @@ class BC(Agent):
         memory.create_tensor(name="rewards", size=1, dtype=torch.float32)
         memory.create_tensor(name="terminated", size=1, dtype=torch.bool)
 
-        for i in range(len(data["observations"])):
+        for i in range(len(data["states"])):
             memory.add_samples(
-                states=torch.tensor(data["observations"][i], dtype=torch.float32),
+                states=torch.tensor(data["states"][i], dtype=torch.float32),
                 actions=torch.tensor(data["actions"][i], dtype=torch.float32),
                 rewards=torch.tensor(data["rewards"][i], dtype=torch.float32),
-                next_states=torch.tensor(
-                    data["next_observations"][i], dtype=torch.float32
-                ),
+                next_states=torch.tensor(data["next_states"][i], dtype=torch.float32),
                 terminated=torch.tensor(data["dones"][i], dtype=torch.bool),
             )
 
@@ -446,3 +482,29 @@ class BC(Agent):
                     "Learning / Policy learning rate",
                     self.policy_scheduler.get_last_lr()[0],
                 )
+
+
+class BCmodel(DeterministicMixin, Model):
+    def __init__(
+        self,
+        observation_space,
+        action_space,
+        device,
+        clip_actions=False,
+        dropout_rate=0.3,
+    ):
+        Model.__init__(self, observation_space, action_space, device)
+        DeterministicMixin.__init__(self, clip_actions)
+
+        self.net = nn.Sequential(
+            nn.Linear(self.num_observations, 64),
+            nn.Dropout(dropout_rate),
+            nn.ELU(),
+            nn.Linear(64, 32),
+            nn.Dropout(dropout_rate),
+            nn.ELU(),
+            nn.Linear(32, self.num_actions),
+        )
+
+    def compute(self, inputs, role):
+        return self.net(inputs["states"]), {}
