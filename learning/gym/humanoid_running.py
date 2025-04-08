@@ -64,15 +64,15 @@ def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: 
 
     # env: HumanoidRunning = envs.get_environment(args.env_name)
 
-    cp_frames = env.get_demo_video(
-        make_inference_fn=make_inference_fn,
-        params=(running_stats, policy_net),
-        eval_env=check_point_eval_env,
-    )
+    # cp_frames = env.get_demo_video(
+    #     make_inference_fn=make_inference_fn,
+    #     params=(running_stats, policy_net),
+    #     eval_env=check_point_eval_env,
+    # )
 
-    wandb.log(
-        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
-    )
+    # wandb.log(
+    #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+    # )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
@@ -128,9 +128,12 @@ wandb.log(metrics)
 model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
-demo_video_frames = env.get_demo_video(
-    make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
-)
+# demo_video_frames = env.get_demo_video(
+#     make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
+# )
 
-# send demo video to wandb
-wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+# # send demo video to wandb
+# wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+
+# Close wandb session
+session.finish()

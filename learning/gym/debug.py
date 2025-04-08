@@ -1,144 +1,138 @@
+import functools
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Callable
+
 import jax
-import mujoco
-import mujoco.mjx as mjx
-from brax import State, System
-from brax.envs.base import PipelineEnv
-from brax.io import mjcf
-from jax import numpy as jp
+import tyro
+from brax import envs
+from brax.io import model
+from brax.training.agents.ppo import train as ppo
+from flax.training import orbax_utils
+from orbax import checkpoint as ocp
+
+import wandb
+from learning.algos.flax.td3.train_bu import train
+from learning.envs.humanoid_running import HumanoidRunning
+from utils.args import Args
+from utils.learning import create_data_directory
 
 
-class UpscaledDataCollection(PipelineEnv):
-    def __init__(
-        self,
-        **kwargs,
-    ):
-        self.sys = self.init()
+@dataclass(frozen=True)
+class HumanoidRunningArgs(Args):
+    """
+    Configuration arguments for training and environment setup.
+    """
 
-        # the number of times to step the physics pipeline for each environment step
-        physics_steps_per_control_step = 5
-        kwargs["n_frames"] = kwargs.get("n_frames", physics_steps_per_control_step)
-        kwargs["backend"] = "mjx"
+    env_name: str = "debug"
 
-        super().__init__(self.sys, **kwargs)
-
-    def init(self) -> System:
-        _XML = """
-        <mujoco>
-            <worldbody>
-                <light name="top" pos="0 0 1"/>
-                
-                <!-- Floor -->
-                <geom pos="0 0 -10" name="floor" type="plane" size="2 2 .1" rgba="0.8 0.8 0.8 1"/>
-
-                <!-- Box lying on the floor -->
-                <body name="box" pos="0 0 2">
-                    <joint name="swing" type="hinge" axis="1 -1 0" pos="-.2 -.2 -.2"/>
-                    <geom name="box_geom" type="box" size=".2 .2 .2" rgba="1 0 0 1"/>
-                </body>
-            </worldbody>
-        </mujoco>
-        """
-
-        mj_model = mujoco.MjModel.from_xml_string(_XML)
-        return mjcf.load_model(mj_model)
-
-    def reset(self, rng):
-        """Reset the environment for multiple parallel simulations."""
-
-        @jax.vmap
-        def _reset(rng):
-            qpos = self.sys.qpos0  # Initial positions (e.g., box height)
-            qvel = jp.zeros(self.sys.nv)  # Initial velocities
-            data = self.pipeline_init(qpos, qvel)
-            return State(data, jp.array(0), jp.array(0), jp.array(False), None)
-
-        return _reset(rng)
-
-    @jax.vmap
-    def step(self, state: State, action: jp.ndarray) -> State:
-        """Step the environment for one time step in parallel."""
-        data0 = state.pipeline_state
-        data = self.pipeline_step(data0, action)
-        return state.replace(
-            pipeline_state=data,
-            obs=jp.array(0),
-            reward=jp.array(0),
-            done=jp.array(False),
-        )
+    # algo: Callable = train
+    algo: Callable = ppo.train
+    """Algorithm to use for training."""
 
 
-def domain_randomize(sys, rng):
-    """Randomizes the mjx.Model."""
+args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
-    @jax.vmap
-    def rand(rng):
-        _, key = jax.random.split(rng, 2)
-        # friction
-        friction = jax.random.uniform(key, (1,), minval=0.6, maxval=1.4)
-        friction = sys.geom_friction.at[:, 0].set(friction)
-        # actuator
-        _, key = jax.random.split(key, 2)
-        gain_range = (-5, 5)
-        param = (
-            jax.random.uniform(key, (1,), minval=gain_range[0], maxval=gain_range[1])
-            + sys.actuator_gainprm[:, 0]
-        )
-        gain = sys.actuator_gainprm.at[:, 0].set(param)
-        bias = sys.actuator_biasprm.at[:, 1].set(-param)
-        return friction, gain, bias
+session = wandb.init(
+    # set the wandb project where this run will be logged
+    project=args.env_name,
+    # track hyperparameters and run metadata
+    config=args,
+)
 
-    friction, gain, bias = rand(rng)
-    # print("friction", friction)
+# save path init
+session_path = create_data_directory(
+    environment_name=args.env_name, session_name=session.name
+)
 
-    in_axes = jax.tree_util.tree_map(lambda x: None, sys)
-    in_axes = in_axes.tree_replace(
-        {
-            "geom_friction": 0,
-            "actuator_gainprm": 0,
-            "actuator_biasprm": 0,
-        }
+# register enfironment
+envs.register_environment(args.env_name, HumanoidRunning)
+env: HumanoidRunning = envs.get_environment(args.env_name)
+
+# define the jit reset/step functions
+jit_reset = jax.jit(env.reset)
+jit_step = jax.jit(env.step)
+
+check_point_eval_env: HumanoidRunning = envs.get_environment(args.env_name)
+
+
+def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: tuple):
+    """
+    A user-defined callback function that can be used for saving
+    policy checkpoints
+    """
+    running_stats, policy_net, value_net = params[0], params[1].policy, params[1].value
+
+    # env: HumanoidRunning = envs.get_environment(args.env_name)
+
+    cp_frames = env.get_demo_video(
+        make_inference_fn=make_inference_fn,
+        params=(running_stats, policy_net),
+        eval_env=check_point_eval_env,
     )
 
-    sys = sys.tree_replace(
-        {
-            "geom_friction": friction,
-            "actuator_gainprm": gain,
-            "actuator_biasprm": bias,
-        }
+    wandb.log(
+        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
     )
+    # save checkpoints
+    orbax_checkpointer = ocp.PyTreeCheckpointer()
+    save_args = orbax_utils.save_args_from_target(params)
+    path = session_path / "checkpoints" / f"{current_step}"
+    orbax_checkpointer.save(path, params, force=True, save_args=save_args)
 
-    return sys, in_axes
+
+def evaluation_callback(num_steps: int, metrics: dict):
+    """
+    A user-defined callback function for reporting/plotting metrics
+    """
+    times.append(datetime.now())
+    wandb.log(metrics)
 
 
-env = UpscaledDataCollection()
+# define training function
+train_fn = functools.partial(
+    args.algo,
+    num_timesteps=args.num_timesteps,
+    num_evals=args.num_evals,
+    reward_scaling=args.reward_scaling,
+    episode_length=args.episode_length,
+    normalize_observations=args.normalize_observations,
+    action_repeat=args.action_repeat,
+    unroll_length=args.unroll_length,
+    num_minibatches=args.num_minibatches,
+    num_updates_per_batch=args.num_updates_per_batch,
+    discounting=args.discounting,
+    learning_rate=args.learning_rate,
+    entropy_cost=args.entropy_cost,
+    num_envs=args.num_envs,
+    batch_size=args.batch_size,
+    seed=args.seed,
+    policy_params_fn=checkpoint_callback,
+)
 
-seed: int = 1
-n_timesteps: int = 10
-n_sims = 1
+times = [datetime.now()]
 
-rng = jax.random.PRNGKey(seed)
-rng = jax.random.split(rng, n_sims)
-# batched_sys, _ = domain_randomize(env.sys, rng)
 
-# Make model, data, and renderer
-mj_model = env.sys.mj_model
-mj_data = mujoco.MjData(mj_model)
+# train the algorithm
+make_inference_fn, params, metrics = train_fn(
+    environment=env, progress_fn=evaluation_callback
+)
 
-mjx_model = mjx.put_model(mj_model)
-mjx_data = mjx.put_data(mj_model, mj_data)
+# add the training time and JIT time to metrics
+metrics["time to jit"] = times[1].second - times[0].second
+metrics["time to train"] = times[-1].second - times[1].second
 
-batch = jax.vmap(lambda rng: mjx_data.replace(qpos=jax.random.uniform(rng, (1,))))(rng)
+# upload all metrics along with times
+wandb.log(metrics)
 
-for i in range(n_timesteps):
-    jit_step = jax.jit(jax.vmap(mjx.step, in_axes=(None, 0)))
-    batch: mjx.Data = jit_step(mjx_model, batch)
+# save model
+model.save_params(session_path / "model", params)
 
-    quit()
+# generate a short video demonstrating the capabilities of the policy
+demo_video_frames = env.get_demo_video(
+    make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
+)
 
-    # see shape of batch
-    print("shape of batch data: ", batch.geom_xpos.shape)
-
-# load the batched mjx.Data back into mj
-batched_mj_data = mjx.get_data(mj_model, batch)
-# display values in batch
-print([d.qpos for d in batched_mj_data])
+# send demo video to wandb
+wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})

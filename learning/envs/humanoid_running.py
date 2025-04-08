@@ -1,5 +1,6 @@
 from typing import Callable, List, Sequence
 
+import flax
 import jax
 import mujoco
 import mujoco as mj
@@ -10,6 +11,25 @@ from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils import epath
 from jax import numpy as jp
+
+
+@flax.struct.dataclass
+class ActionSpec:
+    high: jp.ndarray
+    low: jp.ndarray
+    shape: tuple
+
+    def clip(self, actions: jp.ndarray) -> jp.ndarray:
+        """Clip actions to the valid range."""
+        return jp.clip(actions, self.low, self.high)
+
+    def scale(self, normalized_actions: jp.ndarray) -> jp.ndarray:
+        """Scale actions from [-1, 1] range to environment's actual range."""
+        return self.low + (normalized_actions + 1.0) * (self.high - self.low) / 2.0
+
+    def normalize(self, actions: jp.ndarray) -> jp.ndarray:
+        """Normalize actions to [-1, 1] range."""
+        return 2.0 * (actions - self.low) / (self.high - self.low) - 1.0
 
 
 class HumanoidRunning(PipelineEnv):
@@ -63,14 +83,24 @@ class HumanoidRunning(PipelineEnv):
             exclude_current_positions_from_observation
         )
 
-        # debug #############################################
-
-        d = mj.MjData(self.mj_model)
-        mj.mj_step(self.mj_model, d)
-
         # Calculate observation size manually
         self._observation_size = self._calculate_observation_size()
-        self._action_size = self.sys.nu  # This is safe to access
+
+        # Get action ranges from MJCF model
+        ctrl_range = self.sys.mj_model.actuator_ctrlrange
+        self._action_spec = ActionSpec(
+            high=jp.array(ctrl_range[:, 1])
+            if ctrl_range.size > 0
+            else jp.ones(self.sys.nu),
+            low=jp.array(ctrl_range[:, 0])
+            if ctrl_range.size > 0
+            else -jp.ones(self.sys.nu),
+            shape=(self.sys.nu,),
+        )
+
+    @property
+    def action_spec(self) -> ActionSpec:
+        return self._action_spec
 
     def _calculate_observation_size(self) -> int:
         """Correct observation size calculation matching Brax's implementation"""
@@ -85,12 +115,10 @@ class HumanoidRunning(PipelineEnv):
         """Safe observation size access that doesn't trigger pipeline init."""
         return self._observation_size
 
-    @property
-    def action_size(self) -> int:
-        """Safe action size access."""
-        return self._action_size
-
-    # debug - end ###############################################
+    # @property
+    # def action_size(self) -> int:
+    #     """Safe action size access."""
+    #     return self._action_size
 
     def reset(self, rng: jp.ndarray) -> State:
         """
