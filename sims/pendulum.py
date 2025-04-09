@@ -2,44 +2,11 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
+import numpy as np
 from dm_control import mjcf
 
-from robots.base_robot import BaseRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
-from utils.mj import (
-    RobotInfo,
-    get_contact_states,
-)
-
-
-class HandE(BaseRobot):
-    def __init__(self, model: mj.MjModel, data: mj.MjData):
-        super().__init__()
-        self._model = model
-        self._data = data
-        self._name = "hande"
-        self._info = RobotInfo(self._model, self._name)
-
-    @property
-    def name(self) -> str:
-        return self._name
-
-    @property
-    def model(self) -> mj.MjModel:
-        return self._model
-
-    @property
-    def data(self) -> mj.MjData:
-        return self._data
-
-    @property
-    def info(self) -> RobotInfo:
-        return self._info
-
-    @property
-    def step(self) -> None:
-        return
 
 
 class MjSim(BaseSim):
@@ -81,7 +48,23 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
+        m = 1
+        l = 1
+        g = 9.82
+        kp = 10
+        kd = 10
+        theta_d = 0
+        dtheta_d = 0
         while True:
+            theta = self.data.joint(0).qpos
+            dtheta = self.data.joint(0).qvel
+            tau = (
+                -m * l * np.sin(theta) * g
+                + kp * (theta_d - theta)
+                + kd * (dtheta_d - dtheta)
+            )
+            self.data.actuator(0).ctrl = tau
+            print(theta, dtheta)
             ss.step()
 
     @property
@@ -95,6 +78,7 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            self.data.joint(0).qpos = 1.0
 
 
 if __name__ == "__main__":

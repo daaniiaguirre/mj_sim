@@ -1306,6 +1306,8 @@ def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, 
     contact_states = []
 
     for i in range(data.ncon):
+        if not i:
+            return contact_states
         contact = data.contact[i]
         geom1_name = id2name(model, contact.geom1, ObjType.GEOM)
         geom2_name = id2name(model, contact.geom2, ObjType.GEOM)

@@ -250,7 +250,6 @@ class ShadowHand(BaseRobot):
     def info(self) -> RobotInfo:
         return self._info
 
-
     def step(self) -> None:
         if self._task_queue:
             ctrl_target = self._task_queue.popleft()
@@ -267,7 +266,7 @@ if __name__ == "__main__":
 
             sh = ShadowHand(self._model, self._data)
 
-            sh.info.print()
+            print(sh.info)
 
         def init(self) -> Tuple[mj.MjModel, mj.MjData]:
             # root
@@ -277,7 +276,7 @@ if __name__ == "__main__":
             scene = mjcf.from_path(_XML_SCENE)
 
             # shadow hand path
-            _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
+            _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/left_hand.xml")
             shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
             scene.attach(shadow_hand)
