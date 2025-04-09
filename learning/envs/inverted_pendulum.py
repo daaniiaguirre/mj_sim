@@ -1,5 +1,6 @@
 from typing import Callable, List, Sequence
 
+import flax
 import jax
 import mujoco
 import mujoco as mj
@@ -10,9 +11,27 @@ from brax.base import System
 from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from dm_control import mjcf as dm_mjcf
-from etils import epath
 from etils.epath import Path
 from jax import numpy as jp
+
+
+@flax.struct.dataclass
+class ActionSpec:
+    high: jp.ndarray
+    low: jp.ndarray
+    shape: tuple
+
+    def clip(self, actions: jp.ndarray) -> jp.ndarray:
+        """Clip actions to the valid range."""
+        return jp.clip(actions, self.low, self.high)
+
+    def scale(self, normalized_actions: jp.ndarray) -> jp.ndarray:
+        """Scale actions from [-1, 1] range to environment's actual range."""
+        return self.low + (normalized_actions + 1.0) * (self.high - self.low) / 2.0
+
+    def normalize(self, actions: jp.ndarray) -> jp.ndarray:
+        """Normalize actions to [-1, 1] range."""
+        return 2.0 * (actions - self.low) / (self.high - self.low) - 1.0
 
 
 class InvertedPendulum(PipelineEnv):
@@ -34,10 +53,10 @@ class InvertedPendulum(PipelineEnv):
         sys = self.init()
 
         # Physics parameters
-        mj_model = sys.mj_model
-        mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
-        mj_model.opt.iterations = 6
-        mj_model.opt.ls_iterations = 6
+        self.mj_model = sys.mj_model
+        self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
+        self.mj_model.opt.iterations = 6
+        self.mj_model.opt.ls_iterations = 6
 
         # Step configuration
         physics_steps_per_control_step = 5
@@ -45,6 +64,33 @@ class InvertedPendulum(PipelineEnv):
         kwargs["backend"] = "mjx"
 
         super().__init__(sys, **kwargs)
+
+        # Calculate observation size manually
+        self._observation_size = self._calculate_observation_size()
+
+        # Get action ranges from MJCF model
+        ctrl_range = self.sys.mj_model.actuator_ctrlrange
+        self._action_spec = ActionSpec(
+            high=jp.array(ctrl_range[:, 1])
+            if ctrl_range.size > 0
+            else jp.ones(self.sys.nu),
+            low=jp.array(ctrl_range[:, 0])
+            if ctrl_range.size > 0
+            else -jp.ones(self.sys.nu),
+            shape=(self.sys.nu,),
+        )
+
+    def _calculate_observation_size(self) -> int:
+        """Correct observation size calculation matching Brax's implementation"""
+        d = mj.MjData(self.mj_model)
+        mj.mj_step(self.mj_model, d)
+        o_size = len(self._get_obs(d, jp.zeros(self.mj_model.na)))
+        del d
+        return o_size
+
+    @property
+    def action_spec(self) -> ActionSpec:
+        return self._action_spec
 
     def init(self) -> System:
         # root

@@ -9,7 +9,6 @@ from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import (
     RobotInfo,
-    get_contact_states,
 )
 
 
@@ -81,7 +80,21 @@ class MjSim(BaseSim):
         return m, d
 
     def spin(self, ss: SimSync):
+        episode_data = {
+            "states": [],
+            "actions": [],
+            "next_states": [],
+            "rewards": [],
+            "dones": [],
+            "metrics": [],
+        }
         while True:
+            episode_data["states"].append(state.obs)
+            episode_data["actions"].append(ctrl)
+            episode_data["next_states"].append(next_state.obs)
+            episode_data["rewards"].append(next_state.reward)
+            episode_data["dones"].append(next_state.done)
+            episode_data["metrics"].append(next_state.metrics)
             ss.step()
 
     @property

@@ -1,51 +1,26 @@
 import collections
-import copy
-import functools
-import itertools
-import json
-import math
 import os
 import sys
-import time
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Any, Callable, Dict, Optional, Sequence
 
-import gym
 import gymnasium
-import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 import tyro
 from brax import envs
-from brax.envs.wrappers import gym as gym_wrapper
-from brax.envs.wrappers import torch as torch_wrapper
-from brax.io import metrics
-from brax.training.agents.ppo import train as ppo
-from gymnasium.spaces import Box
-from IPython.display import clear_output
-from skrl.agents.torch.ddpg import DDPG, DDPG_DEFAULT_CONFIG
-from skrl.agents.torch.ppo import PPO, PPO_DEFAULT_CONFIG
-from skrl.agents.torch.td3 import TD3, TD3_DEFAULT_CONFIG
-from skrl.envs.torch import load_isaacgym_env_preview4, wrap_env
-from skrl.envs.wrappers.torch import Wrapper
+from skrl.agents.torch.td3 import TD3_DEFAULT_CONFIG
+from skrl.envs.torch import wrap_env
 from skrl.memories.torch import RandomMemory
-from skrl.memories.torch.base import Memory
 
 # Import the skrl components to build the RL system
-from skrl.models.torch import DeterministicMixin, GaussianMixin, Model
-from skrl.resources.noises.torch import GaussianNoise, OrnsteinUhlenbeckNoise
-from skrl.resources.preprocessors.torch import RunningStandardScaler
-from skrl.resources.schedulers.torch import KLAdaptiveRL
-from skrl.trainers.torch import ParallelTrainer, SequentialTrainer
-from skrl.utils import postprocessing, set_seed
-from torch import optim
+from skrl.models.torch import DeterministicMixin, Model
+from skrl.resources.noises.torch import GaussianNoise
+from skrl.trainers.torch import SequentialTrainer
+from skrl.utils import set_seed
 from tqdm import tqdm
 
 from learning.algos.pytorch.IBRL import IBRL
-from learning.algos.pytorch.ppo_gae import Agent
 from learning.envs.humanoid_running import HumanoidRunning
 
 # from learning.test.test import Agent
@@ -193,7 +168,7 @@ class HumanoidRunningPytorchArgs(Args):
     memory_size: int = 100_000
     expert_memory_size: int = 5_000
 
-    expert_data_path: str = "humanoid_running_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
+    expert_data_path: str = "learning/tmp/humanoid_running_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
 
 
 args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)
@@ -368,6 +343,7 @@ cfg_td3["learning_starts"] = 100  # 30000
 # logging to TensorBoard and write checkpoints each 25 and 1000 timesteps respectively
 cfg_td3["experiment"]["write_interval"] = 50
 cfg_td3["experiment"]["checkpoint_interval"] = 2000
+cfg_td3["experiment"]["wandb"] = True
 
 agent_IBRL = IBRL(
     models=models_td3,
