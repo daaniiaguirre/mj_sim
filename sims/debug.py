@@ -13,42 +13,11 @@ from utils.mj import (
 )
 
 
-class HandE(BaseRobot):
-    def __init__(self, model: mj.MjModel, data: mj.MjData):
-        super().__init__()
-        self._model = model
-        self._data = data
-        self._name = "hande"
-        self._info = RobotInfo(self._model, self._name)
-
-    @property
-    def name(self) -> str:
-        return self._name
-
-    @property
-    def model(self) -> mj.MjModel:
-        return self._model
-
-    @property
-    def data(self) -> mj.MjData:
-        return self._data
-
-    @property
-    def info(self) -> RobotInfo:
-        return self._info
-
-    @property
-    def step(self) -> None:
-        return
-
-
 class MjSim(BaseSim):
     def __init__(self):
         super().__init__()
 
         self._model, self._data = self.init()
-
-        self.hande = HandE(self._model, self._data)
 
         self.tasks = [self.spin]
 
@@ -75,14 +44,6 @@ class MjSim(BaseSim):
 
     def spin(self, ss: SimSync):
         while True:
-            in_contact, css = get_contact_states(self._data, self._model, "prop")
-            if in_contact:
-                p = css[0].pos
-                n = css[0].normal
-                d = css[0].dist
-                print(n, n * d, p, (p - n * d), (p + n * d))
-                p -= n * d
-                print("{:.5f}".format(p[2]), "{:.5f}".format(css[0].pos[2]), "{:.5f}".format(css[0].dist),len(css))
             ss.step()
 
     @property
