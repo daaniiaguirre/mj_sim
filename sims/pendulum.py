@@ -47,7 +47,14 @@ class MjSim(BaseSim):
 
         return m, d
 
-    def spin(self, ss: SimSync):
+    def get_o(self) -> np.ndarray:
+        theta = self.data.joint(0).qpos
+        dtheta = self.data.joint(0).qvel
+        return np.concatenate([theta, dtheta])
+
+    def get_a(self) -> float:
+        theta = self.data.joint(0).qpos
+        dtheta = self.data.joint(0).qvel
         m = 1
         l = 1
         g = 9.82
@@ -55,21 +62,84 @@ class MjSim(BaseSim):
         kd = 10
         theta_d = 0
         dtheta_d = 0
+        tau = (
+            -m * l * np.sin(theta) * g
+            + kp * (theta_d - theta)
+            + kd * (dtheta_d - dtheta)
+        )
+        return tau
+
+    def get_r(self) -> float:
+        self._control_cost_weight = 0.01
+        self._balance_reward_weight = 1.0
+        self._velocity_penalty_weight = 0.1
+        theta = self.data.joint(0).qpos
+        dtheta = self.data.joint(0).qvel
+
+        balance_reward = self._balance_reward_weight * np.cos(theta)
+
+        # Penalty for angular velocity (want to minimize swinging)
+        velocity_penalty = self._velocity_penalty_weight * np.square(dtheta)
+
+        a = self.get_a()
+
+        # Control cost
+        ctrl_cost = self._control_cost_weight * np.sum(np.square(a))
+
+        total_reward = balance_reward - velocity_penalty - ctrl_cost
+
+        return total_reward
+
+    def get_d(self) -> int:
+        return 0
+
+    def spin(self, ss: SimSync):
         i = 0
-        while i < 1000:
-            theta = self.data.joint(0).qpos
-            dtheta = self.data.joint(0).qvel
-            tau = (
-                -m * l * np.sin(theta) * g
-                + kp * (theta_d - theta)
-                + kd * (dtheta_d - dtheta)
-            )
-            self.data.actuator(0).ctrl = tau
-            print(theta, dtheta)
+
+        episode_data = {
+            "states": [],
+            "actions": [],
+            "next_states": [],
+            "rewards": [],
+            "dones": [],
+            "metrics": [],
+        }
+
+        while True:
+            o = self.get_o()
+            a = self.get_a()
+
+            self.data.actuator(0).ctrl = a
+
             ss.step()
+
+            o2 = self.get_o()
+
+            r = self.get_r()
+
+            d = self.get_d()
+
+            episode_data["states"].append(o)
+            episode_data["actions"].append(a)
+            episode_data["next_states"].append(o2)
+            episode_data["rewards"].append(r)
+            episode_data["dones"].append(d)
             i += 1
-            if i % 100 == 0:
-                self.data.joint(0).qpos = np.random.random()
+            if i % 1000 == 0:
+                self.data.joint(0).qpos = np.random.uniform(-1, 1)
+            if i > 10_000:
+                break
+
+        dataset = {
+            "states": np.array(episode_data["states"]),
+            "actions": np.array(episode_data["actions"]),
+            "next_states": np.array(episode_data["next_states"]),
+            "rewards": np.array(episode_data["rewards"]),
+            "dones": np.array(episode_data["dones"]),
+        }
+        output_path = "tmp/pendulum_single_sim_dataset.npz"
+        np.savez(output_path, **dataset)
+        exit()
 
     @property
     def data(self) -> mj.MjData:

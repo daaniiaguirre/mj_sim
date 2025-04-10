@@ -10,6 +10,8 @@ from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import (
     ObjType,
+    get_bodies_in_contact,
+    get_geoms_in_contact,
     get_pose,
 )
 
@@ -31,16 +33,13 @@ class MjSim(BaseSim):
 
         # Scene path
         _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
-        _XML_SCENE = Path(_MJ_SIM / "assets/props/nrc.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
         # Set solver parameters
-        scene.option.o_solref = [0.00000001, 4]
+        # scene.option.o_solref = [0.00000001, 4]
 
         # Load shadow hands
-        _XML_INSPIRE_HAND_RIGHT = Path(
-            _MJ_SIM / "assets/inspire_hand/inspire_hand_right.xml"
-        )
+        _XML_INSPIRE_HAND_RIGHT = Path(_MJ_SIM / "assets/inspire_hand/rh.xml")
         _XML_INSPIRE_HAND_LEFT = Path(
             _MJ_SIM / "assets/inspire_hand/inspire_hand_left.xml"
         )
@@ -60,8 +59,10 @@ class MjSim(BaseSim):
         left_hand.pos = [-0.5, 0.3, 0.3]
         del right_hand.quat
         del left_hand.quat
-        right_hand.axisangle = [1, 0, 0, np.pi]
-        left_hand.axisangle = [1, 0, 0, np.pi]
+        right_hand.euler = [3.14, 0, 1.57]
+        left_hand.euler = [0, 0, -1.57]
+        # right_hand.axisangle = [1, 0, 0, np.pi]
+        # left_hand.axisangle = [1, 0, 0, np.pi]
 
         # Add free joints
         right_hand.add("freejoint")
@@ -73,7 +74,6 @@ class MjSim(BaseSim):
             name="right_mocap",
             mocap="true",
             pos=right_hand.pos,
-            # quat=left_hand.quat,
         ).add(
             "geom",
             name="right_mocap",
@@ -98,21 +98,45 @@ class MjSim(BaseSim):
         )
 
         # Add weld constraints
-        # scene.equality.add(
-        #     "weld",
-        #     name="weld_right_mocap",
-        #     body1="right_mocap",
-        #     body2=f"{inspire_hand_right.model}/R_hand_base_link",
-        #     solref="0.00000001 1",
-        # )
+        scene.equality.add(
+            "weld",
+            name="weld_right_mocap",
+            body1="right_mocap",
+            body2=f"{inspire_hand_right.model}/R_hand_base_link",
+            solref="0.00000001 1",
+        )
 
-        # scene.equality.add(
-        #     "weld",
-        #     name="weld_left_mocap",
-        #     body1="left_mocap",
-        #     body2=f"{inspire_hand_left.model}/L_hand_base_link",
-        #     solref="0.00000001 1",
-        # )
+        scene.equality.add(
+            "weld",
+            name="weld_left_mocap",
+            body1="left_mocap",
+            body2=f"{inspire_hand_left.model}/L_hand_base_link",
+            solref="0.00000001 1",
+        )
+
+        # add props:
+        # <body name="box" pos="-0.2 -0.15 0.1">
+        #     <geom name="box_geom" type="box" size="0.025 0.025 0.025" solref="0.000001 1" />
+        #     <!-- <freejoint/> -->
+        # </body>
+        # <body name="base" pos="-0.2 0.15 0">
+        #     <!-- <freejoint /> -->
+        #     <geom type="box" size="0.075 0.075 0.005"  pos="0 0 0.01"/>
+        #     <geom type="box" size="0.00625 0.075 0.01" pos="-0.06875 0 0.025" />
+        #     <geom type="box" size="0.00625 0.075 0.01" pos="0.06875 0 0.025" />
+        #     <geom type="box" size="0.075 0.00625 0.01" pos="0 -0.06875 0.025" />
+        #     <geom type="box" size="0.075 0.00625 0.01" pos="0 0.06875 0.025" />
+        # </body>
+        box = scene.worldbody.add("body", name="box", pos="-0.2 -0.15 0.1")
+        box.add("geom", name="box_geom", type="box", size="0.025 0.025 0.025")
+        box.add("freejoint")
+
+        base = scene.worldbody.add("body", name="base", pos="-0.2 0.15 0")
+        base.add("geom", type="box", size="0.075 0.075 0.005", pos="0 0 0.01")
+        base.add("geom", type="box", size="0.00625 0.075 0.01", pos="-0.06875 0 0.025")
+        base.add("geom", type="box", size="0.00625 0.075 0.01", pos="0.06875 0 0.025")
+        base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 -0.06875 0.025")
+        base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 0.06875 0.025")
 
         # Create model and data
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
@@ -146,7 +170,9 @@ class MjSim(BaseSim):
             )
 
         if key is glfw.KEY_PERIOD:
-            pass
+            print(get_geoms_in_contact(self.data, self.model))
+            print(get_bodies_in_contact(self.data, self.model))
+            # quit()
 
 
 if __name__ == "__main__":
