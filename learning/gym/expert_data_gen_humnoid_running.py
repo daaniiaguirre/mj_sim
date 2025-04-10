@@ -122,7 +122,7 @@ for name in metric_names:
     dataset[name] = np.array([m[name] for m in all_metrics])
 
 # Save dataset
-output_path = "humanoid_running_single_sim_dataset.npz"
+output_path = "tmp/humanoid_running_single_sim_dataset.npz"
 np.savez(output_path, **dataset)
 print(f"Dataset saved to {output_path}")
 print(f"Collected {len(all_states)} transitions across {n_episodes} episodes")

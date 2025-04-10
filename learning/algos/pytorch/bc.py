@@ -27,6 +27,7 @@ from learning.algos.pytorch.base import Agent
 # from learning.algos.pytorch.BC import BC, BC_DEFAULT_CONFIG
 from learning.envs.humanoid_running import HumanoidRunning
 from utils.args import Args
+from utils.learning import is_memory_bank_valid
 
 BC_DEFAULT_CONFIG = {
     "gradient_steps": 1,
@@ -198,6 +199,9 @@ class BC(Agent):
             format: File format ('npz', 'pt', etc.)
         """
         if format == "npz":
+            if not is_memory_bank_valid(path):
+                return
+
             data = np.load(path)
 
             memory = RandomMemory(memory_size=len(data["states"]))

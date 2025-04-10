@@ -134,7 +134,7 @@ class MjSim(BaseSim):
             "states": np.array(episode_data["states"]),
             "actions": np.array(episode_data["actions"]),
             "next_states": np.array(episode_data["next_states"]),
-            "rewards": np.array(episode_data["rewards"]),
+            "rewards": np.array(episode_data["rewards"]).flatten(),
             "dones": np.array(episode_data["dones"]),
         }
         output_path = "tmp/pendulum_single_sim_dataset.npz"

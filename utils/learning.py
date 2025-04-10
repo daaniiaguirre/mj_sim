@@ -5,7 +5,9 @@ from typing import Callable, Dict, List, Tuple, Union
 import jax
 import mujoco as mj
 import mujoco.mjx as mjx
+import numpy
 import numpy as np
+import numpy.lib.npyio
 from brax import envs
 from brax.io import model
 from brax.training.acme.running_statistics import RunningStatisticsState
@@ -16,6 +18,60 @@ from utils.args import Args
 StepData = collections.namedtuple(
     "StepData", ("observation", "logits", "action", "reward", "done", "truncation")
 )
+
+
+def is_memory_bank_valid(
+    memory_bank: Union[np.lib.npyio.NpzFile, str, Path],
+    expected_keys: list = ["states", "actions", "next_states", "rewards", "dones"],
+    expected_array_dims: list = [2, 2, 2, 1, 1],
+) -> bool:
+    """
+    Validate the structure of a reinforcement learning memory bank.
+
+    Args:
+        memory_bank: Either an NpzFile object or path to .npz file containing the memory bank
+        expected_keys: List of expected keys in the memory bank
+        expected_array_dims: List of expected array dimensions for each key
+
+    Returns:
+        bool: True if memory bank is valid
+
+    Raises:
+        ValueError: If memory bank is invalid with detailed error message
+    """
+    # Load the data if path is provided
+    if isinstance(memory_bank, (str, Path)):
+        memory_bank = np.load(memory_bank, allow_pickle=True)
+
+    memory_bank_keys = list(memory_bank.keys())
+
+    # Check if all expected keys are present
+    missing_keys = [key for key in expected_keys if key not in memory_bank_keys]
+    if missing_keys:
+        raise ValueError(
+            f"Memory bank is missing required keys: {missing_keys}. "
+            f"Found keys: {memory_bank_keys}"
+        )
+
+    # Check array dimensions for each key
+    for key, expected_dim in zip(expected_keys, expected_array_dims):
+        actual_dim = len(memory_bank[key].shape)
+        if actual_dim != expected_dim:
+            raise ValueError(
+                f"Key '{key}' has wrong dimensions. "
+                f"Expected {expected_dim}D array, got {actual_dim}D array. "
+                f"Shape: {memory_bank[key].shape}"
+            )
+
+    # Check that all arrays have consistent lengths (first dimension)
+    lengths = {key: memory_bank[key].shape[0] for key in expected_keys}
+    if len(set(lengths.values())) > 1:
+        raise ValueError(
+            f"Arrays have inconsistent lengths: {lengths}. "
+            "All arrays must have the same length in the first dimension."
+        )
+
+    return True
 
 
 def create_data_directory(environment_name: str, session_name: str) -> Path:
