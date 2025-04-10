@@ -52,7 +52,7 @@ class MjSim(BaseSim):
         dtheta = self.data.joint(0).qvel
         return np.concatenate([theta, dtheta])
 
-    def get_a(self) -> float:
+    def get_a(self) -> np.ndarray:
         theta = self.data.joint(0).qpos
         dtheta = self.data.joint(0).qvel
         m = 1
@@ -69,7 +69,7 @@ class MjSim(BaseSim):
         )
         return tau
 
-    def get_r(self) -> float:
+    def get_r(self) -> np.ndarray:
         self._control_cost_weight = 0.01
         self._balance_reward_weight = 1.0
         self._velocity_penalty_weight = 0.1
@@ -90,8 +90,8 @@ class MjSim(BaseSim):
 
         return total_reward
 
-    def get_d(self) -> int:
-        return 0
+    def get_d(self) -> np.ndarray:
+        return np.array([0])
 
     def spin(self, ss: SimSync):
         i = 0
@@ -134,7 +134,7 @@ class MjSim(BaseSim):
             "states": np.array(episode_data["states"]),
             "actions": np.array(episode_data["actions"]),
             "next_states": np.array(episode_data["next_states"]),
-            "rewards": np.array(episode_data["rewards"]).flatten(),
+            "rewards": np.array(episode_data["rewards"]),
             "dones": np.array(episode_data["dones"]),
         }
         output_path = "tmp/pendulum_single_sim_dataset.npz"
