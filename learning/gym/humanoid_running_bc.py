@@ -34,7 +34,7 @@ class HumanoidRunningPytorchArgs(Args):
     # eval_frequency: int = Args.num_timesteps // num_evals
     memory_size: int = 10_000
     # memory_size: int = 100_000
-    expert_data_path: str = "humanoid_running_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
+    expert_data_path: str = "tmp/humanoid_running_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
     num_timesteps: int = 1_000_000
     backend: str = "mjx"
 
