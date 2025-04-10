@@ -55,7 +55,8 @@ class MjSim(BaseSim):
         kd = 10
         theta_d = 0
         dtheta_d = 0
-        while True:
+        i = 0
+        while i < 1000:
             theta = self.data.joint(0).qpos
             dtheta = self.data.joint(0).qvel
             tau = (
@@ -66,6 +67,9 @@ class MjSim(BaseSim):
             self.data.actuator(0).ctrl = tau
             print(theta, dtheta)
             ss.step()
+            i += 1
+            if i % 100 == 0:
+                self.data.joint(0).qpos = np.random.random()
 
     @property
     def data(self) -> mj.MjData:
