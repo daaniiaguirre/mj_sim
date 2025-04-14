@@ -48,7 +48,6 @@ class InvertedPendulum(PipelineEnv):
         self._velocity_penalty_weight = 0.1
         self._control_cost_weight = 0.01
         self._reset_noise_scale = 0.05
-        self._exclude_current_positions_from_observation = True
 
         sys = self.init()
 
@@ -67,6 +66,7 @@ class InvertedPendulum(PipelineEnv):
 
         # Calculate observation size manually
         self._observation_size = self._calculate_observation_size()
+        self._action_size = self.mj_model.na
 
         # Get action ranges from MJCF model
         ctrl_range = self.sys.mj_model.actuator_ctrlrange
@@ -187,9 +187,6 @@ class InvertedPendulum(PipelineEnv):
         """Observes the pendulum's state (angle and angular velocity)."""
         position = data.qpos
         velocity = data.qvel
-
-        if self._exclude_current_positions_from_observation:
-            position = position[1:]  # Only keep the joint angle, not the base position
 
         # For pendulum, we just need angle and angular velocity
         return jp.concatenate(

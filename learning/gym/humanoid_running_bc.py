@@ -25,7 +25,7 @@ from utils.args import Args
 
 @dataclass(frozen=True)
 class HumanoidRunningPytorchArgs(Args):
-    env_name: str = Path(__file__).parent.parent
+    env_name: str = Path(__file__).stem.__str__()
     num_evals: int = 20
     batch_size: int = 128
     # num_envs: int = 50
@@ -35,7 +35,7 @@ class HumanoidRunningPytorchArgs(Args):
     memory_size: int = 10_000
     # memory_size: int = 100_000
     expert_data_path: str = "tmp/humanoid_running_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
-    num_timesteps: int = 1_000_000
+    num_timesteps: int = 100
     backend: str = "mjx"
 
 
@@ -43,6 +43,7 @@ cfg_BC: dict = BC_DEFAULT_CONFIG.copy()
 cfg_train: dict = PARALLEL_TRAINER_DEFAULT_CONFIG.copy()
 
 args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)
+
 
 # set the seed for reproducibility
 set_seed(args.seed)
@@ -65,6 +66,8 @@ cfg_BC["batch_size"] = args.batch_size
 cfg_BC["exploration"]["noise"] = GaussianNoise(0, 0.0001, device=device)
 cfg_BC["smooth_regularization_clip"] = 0.1
 cfg_BC["experiment"]["write_interval"] = 50
+cfg_BC["experiment"]["wandb"] = True
+cfg_BC["experiment"]["wandb_kwargs"]["project"] = args.env_name
 
 # Instantiate the BC model
 models_BC = {}
@@ -94,7 +97,6 @@ cfg_train["timesteps"] = 100_000
 cfg_train["wand"] = True
 cfg_train["write_interval"] = 50
 cfg_train["checkpoint_interval"] = 10_000
-cfg_train["wandb"] = True
 
 trainer = ParallelTrainer(cfg=cfg_train, env=env, agents=agent_BC)
 # trainer = ParallelTrainer(cfg=cfg_train, env=env, agents=agent_BC)

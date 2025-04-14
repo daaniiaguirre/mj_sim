@@ -23,7 +23,7 @@ envs.register_environment("humanoid", HumanoidRunning)
 # env = envs.get_environment("humanoid")
 env = envs.create(
     "humanoid",
-    # batch_size=args.num_envs,
+    batch_size=256,
     # episode_length=args.episode_length,
     # backend=backend,
 )
