@@ -674,14 +674,23 @@ class BCmodel(DeterministicMixin, Model):
         #     nn.Linear(2, self.num_actions),
         # )
         self.net = nn.Sequential(
-            nn.Linear(self.num_observations, 64),
+            nn.Linear(self.num_observations, 3),
             nn.Dropout(dropout_rate),
             nn.ELU(),
-            nn.Linear(64, 32),
+            nn.Linear(3, 4),
             nn.Dropout(dropout_rate),
             nn.ELU(),
-            nn.Linear(32, self.num_actions),
+            nn.Linear(4, self.num_actions),
         )
+        # self.net = nn.Sequential(
+        #     nn.Linear(self.num_observations, 64),
+        #     nn.Dropout(dropout_rate),
+        #     nn.ELU(),
+        #     nn.Linear(64, 32),
+        #     nn.Dropout(dropout_rate),
+        #     nn.ELU(),
+        #     nn.Linear(32, self.num_actions),
+        # )
 
     def compute(self, inputs, role):
         return self.net(inputs["states"]), {}
