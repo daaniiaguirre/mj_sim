@@ -2,16 +2,23 @@ import collections
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple, Union
 
+import brax
+import brax.envs
+import imageio
 import jax
 import mujoco as mj
 import mujoco.mjx as mjx
+import mujoco.viewer
 import numpy
 import numpy as np
 import numpy.lib.npyio
+import torch
 from brax import envs
 from brax.io import model
 from brax.training.acme.running_statistics import RunningStatisticsState
 from jax import numpy as jp
+from skrl.agents.torch import Agent
+from skrl.envs.wrappers.torch import Wrapper
 
 from utils.args import Args
 
@@ -146,7 +153,7 @@ def get_mlp_architecture_from_params(
 
 
 def generate_demo_video(
-    args: Args,
+    env_name: str,
     make_inference_fn: Callable,
     params: tuple,
     session_path: Path,
@@ -180,7 +187,7 @@ def generate_demo_video(
     inference_fn = make_inference_fn(params)
     jit_inference_fn = jax.jit(inference_fn)
 
-    eval_env = envs.get_environment(args.env_name)
+    eval_env = envs.get_environment(env_name)
     jit_reset = jax.jit(eval_env.reset)
     jit_step = jax.jit(eval_env.step)
     rng = jax.random.PRNGKey(0)
@@ -208,3 +215,76 @@ def generate_demo_video(
 
     frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
     return frames
+
+
+def generate_demo_video_skrl(
+    env: brax.envs.Env,
+    agent: Agent,
+    device: str = "cpu",
+    n_steps: int = 500,
+    render_every: int = 2,
+) -> np.ndarray:
+    jit_reset = jax.jit(env.reset)
+    jit_step = jax.jit(env.step)
+
+    # initialize the state
+    rng = jax.random.PRNGKey(0)
+    state: brax.State = jit_reset(rng)
+    rollout = [state.pipeline_state]
+
+    for i in range(n_steps):
+        ctrl, _, _ = agent.act(
+            # ctrl, _ = agent.act(
+            states=torch.tensor(state.obs.tolist(), device="cpu"),
+            timestep=i,
+            timesteps=n_steps,
+        )
+        # ctrl.numpy()
+        state = jit_step(state, ctrl.detach().numpy())
+        rollout.append(state.pipeline_state)
+
+    # convert to numpy array
+    frames = np.array(env.render(rollout[::render_every]))
+    # frames = np.array(eval_env.render(rollout[::render_every]))
+
+    # proper dimensions of frames
+    frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
+
+    return frames
+
+
+def save_frames_as_video(
+    frames: np.ndarray,
+    output_path: Union[str, Path],
+    fps: int = 30,
+    quality: int = 8,
+    format: str = "mp4",
+) -> None:
+    """
+    Save frames as a video file.
+
+    Args:
+        frames: numpy array of shape (n_frames, channels, height, width)
+        output_path: path to save the video
+        fps: frames per second
+        quality: video quality (1-10, higher is better)
+        format: video format ('mp4', 'gif', 'avi', etc.)
+    """
+    # Convert frames from (n_frames, channels, height, width) to (n_frames, height, width, channels)
+    video_frames = np.transpose(frames, (0, 2, 3, 1))
+
+    # Convert to uint8 if needed
+    if video_frames.dtype != np.uint8:
+        if video_frames.max() <= 1.0:
+            video_frames = (video_frames * 255).astype(np.uint8)
+        else:
+            video_frames = video_frames.astype(np.uint8)
+
+    # Create parent directories if they don't exist
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+
+    # Save the video
+    writer = imageio.get_writer(output_path, fps=fps, quality=quality, format=format)
+    for frame in video_frames:
+        writer.append_data(frame)
+    writer.close()

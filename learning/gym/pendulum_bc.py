@@ -109,7 +109,6 @@ cfg_train["wand"] = True
 cfg_train["write_interval"] = args.eval_frequency
 cfg_train["checkpoint_interval"] = args.eval_frequency
 
-
 trainer = ParallelTrainer(cfg=cfg_train, env=env, agents=agent_BC)
 # trainer = ParallelTrainer(cfg=cfg_train, env=env, agents=agent_BC)
 # trainer = SequentialTrainer(cfg=cfg, env=env, agents=agent_BC)

@@ -138,6 +138,22 @@ class MjSim(BaseSim):
         base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 -0.06875 0.025")
         base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 0.06875 0.025")
 
+        # table - all measurements in m
+        table_height = 0.865
+        table_length = 1.20
+        table_width = 0.80
+        table_com_x = 2.10 - table_width / 2
+        table_com_y = 1.64 - table_length / 2
+        table_com_z = table_height / 2
+        table = scene.worldbody.add(
+            "body", name="table", pos=f"{table_com_x} {-table_com_y} {table_com_z}"
+        )
+        table.add(
+            "geom",
+            type="box",
+            size=f"{table_width / 2} {table_length / 2} {table_height / 2}",
+        )
+
         # Create model and data
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
