@@ -76,6 +76,7 @@ class BC(Agent):
         ] = None,
         device: Optional[Union[str, torch.device]] = None,
         cfg: Optional[dict] = None,
+        early_stopping_patience: int = 10,
     ) -> None:
         """Behavior Clone (BC)
 
@@ -143,10 +144,124 @@ class BC(Agent):
         else:
             self._state_preprocessor = self._empty_preprocessor
 
+        self.validation_interval = cfg["validation_interval"]  # Add this
+        self.validation_ratio = cfg["validation_ratio"]
+        self.best_validation_loss = float("inf")
+        self.early_stopping_patience = early_stopping_patience
+
     def init(self, trainer_cfg: Optional[Dict[str, Any]] = None) -> None:
         """Initialize the agent"""
         super().init(trainer_cfg=trainer_cfg)
         self.set_mode("eval")
+
+    def _split_train_val(self):
+        """Split expert memory into training and validation sets"""
+        if not hasattr(self, "_train_memory") or not hasattr(self, "_val_memory"):
+            # Split only once
+            total_samples = len(self.expert_memory.get_tensor_by_name("states"))
+            val_size = int(total_samples * self.validation_ratio)
+
+            self._train_memory = RandomMemory(memory_size=total_samples - val_size)
+            self._val_memory = RandomMemory(memory_size=val_size)
+
+            # Create tensors in both memories
+            for mem in [self._train_memory, self._val_memory]:
+                mem.create_tensor(
+                    name="states", size=self.observation_space, dtype=torch.float32
+                )
+                mem.create_tensor(
+                    name="next_states", size=self.observation_space, dtype=torch.float32
+                )
+                mem.create_tensor(
+                    name="actions", size=self.action_space, dtype=torch.float32
+                )
+                mem.create_tensor(name="rewards", size=1, dtype=torch.float32)
+                mem.create_tensor(name="terminated", size=1, dtype=torch.bool)
+
+            # Split the data
+            all_indices = np.arange(total_samples)
+            np.random.shuffle(all_indices)
+            val_indices = all_indices[:val_size]
+            train_indices = all_indices[val_size:]
+
+            # Populate memories
+            for i in train_indices:
+                self._train_memory.add_samples(
+                    states=self.expert_memory.get_tensor_by_name("states")[i]
+                    .clone()
+                    .detach(),
+                    # states=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("states")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    actions=self.expert_memory.get_tensor_by_name("actions")[i]
+                    .clone()
+                    .detach(),
+                    # actions=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("actions")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    rewards=self.expert_memory.get_tensor_by_name("rewards")[i]
+                    .clone()
+                    .detach(),
+                    # rewards=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("rewards")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    next_states=self.expert_memory.get_tensor_by_name("next_states")[i]
+                    .clone()
+                    .detach(),
+                    # next_states=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("next_states")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    terminated=self.expert_memory.get_tensor_by_name("terminated")[i]
+                    .clone()
+                    .detach(),
+                    # terminated=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("terminated")[i],
+                    #     dtype=torch.bool,
+                    # ),
+                )
+
+            for i in val_indices:
+                self._val_memory.add_samples(
+                    states=self.expert_memory.get_tensor_by_name("states")[i]
+                    .clone()
+                    .detach(),
+                    # states=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("states")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    actions=self.expert_memory.get_tensor_by_name("actions")[i]
+                    .clone()
+                    .detach(),
+                    # actions=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("actions")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    rewards=self.expert_memory.get_tensor_by_name("rewards")[i]
+                    .clone()
+                    .detach(),
+                    # rewards=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("rewards")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    next_states=self.expert_memory.get_tensor_by_name("next_states")[i]
+                    .clone()
+                    .detach(),
+                    # next_states=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("next_states")[i],
+                    #     dtype=torch.float32,
+                    # ),
+                    terminated=self.expert_memory.get_tensor_by_name("terminated")[i]
+                    .clone()
+                    .detach(),
+                    # terminated=torch.tensor(
+                    #     self.expert_memory.get_tensor_by_name("terminated")[i],
+                    #     dtype=torch.bool,
+                    # ),
+                )
 
     def load_memory(self, memory: Memory) -> None:
         """Load a memory buffer into the agent
@@ -206,13 +321,15 @@ class BC(Agent):
 
             memory = RandomMemory(memory_size=len(data["states"]))
             memory.create_tensor(
-                name="states", size=self.observation_space, dtype=torch.float32
+                name="states", size=self.observation_space.shape[0], dtype=torch.float32
             )
             memory.create_tensor(
-                name="next_states", size=self.observation_space, dtype=torch.float32
+                name="next_states",
+                size=self.observation_space.shape[0],
+                dtype=torch.float32,
             )
             memory.create_tensor(
-                name="actions", size=self.action_space, dtype=torch.float32
+                name="actions", size=self.action_space.shape[0], dtype=torch.float32
             )
             memory.create_tensor(name="rewards", size=1, dtype=torch.float32)
             memory.create_tensor(name="terminated", size=1, dtype=torch.bool)
@@ -487,6 +604,53 @@ class BC(Agent):
                     self.policy_scheduler.get_last_lr()[0],
                 )
 
+        # In your _update method, add these tracking calls:
+        self.track_data("Train / Loss", bc_loss.item())
+        self.track_data(
+            "Train / Learning Rate", self.policy_optimizer.param_groups[0]["lr"]
+        )
+
+        # Add validation
+        if timestep % self.validation_interval == 0:
+            val_loss = self._validate(timestep)
+            self.track_data("Validation / Loss", val_loss)
+
+    def _validate(self, timestep: int) -> float:
+        """Run validation on the validation set"""
+        self._split_train_val()
+        self.policy.eval()
+
+        val_loss = 0
+        num_batches = 0
+
+        # Sample all validation data (or use mini-batches for large datasets)
+        val_states, val_actions, _, _, _ = self._val_memory.sample(
+            names=self._tensors_names, batch_size=len(self._val_memory)
+        )[0]
+
+        with torch.no_grad():
+            pred_actions, _, _ = self.policy.act(
+                {"states": self._state_preprocessor(val_states)}, role="policy"
+            )
+            val_loss = F.mse_loss(pred_actions, val_actions).item()
+
+        self.track_data("Validation / Loss", val_loss)
+
+        # Track best model
+        if val_loss < self.best_validation_loss:
+            self.best_validation_loss = val_loss
+            self.no_improvement_count = 0
+            self.track_data("Validation / Best Loss", val_loss)
+        else:
+            self.no_improvement_count += 1
+
+        if self.no_improvement_count >= self.early_stopping_patience:
+            print(f"Early stopping at timestep {timestep}...")
+            self.training = False  # This will stop the training loop
+
+        self.policy.train()
+        return val_loss
+
 
 class BCmodel(DeterministicMixin, Model):
     def __init__(
@@ -500,6 +664,15 @@ class BCmodel(DeterministicMixin, Model):
         Model.__init__(self, observation_space, action_space, device)
         DeterministicMixin.__init__(self, clip_actions)
 
+        # self.net = nn.Sequential(
+        #     nn.Linear(self.num_observations, 2),
+        #     nn.Dropout(dropout_rate),
+        #     nn.ELU(),
+        #     # nn.Linear(3, 4),
+        #     # nn.Dropout(dropout_rate),
+        #     # nn.ELU(),
+        #     nn.Linear(2, self.num_actions),
+        # )
         self.net = nn.Sequential(
             nn.Linear(self.num_observations, 3),
             nn.Dropout(dropout_rate),

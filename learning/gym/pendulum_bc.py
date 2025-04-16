@@ -27,17 +27,17 @@ from utils.args import Args
 
 @dataclass(frozen=True)
 class InvertedPendulumArgs(Args):
-    env_name: str = Path(__file__).parent.parent.__str__()
+    env_name: str = Path(__file__).stem.__str__()
     num_evals: int = 20
     batch_size: int = 128
     # num_envs: int = 50
     num_minibatches: int = 32
-    eval_frequency: int = 10_000
+    eval_frequency: int = 10
     # eval_frequency: int = Args.num_timesteps // num_evals
     memory_size: int = 10_000
     # memory_size: int = 100_000
     expert_data_path: str = "tmp/pendulum_single_sim_dataset.npz"  # Path to expert data  # Path to expert data
-    num_timesteps: int = 1_000_000
+    num_timesteps: int = 300
     backend: str = "mjx"
 
 
@@ -58,7 +58,10 @@ env = envs.create(
     episode_length=args.episode_length,
     backend=args.backend,
 )
+
+
 env = wrap_env(env)
+
 device = env.device
 
 # BC configuration
@@ -70,8 +73,14 @@ cfg_BC["experiment"]["write_interval"] = 50
 cfg_BC["experiment"]["wandb"] = True
 cfg_BC["experiment"]["wandb_kwargs"]["project"] = args.env_name
 
+# In your training script, modify the BC config:
+cfg_BC["validation_interval"] = 10  # Validate every 10 updates
+cfg_BC["validation_ratio"] = 0.2  # 20% of data for validation
+
 # Instantiate the BC model
 models_BC = {}
+
+
 models_BC["policy"] = BCmodel(
     env.observation_space, env.action_space, device, clip_actions=True
 )
@@ -79,6 +88,7 @@ models_BC["policy"] = BCmodel(
 # Initialize model parameters
 for model in models_BC.values():
     model.init_parameters(method_name="normal_", mean=0.0, std=0.1)
+
 
 # Initialize BC agent with no memory
 agent_BC = BC(
@@ -94,11 +104,11 @@ agent_BC.load_memory_from_file(args.expert_data_path)
 
 # Configure and instantiate the RL trainer
 cfg_train["headless"] = True
-cfg_train["timesteps"] = 100_000
+cfg_train["timesteps"] = args.num_timesteps
 cfg_train["wand"] = True
-cfg_train["write_interval"] = 50
-cfg_train["checkpoint_interval"] = 10_000
-cfg_train["wandb"] = True
+cfg_train["write_interval"] = args.eval_frequency
+cfg_train["checkpoint_interval"] = args.eval_frequency
+
 
 trainer = ParallelTrainer(cfg=cfg_train, env=env, agents=agent_BC)
 # trainer = ParallelTrainer(cfg=cfg_train, env=env, agents=agent_BC)

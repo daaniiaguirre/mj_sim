@@ -214,11 +214,11 @@ class ShadowHand(BaseRobot):
                 sleep(self.model.opt.timestep, ss, self.model)
 
     def __init__(
-        self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT, args=None
+        self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT
     ) -> None:
-        self._args = args
         self._data = data
         self._model = model
+        self._type = type
         self._name = "shadow_rh"
         # self._name = f"{type.value}_shadow_hand"
 
@@ -241,6 +241,10 @@ class ShadowHand(BaseRobot):
     @property
     def model(self) -> mj.MjModel:
         return self._model
+
+    @property
+    def type(self) -> Type:
+        return self._type
 
     @property
     def name(self) -> str:

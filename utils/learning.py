@@ -23,7 +23,7 @@ StepData = collections.namedtuple(
 def is_memory_bank_valid(
     memory_bank: Union[np.lib.npyio.NpzFile, str, Path],
     expected_keys: list = ["states", "actions", "next_states", "rewards", "dones"],
-    expected_array_dims: list = [2, 2, 2, 2, 2],
+    expected_array_dims: list = [2, 2, 2, 1, 1],
 ) -> bool:
     """
     Validate the structure of a reinforcement learning memory bank.
