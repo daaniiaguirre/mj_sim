@@ -225,7 +225,8 @@ class MjSim(BaseSim):
             name="weld_right_mocap",
             body1="right_mocap",
             body2=f"{inspire_hand_right.model}/R_hand_base_link",
-            solref="0.00000001 1",
+            solref="0.00001 1",
+            # solref="0.00000001 1",
         )
 
         scene.equality.add(
@@ -233,20 +234,9 @@ class MjSim(BaseSim):
             name="weld_left_mocap",
             body1="left_mocap",
             body2=f"{inspire_hand_left.model}/L_hand_base_link",
-            solref="0.00000001 1",
+            solref="0.00001 1",
+            # solref="0.00000001 1",
         )
-
-        box = scene.worldbody.add("body", name="box", pos="-0.2 -0.15 0.1")
-        box.add("geom", name="box_geom", type="box", size="0.025 0.025 0.025")
-        box.add("freejoint")
-
-        base = scene.worldbody.add("body", name="base", pos="-0.2 0.15 0")
-        base.add("freejoint")
-        base.add("geom", type="box", size="0.075 0.075 0.005", pos="0 0 0.01")
-        base.add("geom", type="box", size="0.00625 0.075 0.01", pos="-0.06875 0 0.025")
-        base.add("geom", type="box", size="0.00625 0.075 0.01", pos="0.06875 0 0.025")
-        base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 -0.06875 0.025")
-        base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 0.06875 0.025")
 
         # table - all measurements in m
         table_height = 0.865
@@ -263,6 +253,26 @@ class MjSim(BaseSim):
             type="box",
             size=f"{table_width / 2} {table_length / 2} {table_height / 2}",
         )
+
+        box = scene.worldbody.add(
+            "body", name="box", pos=f"{1.43} {-0.57 - 0.33} {table_height + 0.025}"
+        )
+        # box = scene.worldbody.add("body", name="box", pos="-0.2 -0.15 0.1")
+        box.add("geom", name="box_geom", type="box", size="0.025 0.025 0.025")
+        box.add("freejoint")
+
+        # base_com_x =
+
+        base = scene.worldbody.add(
+            "body", name="base", pos=f"{1.43} {-0.57} {table_height + 0.025}"
+        )
+        # base = scene.worldbody.add("body", name="base", pos="-0.2 0.15 0")
+        base.add("freejoint")
+        base.add("geom", type="box", size="0.075 0.075 0.005", pos="0 0 0.01")
+        base.add("geom", type="box", size="0.00625 0.075 0.01", pos="-0.06875 0 0.025")
+        base.add("geom", type="box", size="0.00625 0.075 0.01", pos="0.06875 0 0.025")
+        base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 -0.06875 0.025")
+        base.add("geom", type="box", size="0.075 0.00625 0.01", pos="0 0.06875 0.025")
 
         # Create model and data
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
