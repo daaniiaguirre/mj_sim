@@ -12,8 +12,8 @@
     >
         <!-- impratio="100" -->
         <!-- mjMAXCONPAIR="10" -->
-        <flag multiccd="enable" />
-        <flag nativeccd="enable" />
+        <flag multiccd="enable" nativeccd="enable" />
+        <!-- <flag nativeccd="enable" /> -->
     </option>
 
     <custom>

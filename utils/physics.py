@@ -9,7 +9,9 @@ class Constants:
 
 class YoungsModulus(Enum):
     """
-    Enum representing Young's modulus (E) for different materials.
+    Enum representing Young's modulus (E) for different materials. Info can be found here:
+    https://github.com/google-deepmind/mujoco/issues/827
+    https://en.wikipedia.org/wiki/Young%27s_modulus
 
     Attributes
     ----------
@@ -28,7 +30,9 @@ class YoungsModulus(Enum):
 
 class ShearModulus(Enum):
     """
-    Enum representing Shear modulus (G) for different materials.
+    Enum representing Shear modulus (G) for different materials. Info can be found here:
+    https://github.com/google-deepmind/mujoco/issues/827
+    https://en.wikipedia.org/wiki/Young%27s_modulus
 
     Attributes
     ----------

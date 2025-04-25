@@ -148,8 +148,8 @@ if __name__ == "__main__":
         def spin(self, ss: SimSync):
             while True:
                 # input()
-                css = get_geoms_in_contact(self.data, self.model)
-                print(css, len(css))
+                # css = get_geoms_in_contact(self.data, self.model)
+                # print(css, len(css))
                 ss.step()
 
         @property
