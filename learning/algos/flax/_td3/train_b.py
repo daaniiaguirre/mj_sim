@@ -38,8 +38,8 @@ from brax.v1 import envs as envs_v1
 from etils import epath
 from orbax import checkpoint as ocp
 
-from learning.algos.flax.td3 import losses as td3_losses
-from learning.algos.flax.td3 import networks as td3_networks
+from learning.algos.flax._td3 import losses as td3_losses
+from learning.algos.flax._td3 import networks as td3_networks
 
 InferenceParams = Tuple[running_statistics.NestedMeanStd, Params]
 Metrics = types.Metrics
