@@ -29,6 +29,8 @@ class HumanoidRunningArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
+    num_evals: int = 10
+
 
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
@@ -60,19 +62,21 @@ def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: 
     A user-defined callback function that can be used for saving
     policy checkpoints
     """
-    running_stats, policy_net, value_net = params[0], params[1].policy, params[1].value
+    running_stats, policy_net, value_net = params[0], params[1], params[2]
+
+    # running_stats, policy_net, value_net = params[0], params[1].policy, params[1].value
 
     # env: HumanoidRunning = envs.get_environment(args.env_name)
 
-    cp_frames = env.get_demo_video(
-        make_inference_fn=make_inference_fn,
-        params=(running_stats, policy_net),
-        eval_env=check_point_eval_env,
-    )
+    # cp_frames = env.get_demo_video(
+    #     make_inference_fn=make_inference_fn,
+    #     params=(running_stats, policy_net),
+    #     eval_env=check_point_eval_env,
+    # )
 
-    wandb.log(
-        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
-    )
+    # wandb.log(
+    #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+    # )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
