@@ -28,7 +28,7 @@ from torch import nn, optim
 
 import wandb
 from learning.algos.pytorch.ppo_gae import PPOGAEAgent
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.args import Args
 from utils.learning import (
     StepData,
@@ -115,8 +115,8 @@ os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
 backends = ["generalized", "positional", "spring", "mjx"]
 
 # register enfironment
-envs.register_environment(args.env_name, HumanoidRunning)
-env: HumanoidRunning = envs.get_environment(args.env_name)
+envs.register_environment(args.env_name, HalfCheetah)
+env: HalfCheetah = envs.get_environment(args.env_name)
 
 # print("a_size = ", env.action_size)
 # print("o_size = ", env.observation_size)
@@ -133,7 +133,7 @@ def train(
 ):
     """Trains a policy via PPO."""
     # Register environment
-    envs.register_environment(args.env_name, HumanoidRunning)
+    envs.register_environment(args.env_name, HalfCheetah)
 
     # Create batched environment (num_envs > 1)
     env = envs.create(

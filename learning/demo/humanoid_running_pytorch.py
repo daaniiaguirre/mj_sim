@@ -9,7 +9,7 @@ from brax import envs
 from skrl.envs.torch import load_isaacgym_env_preview4, wrap_env
 
 from learning.algos.pytorch.bc import BC
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 
 _LEARNING = Path(__file__).parent.parent
 _MODEL_PATH = _LEARNING / "pytorch_models" / "humanoid_policy.pt"
@@ -19,7 +19,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 # Register environment
-envs.register_environment("humanoid", HumanoidRunning)
+envs.register_environment("humanoid", HalfCheetah)
 # env = envs.get_environment("humanoid")
 env = envs.create(
     "humanoid",

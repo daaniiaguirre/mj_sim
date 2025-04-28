@@ -12,7 +12,7 @@ from skrl.envs.torch import wrap_env
 from skrl.models.torch import DeterministicMixin, Model
 
 from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 
 _LEARNING = Path(__file__).parent.parent
 _MODEL_PATH = "runs/25-03-30_22-44-32-787620_BC/checkpoints/best_agent.pt"
@@ -23,7 +23,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # Register environment
 # Register environment
-envs.register_environment("humanoid", HumanoidRunning)
+envs.register_environment("humanoid", HalfCheetah)
 # env = envs.get_environment("humanoid")
 env = envs.create(
     "humanoid",

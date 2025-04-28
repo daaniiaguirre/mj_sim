@@ -8,7 +8,7 @@ from brax.training.acme import running_statistics
 from brax.training.agents.ppo import networks as ppo_networks
 from jax import numpy as jp
 
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.learning import get_dimensions_from_params
 
 # Initialize environment and agent
@@ -29,7 +29,7 @@ make_inference_fn = ppo_networks.make_inference_fn(ppo_network)
 inference_fn = jax.jit(make_inference_fn(params))
 
 # Setup environment
-envs.register_environment("humanoid", HumanoidRunning)
+envs.register_environment("humanoid", HalfCheetah)
 eval_env = envs.get_environment("humanoid")
 
 # JIT compiled functions

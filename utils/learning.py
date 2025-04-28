@@ -1,4 +1,5 @@
 import collections
+import warnings
 from pathlib import Path
 from typing import Callable, Dict, List, Tuple, Union
 
@@ -14,8 +15,9 @@ import numpy as np
 import numpy.lib.npyio
 import torch
 from brax import envs
-from brax.io import model
+from brax.envs import _envs as _ENV_REGISTRY
 from brax.training.acme.running_statistics import RunningStatisticsState
+from brax.training.networks import MLP, ActivationFn, FeedForwardNetwork, Initializer
 from jax import numpy as jp
 from skrl.agents.torch import Agent
 from skrl.envs.wrappers.torch import Wrapper
@@ -154,9 +156,7 @@ def get_mlp_architecture_from_params(
 
 def generate_demo_video(
     env_name: str,
-    make_inference_fn: Callable,
-    params: tuple,
-    session_path: Path,
+    policy: FeedForwardNetwork,
     n_steps: int = 500,
     render_every: int = 2,
     camera_name: str = "side",
@@ -169,52 +169,158 @@ def generate_demo_video(
     inference function and trained model parameters.
 
     Args:
-        args (Args): Command-line arguments or configuration for the environment.
-        make_inference_fn (Callable): A function that generates an inference function
-                                       from model parameters.
-        params (tuple): Placeholder for model parameters (unused; parameters are loaded
-                        from the session path).
-        session_path (Path): Path to the directory containing the trained model parameters.
+        env_name (str): Name of the Brax environment to simulate.
+        policy (FeedForwardNetwork): Policy network for the agent.
         n_steps (int): Number of simulation steps to run. Defaults to 500.
         render_every (int): Frequency of rendering frames (every `render_every` steps).
                             Defaults to 2.
+        camera_name (str): Name of the camera to use for rendering. Defaults to "side".
 
     Returns:
         list[np.ndarray]: A list of rendered video frames, where each frame is a NumPy
                           array representing the image in RGB format.
-    """
-    params = model.load_params(session_path / "model")
-    inference_fn = make_inference_fn(params)
-    jit_inference_fn = jax.jit(inference_fn)
 
+    Raises:
+        ValueError: If the environment is not registered, no cameras are available,
+                   or the specified camera is not found.
+    """
+    # Check if environment is registered
+    if env_name not in _ENV_REGISTRY:
+        raise ValueError(
+            f"Environment '{env_name}' is not registered. Available environments: {list(_ENV_REGISTRY.keys())}"
+        )
+
+    # Initialize environment
     eval_env = envs.get_environment(env_name)
-    jit_reset = jax.jit(eval_env.reset)
-    jit_step = jax.jit(eval_env.step)
-    rng = jax.random.PRNGKey(0)
-    mj_model = eval_env.sys.mj_model
+
+    # Check if environment uses MuJoCo backend
+    if not hasattr(eval_env.sys, "mj_model"):
+        raise ValueError(
+            f"Environment '{env_name}' does not use MuJoCo backend. Video generation only works with MuJoCo environments."
+        )
+
+    # Get MuJoCo model and data
+    mj_model: mj.MjModel = eval_env.sys.mj_model
+    print(mj_model)
     mj_data = mj.MjData(mj_model)
 
+    # Initialize renderer and check cameras
     renderer = mj.Renderer(mj_model)
-    ctrl = jp.zeros(mj_model.nu)
+
+    # Get available cameras
+    available_cameras = []
+    for i in range(mj_model.ncam):
+        cam_name = (
+            mj_model.names[mj_model.name_camadr[i] :].decode("utf-8").split("\x00")[0]
+        )
+        if cam_name:
+            available_cameras.append(cam_name)
+
+    # Check if any cameras exist
+    if not available_cameras:
+        raise ValueError("No cameras found in the MuJoCo model. Cannot render frames.")
+
+    # Check if requested camera exists
+    if camera_name not in available_cameras:
+        raise ValueError(
+            f"Camera '{camera_name}' not found. Available cameras: {available_cameras}"
+        )
+
+    # JIT compile functions for performance
+    jit_policy = jax.jit(policy)
+    jit_step = jax.jit(eval_env.step)
+    rng = jax.random.PRNGKey(0)
 
     frames = []
     for i in range(n_steps):
         act_rng, rng = jax.random.split(rng)
 
+        # Get observation and action
         obs = eval_env._get_obs(mjx.put_data(mj_model, mj_data), ctrl)
-        ctrl, _ = jit_inference_fn(obs, act_rng)
-
+        ctrl, _ = jit_policy(obs, act_rng)
         mj_data.ctrl = ctrl
-        # for _ in range(eval_env._n_frames):
 
-        mj.mj_step(mj_model, mj_data)  # Physics step using MuJoCo mj_step.
+        # Physics step
+        mj.mj_step(mj_model, mj_data)
 
+        # Render frame at specified interval
         if i % render_every == 0:
-            renderer.update_scene(mj_data, camera=camera_name)
-            frames.append(renderer.render())
+            try:
+                renderer.update_scene(mj_data, camera=camera_name)
+                frame = renderer.render()
+                if frame is not None:  # Check if rendering was successful
+                    frames.append(frame)
+            except Exception as e:
+                warnings.warn(f"Failed to render frame at step {i}: {str(e)}")
 
+    if not frames:
+        raise RuntimeError("No frames were successfully rendered.")
+
+    # Transpose frames to (time, channels, height, width)
     frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
     return frames
+
+
+# def generate_demo_video(
+#     env_name: str,
+#     make_inference_fn: Callable,
+#     params: tuple,
+#     n_steps: int = 500,
+#     render_every: int = 2,
+#     camera_name: str = "side",
+# ) -> list[np.ndarray]:
+#     """
+#     Generates a demonstration video of a reinforcement learning agent's performance.
+
+#     This function creates a video by simulating an environment and rendering frames
+#     at specified intervals. The agent's actions are determined using a provided
+#     inference function and trained model parameters.
+
+#     Args:
+#         args (Args): Command-line arguments or configuration for the environment.
+#         make_inference_fn (Callable): A function that generates an inference function
+#                                        from model parameters.
+#         params (tuple): Placeholder for model parameters (unused; parameters are loaded
+#                         from the session path).
+#         n_steps (int): Number of simulation steps to run. Defaults to 500.
+#         render_every (int): Frequency of rendering frames (every `render_every` steps).
+#                             Defaults to 2.
+
+#     Returns:
+#         list[np.ndarray]: A list of rendered video frames, where each frame is a NumPy
+#                           array representing the image in RGB format.
+#     """
+#     inference_fn = make_inference_fn(params)
+#     jit_inference_fn = jax.jit(inference_fn)
+
+#     eval_env = envs.get_environment(env_name)
+#     jit_reset = jax.jit(eval_env.reset)
+#     jit_step = jax.jit(eval_env.step)
+#     rng = jax.random.PRNGKey(0)
+#     mj_model = eval_env.sys.mj_model
+#     mj_data = mj.MjData(mj_model)
+
+#     renderer = mj.Renderer(mj_model)
+#     ctrl = jp.zeros(mj_model.nu)
+
+#     frames = []
+#     for i in range(n_steps):
+#         act_rng, rng = jax.random.split(rng)
+
+#         obs = eval_env._get_obs(mjx.put_data(mj_model, mj_data), ctrl)
+#         ctrl, _ = jit_inference_fn(obs, act_rng)
+
+#         mj_data.ctrl = ctrl
+#         # for _ in range(eval_env._n_frames):
+
+#         mj.mj_step(mj_model, mj_data)  # Physics step using MuJoCo mj_step.
+
+#         if i % render_every == 0:
+#             renderer.update_scene(mj_data, camera=camera_name)
+#             frames.append(renderer.render())
+
+#     frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
+#     return frames
 
 
 def generate_demo_video_skrl(
