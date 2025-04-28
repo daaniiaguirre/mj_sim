@@ -39,7 +39,7 @@ from skrl.utils import postprocessing, set_seed
 
 import wandb
 from learning.algos.pytorch.IBRL import IBRL
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.args import Args
 from utils.learning import create_data_directory
 
@@ -152,7 +152,7 @@ class HumanoidRunningArgs(Args):
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
 
 # Register environment
-envs.register_environment(args.env_name, HumanoidRunning)
+envs.register_environment(args.env_name, HalfCheetah)
 
 # Create batched environment (num_envs > 1)
 env = envs.create(env_name=args.env_name, batch_size=256)  # You can adjust batch_size

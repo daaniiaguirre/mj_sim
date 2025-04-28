@@ -20,29 +20,26 @@ See: https://arxiv.org/pdf/1802.09477.pdf
 import functools
 import time
 from copy import deepcopy
-from typing import Any, Callable, Optional, Tuple, Union, Sequence
+from typing import Any, Callable, Optional, Sequence, Tuple, Union
 
 import jax
 import jax.numpy as jnp
 import optax
 from absl import logging
-from brax import base
-from brax import envs
+from brax import base, envs
 from brax.io import model
-from brax.training import acting
-from brax.training import pmap
-from brax.training import replay_buffers
-from brax.training import types
-from brax.training.acme import running_statistics
-from brax.training.acme import specs
+from brax.training import acting, pmap, replay_buffers, types
+from brax.training.acme import running_statistics, specs
 from brax.training.gradients import gradient_update_fn
-from brax.training.types import PRNGKey
-from brax.training.types import Params
+from brax.training.types import Params, PRNGKey
 from brax.v1 import envs as envs_v1
 from flax import struct
 
-from brax.training.agents.td3 import losses as td3_losses
-from brax.training.agents.td3 import networks as td3_networks
+from learning.algos.flax.td3 import losses as td3_losses
+from learning.algos.flax.td3 import networks as td3_networks
+
+# from brax.training.agents.td3 import losses as td3_losses
+# from brax.training.agents.td3 import networks as td3_networks
 
 Metrics = types.Metrics
 Transition = types.Transition
@@ -79,12 +76,12 @@ def soft_update(target_params: Params, online_params: Params, tau) -> Params:
 
 
 def _init_training_state(
-        key: PRNGKey,
-        obs_size: int,
-        local_devices_to_use: int,
-        td3_network: td3_networks.TD3Networks,
-        policy_optimizer: optax.GradientTransformation,
-        q_optimizer: optax.GradientTransformation,
+    key: PRNGKey,
+    obs_size: int,
+    local_devices_to_use: int,
+    td3_network: td3_networks.TD3Networks,
+    policy_optimizer: optax.GradientTransformation,
+    q_optimizer: optax.GradientTransformation,
 ) -> TrainingState:
     """Inits the training state and replicates it over devices."""
     key_policy, key_q = jax.random.split(key)
@@ -115,41 +112,41 @@ def _init_training_state(
 
 
 def train(
-        environment: Union[envs.Env, envs_v1.Env],
-        num_timesteps,
-        episode_length: int,
-        action_repeat: int = 1,
-        num_envs: int = 1,
-        num_eval_envs: int = 128,
-        learning_rate: float = 1e-4,
-        adam_eps: float = 1e-5,
-        discounting: float = 0.99,
-        seed: int = 0,
-        batch_size: int = 256,
-        num_evals: int = 1,
-        normalize_observations: bool = False,
-        max_devices_per_host: Optional[int] = None,
-        reward_scaling: float = 1.0,
-        tau: float = 0.005,
-        min_replay_size: int = 0,
-        max_replay_size: Optional[int] = None,
-        grad_updates_per_step: int = 1,
-        policy_delay: int = 2,
-        smoothing_noise: int = 0.2,
-        exploration_noise: float = 0.2,
-        noise_clip: float = 0.5,
-        bc: bool = False,
-        alpha: float = 2.5,
-        network_factory: types.NetworkFactory[
-            td3_networks.TD3Networks
-        ] = td3_networks.make_td3_networks,
-        hidden_layer_sizes: Sequence[int] = (256, 256),
-        progress_fn: Callable[[int, Metrics], None] = lambda *args: None,
-        checkpoint_logdir: Optional[str] = None,
-        eval_env: Optional[envs.Env] = None,
-        randomization_fn: Optional[
-            Callable[[base.System, jnp.ndarray], Tuple[base.System, base.System]]
-        ] = None
+    environment: Union[envs.Env, envs_v1.Env],
+    num_timesteps,
+    episode_length: int,
+    action_repeat: int = 1,
+    num_envs: int = 1,
+    num_eval_envs: int = 128,
+    learning_rate: float = 1e-4,
+    adam_eps: float = 1e-5,
+    discounting: float = 0.99,
+    seed: int = 0,
+    batch_size: int = 256,
+    num_evals: int = 1,
+    normalize_observations: bool = False,
+    max_devices_per_host: Optional[int] = None,
+    reward_scaling: float = 1.0,
+    tau: float = 0.005,
+    min_replay_size: int = 0,
+    max_replay_size: Optional[int] = None,
+    grad_updates_per_step: int = 1,
+    policy_delay: int = 2,
+    smoothing_noise: int = 0.2,
+    exploration_noise: float = 0.2,
+    noise_clip: float = 0.5,
+    bc: bool = False,
+    alpha: float = 2.5,
+    network_factory: types.NetworkFactory[
+        td3_networks.TD3Networks
+    ] = td3_networks.make_td3_networks,
+    hidden_layer_sizes: Sequence[int] = (256, 256),
+    progress_fn: Callable[[int, Metrics], None] = lambda *args: None,
+    checkpoint_logdir: Optional[str] = None,
+    eval_env: Optional[envs.Env] = None,
+    randomization_fn: Optional[
+        Callable[[base.System, jnp.ndarray], Tuple[base.System, base.System]]
+    ] = None,
 ):
     """TD3 training."""
     process_id = jax.process_index()
@@ -183,8 +180,8 @@ def train(
     # ceil(num_timesteps - num_prefill_env_steps /
     #      (num_evals_after_init * env_steps_per_actor_step))
     num_training_steps_per_epoch = -(
-            -(num_timesteps - num_prefill_env_steps)
-            // (num_evals_after_init * env_steps_per_actor_step)
+        -(num_timesteps - num_prefill_env_steps)
+        // (num_evals_after_init * env_steps_per_actor_step)
     )
 
     assert num_envs % device_count == 0
@@ -221,7 +218,7 @@ def train(
         observation_size=obs_size,
         action_size=action_size,
         preprocess_observations_fn=normalize_fn,
-        hidden_layer_sizes=hidden_layer_sizes
+        hidden_layer_sizes=hidden_layer_sizes,
     )
     make_policy = td3_networks.make_inference_fn(td3_network)
 
@@ -233,8 +230,8 @@ def train(
     dummy_transition = Transition(
         observation=dummy_obs,
         action=dummy_action,
-        reward=jnp.array(0.),
-        discount=jnp.array(0.),
+        reward=jnp.array(0.0),
+        discount=jnp.array(0.0),
         next_observation=dummy_obs,
         extras={"state_extras": {"truncation": 0.0}, "policy_extras": {}},
     )
@@ -261,8 +258,7 @@ def train(
     )
 
     def sgd_step(
-            carry: Tuple[TrainingState, PRNGKey],
-            transitions: Transition
+        carry: Tuple[TrainingState, PRNGKey], transitions: Transition
     ) -> Tuple[Tuple[TrainingState, PRNGKey], Metrics]:
         training_state, key = carry
 
@@ -279,8 +275,13 @@ def train(
         )
 
         def dont_policy_update(training_state):
-            return (0.0, training_state.policy_params, training_state.policy_optimizer_state,
-                    training_state.target_q_params, training_state.target_policy_params)
+            return (
+                0.0,
+                training_state.policy_params,
+                training_state.policy_optimizer_state,
+                training_state.target_q_params,
+                training_state.target_policy_params,
+            )
 
         def do_policy_update(training_state):
             actor_loss, policy_params, policy_optimizer_state = actor_update(
@@ -290,15 +291,30 @@ def train(
                 transitions,
                 optimizer_state=training_state.policy_optimizer_state,
             )
-            new_target_q_params = soft_update(training_state.target_q_params, q_params, tau)
-            new_target_policy_params = soft_update(training_state.policy_params, policy_params, tau)
-            return (actor_loss, policy_params, policy_optimizer_state,
-                    new_target_q_params, new_target_policy_params)
+            new_target_q_params = soft_update(
+                training_state.target_q_params, q_params, tau
+            )
+            new_target_policy_params = soft_update(
+                training_state.policy_params, policy_params, tau
+            )
+            return (
+                actor_loss,
+                policy_params,
+                policy_optimizer_state,
+                new_target_q_params,
+                new_target_policy_params,
+            )
 
         update_policy = training_state.gradient_steps % policy_delay == 0
-        (actor_loss, policy_params,
-         policy_optimizer_state, new_target_q_params, new_target_policy_params)\
-            = jax.lax.cond(update_policy, do_policy_update, dont_policy_update, training_state)
+        (
+            actor_loss,
+            policy_params,
+            policy_optimizer_state,
+            new_target_q_params,
+            new_target_policy_params,
+        ) = jax.lax.cond(
+            update_policy, do_policy_update, dont_policy_update, training_state
+        )
         metrics = {
             "critic_loss": critic_loss,
             "actor_loss": actor_loss,
@@ -318,18 +334,21 @@ def train(
         return (new_training_state, key), metrics
 
     def get_experience(
-            normalizer_params: running_statistics.RunningStatisticsState,
-            policy_params: Params,
-            env_state: Union[envs.State, envs_v1.State],
-            buffer_state: ReplayBufferState,
-            key: PRNGKey,
+        normalizer_params: running_statistics.RunningStatisticsState,
+        policy_params: Params,
+        env_state: Union[envs.State, envs_v1.State],
+        buffer_state: ReplayBufferState,
+        key: PRNGKey,
     ) -> Tuple[
         running_statistics.RunningStatisticsState,
         Union[envs.State, envs_v1.State],
         ReplayBufferState,
     ]:
-        policy = make_policy((normalizer_params, policy_params), exploration_noise=exploration_noise,
-                             noise_clip=noise_clip)
+        policy = make_policy(
+            (normalizer_params, policy_params),
+            exploration_noise=exploration_noise,
+            noise_clip=noise_clip,
+        )
         env_state, transitions = acting.actor_step(
             env, env_state, policy, key, extra_fields=("truncation",)
         )
@@ -342,13 +361,13 @@ def train(
         return normalizer_params, env_state, buffer_state
 
     def training_step(
-            training_state: TrainingState,
-            env_state: envs.State,
-            buffer_state: ReplayBufferState,
-            key: PRNGKey,
+        training_state: TrainingState,
+        env_state: envs.State,
+        buffer_state: ReplayBufferState,
+        key: PRNGKey,
     ) -> Tuple[
-        TrainingState, Union[envs.State, envs_v1.State],
-        ReplayBufferState, Metrics]:
+        TrainingState, Union[envs.State, envs_v1.State], ReplayBufferState, Metrics
+    ]:
         experience_key, training_key = jax.random.split(key)
         normalizer_params, env_state, buffer_state = get_experience(
             training_state.normalizer_params,
@@ -377,10 +396,10 @@ def train(
         return training_state, env_state, buffer_state, metrics
 
     def prefill_replay_buffer(
-            training_state: TrainingState,
-            env_state: envs.State,
-            buffer_state: ReplayBufferState,
-            key: PRNGKey,
+        training_state: TrainingState,
+        env_state: envs.State,
+        buffer_state: ReplayBufferState,
+        key: PRNGKey,
     ) -> Tuple[TrainingState, envs.State, ReplayBufferState, PRNGKey]:
         def f(carry, unused):
             del unused
@@ -409,10 +428,10 @@ def train(
     prefill_replay_buffer = jax.pmap(prefill_replay_buffer, axis_name=_PMAP_AXIS_NAME)
 
     def training_epoch(
-            training_state: TrainingState,
-            env_state: envs.State,
-            buffer_state: ReplayBufferState,
-            key: PRNGKey,
+        training_state: TrainingState,
+        env_state: envs.State,
+        buffer_state: ReplayBufferState,
+        key: PRNGKey,
     ) -> Tuple[TrainingState, envs.State, ReplayBufferState, Metrics]:
         def f(carry, unused_t):
             ts, es, bs, k = carry
@@ -433,10 +452,10 @@ def train(
 
     # Note that this is NOT a pure jittable method.
     def training_epoch_with_timing(
-            training_state: TrainingState,
-            env_state: envs.State,
-            buffer_state: ReplayBufferState,
-            key: PRNGKey,
+        training_state: TrainingState,
+        env_state: envs.State,
+        buffer_state: ReplayBufferState,
+        key: PRNGKey,
     ) -> Tuple[TrainingState, envs.State, ReplayBufferState, Metrics]:
         nonlocal training_walltime
         t = time.time()
@@ -449,8 +468,8 @@ def train(
         epoch_training_time = time.time() - t
         training_walltime += epoch_training_time
         sps = (
-                      env_steps_per_actor_step * num_training_steps_per_epoch
-              ) / epoch_training_time
+            env_steps_per_actor_step * num_training_steps_per_epoch
+        ) / epoch_training_time
         metrics = {
             "training/sps": sps,
             "training/walltime": training_walltime,
@@ -520,7 +539,9 @@ def train(
     metrics = {}
     if process_id == 0 and num_evals > 1:
         metrics = evaluator.run_evaluation(
-            _unpmap((training_state.normalizer_params, training_state.target_policy_params)),
+            _unpmap(
+                (training_state.normalizer_params, training_state.target_policy_params)
+            ),
             training_metrics={},
         )
         logging.info(metrics)
@@ -535,7 +556,7 @@ def train(
     )
 
     replay_size = (
-            jnp.sum(jax.vmap(replay_buffer.size)(buffer_state)) * jax.process_count()
+        jnp.sum(jax.vmap(replay_buffer.size)(buffer_state)) * jax.process_count()
     )
     logging.info("replay size after prefill %s", replay_size)
     assert replay_size >= min_replay_size
@@ -562,13 +583,25 @@ def train(
         if process_id == 0:
             if checkpoint_logdir:
                 # Save current policy.
-                save_model((training_state.normalizer_params, training_state.target_policy_params), 'actor')
-                save_model((training_state.normalizer_params, training_state.target_q_params), 'critic')
+                save_model(
+                    (
+                        training_state.normalizer_params,
+                        training_state.target_policy_params,
+                    ),
+                    "actor",
+                )
+                save_model(
+                    (training_state.normalizer_params, training_state.target_q_params),
+                    "critic",
+                )
 
             # Run evals.
             metrics = evaluator.run_evaluation(
                 _unpmap(
-                    (training_state.normalizer_params, training_state.target_policy_params)
+                    (
+                        training_state.normalizer_params,
+                        training_state.target_policy_params,
+                    )
                 ),
                 training_metrics,
             )
@@ -578,7 +611,9 @@ def train(
     total_steps = current_step
     assert total_steps >= num_timesteps
 
-    params = _unpmap((training_state.normalizer_params, training_state.target_policy_params))
+    params = _unpmap(
+        (training_state.normalizer_params, training_state.target_policy_params)
+    )
 
     # If there were no mistakes the training_state should still be identical on all devices.
     pmap.assert_is_replicated(training_state)

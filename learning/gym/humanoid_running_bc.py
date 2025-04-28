@@ -19,7 +19,7 @@ from tqdm import tqdm
 
 # from learning.algos.pytorch.BC import BC, BC_DEFAULT_CONFIG
 from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.args import Args
 
 
@@ -49,8 +49,8 @@ args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)
 set_seed(args.seed)
 
 # Load and wrap the environment
-envs.register_environment(args.env_name, HumanoidRunning)
-env: HumanoidRunning = envs.get_environment(args.env_name)
+envs.register_environment(args.env_name, HalfCheetah)
+env: HalfCheetah = envs.get_environment(args.env_name)
 env = envs.create(
     args.env_name,
     batch_size=args.num_envs,

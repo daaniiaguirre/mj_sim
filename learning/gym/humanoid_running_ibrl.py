@@ -21,7 +21,7 @@ from skrl.utils import set_seed
 from tqdm import tqdm
 
 from learning.algos.pytorch.IBRL import IBRL
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 
 # from learning.test.test import Agent
 from utils.args import Args
@@ -195,8 +195,8 @@ assert args.num_envs <= args.batch_size, "Number of envs cannot exceed batch siz
 
 print("[INFO]: env setup")
 
-envs.register_environment(args.env_name, HumanoidRunning)
-env: HumanoidRunning = envs.get_environment(args.env_name)
+envs.register_environment(args.env_name, HalfCheetah)
+env: HalfCheetah = envs.get_environment(args.env_name)
 env = envs.create(
     args.env_name,
     batch_size=args.num_envs,

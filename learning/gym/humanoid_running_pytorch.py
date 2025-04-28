@@ -25,7 +25,7 @@ from torch import nn, optim
 
 import wandb
 from learning.algos.pytorch.ppo_gae import Agent
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.args import Args, resolve_param
 from utils.learning import create_data_directory
 
@@ -174,8 +174,8 @@ def train(
     best_reward = -float("inf")
     best_checkpoint_path = os.path.join(checkpoint_dir, "best_model.pt")
 
-    envs.register_environment(args.env_name, HumanoidRunning)
-    env: HumanoidRunning = envs.get_environment(args.env_name)
+    envs.register_environment(args.env_name, HalfCheetah)
+    env: HalfCheetah = envs.get_environment(args.env_name)
     env = envs.create(
         args.env_name,
         batch_size=num_envs,

@@ -53,7 +53,7 @@ from tqdm import tqdm
 # Make sure this import matches your project structure
 from learning.algos.pytorch.IBRL import IBRL, IBRL_DEFAULT_CONFIG
 from learning.algos.pytorch.ppo_gae import Agent
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 
 # from learning.test.test import Agent
 from utils.args import Args
@@ -235,7 +235,7 @@ def load_ibrl_model(env: Any) -> IBRL:
 
 def evaluate_ibrl_agent():
     # Setup environment
-    envs.register_environment("humanoid_running", HumanoidRunning)
+    envs.register_environment("humanoid_running", HalfCheetah)
     env = envs.create(
         "humanoid_running",
         batch_size=1,

@@ -62,6 +62,9 @@ class Args(ABC):
     seed: int = 0
     """Random seed for reproducibility."""
 
+    backend: str = "mjx"
+    """brax backend to use in simulation"""
+
 
 def resolve_param(batch_size=None, num_minibatches=None, num_envs=None):
     """

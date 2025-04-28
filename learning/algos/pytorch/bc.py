@@ -25,7 +25,7 @@ from tqdm import tqdm
 from learning.algos.pytorch.base import Agent
 
 # from learning.algos.pytorch.BC import BC, BC_DEFAULT_CONFIG
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.args import Args
 from utils.learning import is_memory_bank_valid
 
