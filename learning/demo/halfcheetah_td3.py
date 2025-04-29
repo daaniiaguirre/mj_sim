@@ -18,7 +18,7 @@ from utils.learning import generate_demo_video, save_frames_as_video
 _MJ_SIM = Path(__file__).parent.parent.parent
 
 _MODEL = (
-    _MJ_SIM / "learning" / "data" / "halfcheetah_td3" / "different-dawn-11" / "model"
+    _MJ_SIM / "learning" / "data" / "halfcheetah_td3" / "young-capybara-13" / "model"
 )
 
 
@@ -35,12 +35,7 @@ args = tyro.cli(HalfCheetahArgs, description=__doc__)
 
 # Define the environment and paths
 envs.register_environment(args.env_name, Halfcheetah)
-env: Halfcheetah = envs.get_environment(env_name=args.env_name, backend="mjx")
-
-policy_path = os.path.join(
-    os.path.dirname(__file__), "best_policy.pth"
-)  # Adjust path if needed
-video_path = os.path.join(os.path.dirname(__file__), "halfcheetah_td3_demo.mp4")
+env: Halfcheetah = envs.get_environment(env_name=args.env_name, backend=args.backend)
 
 td3_network = make_td3_networks(
     observation_size=env.observation_size,
@@ -58,8 +53,8 @@ policy = make_policy(
     params=params, exploration_noise=exploration_noise, noise_clip=noise_clip
 )
 
-frames = generate_demo_video(policy=policy, env_name=args.env_name)
+frames = generate_demo_video(policy=policy, env_name=args.env_name, camera_name="track")
 
 save_frames_as_video(frames, _MODEL.parent / "vid.mp4")
 
-print(f"Demo video saved at: {video_path}")
+print(f"Demo video saved at: {_MODEL.parent / 'vid.mp4'}")

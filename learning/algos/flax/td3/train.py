@@ -142,6 +142,7 @@ def train(
     ] = td3_networks.make_td3_networks,
     hidden_layer_sizes: Sequence[int] = (256, 256),
     progress_fn: Callable[[int, Metrics], None] = lambda *args: None,
+    policy_params_fn: Callable[..., None] = lambda *args: None,
     checkpoint_logdir: Optional[str] = None,
     eval_env: Optional[envs.Env] = None,
     randomization_fn: Optional[
@@ -578,31 +579,42 @@ def train(
             training_state, env_state, buffer_state, epoch_keys
         )
         current_step = int(_unpmap(training_state.env_steps))
-
         # Eval and logging
-        if process_id == 0:
-            if checkpoint_logdir:
-                # Save current policy.
-                save_model(
-                    (
-                        training_state.normalizer_params,
-                        training_state.target_policy_params,
-                    ),
-                    "actor",
-                )
-                save_model(
-                    (training_state.normalizer_params, training_state.target_q_params),
-                    "critic",
-                )
+        if process_id != 0:
+            continue
+        # Process id == 0.
+        # Pack params in the same structure as PPO: (normalizer, policy, value)
+        # params = _unpmap(
+        #     (
+        #         training_state.normalizer_params,
+        #         training_state.target_policy_params,
+        #         training_state.target_q_params,  # This replaces PPO's 'value'
+        #     )
+        # )
 
-            # Run evals.
+        params = _unpmap(
+            (training_state.normalizer_params, training_state.target_policy_params)
+        )
+
+        # Call checkpoint callback (policy_params_fn) with the same signature
+
+        policy_params_fn(current_step, make_policy, params)
+
+        if checkpoint_logdir:
+            # Optional: Save checkpoints separately if needed
+            save_model(
+                (training_state.normalizer_params, training_state.target_policy_params),
+                "actor",
+            )
+            save_model(
+                (training_state.normalizer_params, training_state.target_q_params),
+                "critic",
+            )
+
+        # Run evaluation with the same params structure
+        if num_evals > 0:
             metrics = evaluator.run_evaluation(
-                _unpmap(
-                    (
-                        training_state.normalizer_params,
-                        training_state.target_policy_params,
-                    )
-                ),
+                params,
                 training_metrics,
             )
             logging.info(metrics)
@@ -611,12 +623,78 @@ def train(
     total_steps = current_step
     assert total_steps >= num_timesteps
 
+    # Final params extraction (consistent with PPO)
     params = _unpmap(
-        (training_state.normalizer_params, training_state.target_policy_params)
+        (
+            training_state.normalizer_params,
+            training_state.target_policy_params,
+            # training_state.target_q_params,
+        )
     )
 
-    # If there were no mistakes the training_state should still be identical on all devices.
+    # Final checkpoint and eval if needed
+    policy_params_fn(current_step, make_policy, params)
+    if num_evals > 0:
+        metrics = evaluator.run_evaluation(
+            params,
+            training_metrics,
+        )
+        logging.info(metrics)
+        progress_fn(current_step, metrics)
+
     pmap.assert_is_replicated(training_state)
     logging.info("total steps: %s", total_steps)
     pmap.synchronize_hosts()
     return make_policy, params, metrics
+
+    #     if process_id == 0:
+    #         if checkpoint_logdir:
+    #             # Save current policy.
+    #             save_model(
+    #                 (
+    #                     training_state.normalizer_params,
+    #                     training_state.target_policy_params,
+    #                 ),
+    #                 "actor",
+    #             )
+    #             save_model(
+    #                 (training_state.normalizer_params, training_state.target_q_params),
+    #                 "critic",
+    #             )
+
+    #         # Run evals.
+    #         metrics = evaluator.run_evaluation(
+    #             _unpmap(
+    #                 (
+    #                     training_state.normalizer_params,
+    #                     training_state.target_policy_params,
+    #                 )
+    #             ),
+    #             training_metrics,
+    #         )
+    #         logging.info(metrics)
+    #         progress_fn(current_step, metrics)
+
+    # total_steps = current_step
+    # assert total_steps >= num_timesteps
+
+    # params = _unpmap(
+    #     (training_state.normalizer_params, training_state.target_policy_params)
+    # )
+
+    # print("-----------------------------------------------")
+    # policy_params_fn(current_step, make_policy, params)
+
+    # if num_evals > 0:
+    #     metrics = evaluator.run_evaluation(
+    #         params,
+    #         training_metrics,
+    #     )
+    #     logging.info(metrics)
+    #     progress_fn(current_step, metrics)
+
+    # # If there were no mistakes the training_state should still be identical on all devices.
+    # pmap.assert_is_replicated(training_state)
+    # logging.info("total steps: %s", total_steps)
+    # pmap.synchronize_hosts()
+    # return make_policy, params, metrics

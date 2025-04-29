@@ -16,6 +16,7 @@ import numpy.lib.npyio
 import torch
 from brax import envs
 from brax.envs import _envs as _ENV_REGISTRY
+from brax.io import model
 from brax.training.acme.running_statistics import RunningStatisticsState
 from brax.training.networks import MLP, ActivationFn, FeedForwardNetwork, Initializer
 from jax import numpy as jp
@@ -160,6 +161,7 @@ def generate_demo_video(
     n_steps: int = 500,
     render_every: int = 2,
     camera_name: str = "side",
+    backend: str = "mjx",
 ) -> list[np.ndarray]:
     """
     Generates a demonstration video of a reinforcement learning agent's performance.
@@ -191,7 +193,11 @@ def generate_demo_video(
         )
 
     # Initialize environment
-    eval_env = envs.get_environment(env_name)
+    eval_env = envs.get_environment(env_name, backend=backend)
+    if eval_env is None:
+        raise ValueError(
+            f"Environment '{env_name}' could not be initialized. Check the environment name."
+        )
 
     # Check if environment uses MuJoCo backend
     if not hasattr(eval_env.sys, "mj_model"):
@@ -201,7 +207,6 @@ def generate_demo_video(
 
     # Get MuJoCo model and data
     mj_model: mj.MjModel = eval_env.sys.mj_model
-    print(mj_model)
     mj_data = mj.MjData(mj_model)
 
     # Initialize renderer and check cameras
@@ -229,32 +234,21 @@ def generate_demo_video(
     # JIT compile functions for performance
     jit_policy = jax.jit(policy)
     jit_step = jax.jit(eval_env.step)
+    jit_reset = jax.jit(eval_env.reset)
     rng = jax.random.PRNGKey(0)
 
-    frames = []
+    # Initialize control input
+    ctrl = jp.zeros(mj_model.nu)
+    rollout = []
+    state = jit_reset(rng)
+    # Initialize the state
     for i in range(n_steps):
         act_rng, rng = jax.random.split(rng)
+        ctrl, _ = jit_policy(state.obs, act_rng)
+        state = jit_step(state, ctrl)
+        rollout.append(state.pipeline_state)
 
-        # Get observation and action
-        obs = eval_env._get_obs(mjx.put_data(mj_model, mj_data), ctrl)
-        ctrl, _ = jit_policy(obs, act_rng)
-        mj_data.ctrl = ctrl
-
-        # Physics step
-        mj.mj_step(mj_model, mj_data)
-
-        # Render frame at specified interval
-        if i % render_every == 0:
-            try:
-                renderer.update_scene(mj_data, camera=camera_name)
-                frame = renderer.render()
-                if frame is not None:  # Check if rendering was successful
-                    frames.append(frame)
-            except Exception as e:
-                warnings.warn(f"Failed to render frame at step {i}: {str(e)}")
-
-    if not frames:
-        raise RuntimeError("No frames were successfully rendered.")
+    frames = eval_env.render(rollout[::render_every], camera=cam_name)
 
     # Transpose frames to (time, channels, height, width)
     frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
