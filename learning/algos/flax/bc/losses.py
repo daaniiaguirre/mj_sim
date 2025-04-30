@@ -16,9 +16,12 @@
 
 from typing import Any, Callable, Dict, Tuple
 
-from brax.training.agents.bc import networks
-from brax.training.types import Params
 import jax.numpy as jp
+
+# from brax.training.agents.bc import networks
+from brax.training.types import Params
+
+from learning.algos.flax.bc import networks
 
 
 # Vanilla L2 with postprocessing
@@ -28,18 +31,21 @@ def bc_loss(
     data: Dict,
     make_policy: Callable[[Tuple[Any, Params]], networks.BCInferenceFn],
 ):
-  policy = make_policy((normalizer_params, params))
-  _, action_extras = policy(data['observations'], key_sample=None)  # pytype: disable=wrong-keyword-args
-  actor_loss = (
-      (
-          (
-              jp.tanh(action_extras['loc'])
-              - jp.tanh(data['teacher_action_extras']['loc'])
-          )
-          ** 2
-      )
-      .sum(-1)
-      .mean()
-  )
-  actor_loss = actor_loss.mean()
-  return actor_loss, {'actor_loss': actor_loss, 'mse_loss': actor_loss}
+    policy = make_policy((normalizer_params, params))
+    _, action_extras = policy(
+        data["observations"], key_sample=None
+    )  # pytype: disable=wrong-keyword-args
+    print(data["teacher_action_extras"].keys())
+    actor_loss = (
+        (
+            (
+                jp.tanh(action_extras["loc"]) - jp.tanh(data["teacher_action_extras"])
+                # - jp.tanh(data["teacher_action_extras"]["loc"])
+            )
+            ** 2
+        )
+        .sum(-1)
+        .mean()
+    )
+    actor_loss = actor_loss.mean()
+    return actor_loss, {"actor_loss": actor_loss, "mse_loss": actor_loss}
