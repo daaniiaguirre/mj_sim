@@ -63,7 +63,6 @@ def add_needle(
         uservert=vertices.flatten(),
         userface=faces.flatten(),
         scale=[scale] * 3,
-        plugin=mj.mjtGeom.mjGEOM_SDF,
     )
 
     # quat = np.array([1, 0, 0, 0])
@@ -136,31 +135,31 @@ def add_phantom(
     body = spec.worldbody.add_body(name=name, pos=pos, euler=euler)
 
     # Add visualization geom to phantom
-    body.add_geom(
-        pos=np.array([0, 0, 0]) * scale,
-        meshname="vis_" + name,
-        type=mj.mjtGeom.mjGEOM_MESH,
-        rgba=[0.9, 0.9, 0.95, 1],
-        density=density,
-        solref=[0.02, 1],
-        solimp=[0.9, 0.95, 0.001, 0.5, 2],
-        friction=[0.1, 0.005, 0.0001],
-        conaffinity=0,
-        contype=0,
-    )
-    body.add_geom(
-        pos=np.array([0, 0, 0]) * scale,
-        meshname="coll" + name,
-        # type=mj.mjtGeom.mjGEOM_SDF,
-        type=mj.mjtGeom.mjGEOM_MESH,
-        rgba=[0.9, 0.9, 0.95, 1],
-        density=density,
-        solref=[0.02, 1],
-        solimp=[0.9, 0.95, 0.001, 0.5, 2],
-        friction=[0.1, 0.005, 0.0001],
-        group=4,
-        # softbody
-    )
+    # body.add_geom(
+    #     pos=np.array([0, 0, 0]) * scale,
+    #     meshname="vis_" + name,
+    #     type=mj.mjtGeom.mjGEOM_MESH,
+    #     rgba=[0.9, 0.9, 0.95, 1],
+    #     density=density,
+    #     solref=[0.02, 1],
+    #     solimp=[0.9, 0.95, 0.001, 0.5, 2],
+    #     friction=[0.1, 0.005, 0.0001],
+    #     conaffinity=0,
+    #     contype=0,
+    # )
+    # body.add_geom(
+    #     pos=np.array([0, 0, 0]) * scale,
+    #     meshname="coll" + name,
+    #     # type=mj.mjtGeom.mjGEOM_SDF,
+    #     type=mj.mjtGeom.mjGEOM_MESH,
+    #     rgba=[0.9, 0.9, 0.95, 1],
+    #     density=density,
+    #     solref=[0.02, 1],
+    #     solimp=[0.9, 0.95, 0.001, 0.5, 2],
+    #     friction=[0.1, 0.005, 0.0001],
+    #     group=4,
+    #     # softbody
+    # )
 
     return body
 
@@ -178,15 +177,10 @@ class MjSim(BaseSim):
         _MJ_SIM = Path(__file__).parent.parent
         spec = mj.MjSpec().from_file(str(_MJ_SIM / "assets/props/string_scene.xml"))
         spec_needle = mj.MjSpec()
-        spec_phantom = mj.MjSpec().from_file(
-            str(_MJ_SIM / "assets/surgical_robotics/phantom.xml")
-        )
-
-        # plugin2_0 = spec.add_plugin()
-        # plugin2_0.plugin_name = "mujoco.sdf.sdflib"
-        # plugin2_0.active = 1
-        # print(spec.to_xml())
-        # quit()
+        spec_phantom = mj.MjSpec()
+        # spec_phantom = mj.MjSpec().from_file(
+        #     str(_MJ_SIM / "assets/surgical_robotics/phantom.xml")
+        # )
 
         string_body: mj.MjsBody = spec.body("string")
 
@@ -200,9 +194,7 @@ class MjSim(BaseSim):
 
         # load in phantom
         phantom_body = add_phantom(spec_phantom)
-
         phantom_frame = spec.worldbody.add_frame(name="phantom", pos=[0, 0, 0.1])
-
         phantom_frame.attach_body(phantom_body)
 
         debug = spec.worldbody.add_body(name="debug", pos=[0.2, 0, 0], mocap=True)

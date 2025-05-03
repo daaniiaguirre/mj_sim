@@ -12,7 +12,7 @@ from brax.training import networks, types
 from brax.training.acme import running_statistics
 from brax.training.types import Params
 
-from learning.algos.flax.td3 import networks as td3_networks
+from learning.algos.flax._td3 import networks as td3_networks
 
 
 @flax.struct.dataclass

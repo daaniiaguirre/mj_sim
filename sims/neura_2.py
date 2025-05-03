@@ -30,17 +30,29 @@ class MjSim(BaseSim):
         # scene path
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
-        neura2 = mjcf.from_path(
-            _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out.xml"
+        neura_right = mjcf.from_path(
+            _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out_right.xml"
         )
+        neura_left = mjcf.from_path(
+            _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out_left.xml"
+        )
+        # neura2 = mjcf.from_path(
+        #     _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out.xml"
+        # )
 
-        scene.attach(neura2)
+        # scene.attach(neura_right)
+        scene.attach(neura_left)
+        # scene.attach(neura_2)
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
 
         # step once to compute the poses of objects
         mj.mj_step(m, d)
+
+        # print(get_bodies_in_contact(d, m))
+
+        # quit()
 
         return m, d
 

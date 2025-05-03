@@ -12,7 +12,7 @@ from flax.training import orbax_utils
 from orbax import checkpoint as ocp
 
 import wandb
-from learning.algos.flax.td3 import train as td3
+from learning.algos.flax._td3 import train as td3
 from learning.envs.inverted_pendulum import InvertedPendulum
 from utils.args import Args
 from utils.learning import create_data_directory
