@@ -30,19 +30,57 @@ class MjSim(BaseSim):
         # scene path
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
         scene = mjcf.from_path(_XML_SCENE)
-        neura_right = mjcf.from_path(
-            _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out_right.xml"
-        )
-        neura_left = mjcf.from_path(
-            _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out_left.xml"
-        )
-        # neura2 = mjcf.from_path(
-        #     _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/out.xml"
-        # )
 
-        # scene.attach(neura_right)
-        scene.attach(neura_left)
-        # scene.attach(neura_2)
+        prop = scene.worldbody.add("body", name="prop", pos="0 0 0.1")
+        prop.add("geom", type="box", size="0.02 0.02 0.02")
+        prop.add("freejoint")
+
+        mocap_body = scene.worldbody.add(
+            "body", name="mocap", mocap="true", pos="0 0 1"
+        )
+        mocap_body.add(
+            "geom",
+            name="mocap",
+            type="box",
+            size="0.05 0.05 0.05",
+            contype="0",
+            conaffinity="0",
+        )
+
+        left = False
+
+        if left:
+            neura = mjcf.from_path(
+                _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP_2L.xml"
+            )
+            neura_root = scene.attach(neura)
+            neura_root.add("freejoint")
+            neura_root.pos = [0, 0, 1]
+            # Add weld constraints
+            scene.equality.add(
+                "weld",
+                name="weld_right_mocap",
+                body1="mocap",
+                body2=f"{neura.model}/link_left_wrist_x",
+                solref="0.00001 1",
+                # solref="0.00000001 1",
+            )
+        else:
+            neura = mjcf.from_path(
+                _HERE / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP_2R.xml"
+            )
+            # scene.attach(neura_right)
+            neura_root = scene.attach(neura)
+            neura_root.add("freejoint")
+            neura_root.pos = [0, 0, 1]
+            scene.equality.add(
+                "weld",
+                name="weld_right_mocap",
+                body1="mocap",
+                body2=f"{neura.model}/link_right_wrist_x",
+                solref="0.00001 1",
+                # solref="0.00000001 1",
+            )
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)

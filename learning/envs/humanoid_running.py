@@ -32,7 +32,7 @@ class ActionSpec:
         return 2.0 * (actions - self.low) / (self.high - self.low) - 1.0
 
 
-class HalfCheetah(PipelineEnv):
+class HumanoidRunning(PipelineEnv):
     def __init__(
         self,
         **kwargs,
@@ -267,7 +267,7 @@ class HalfCheetah(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
-        eval_env: "HalfCheetah",
+        eval_env: "HumanoidRunning",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:
