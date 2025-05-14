@@ -166,13 +166,6 @@ class BaseSim(ABC):
         None
         """
 
-        # run the simulation headless
-        if headless:
-            print("Running MuJoCo Headless...")
-            while True:
-                mj.mj_step(self.model, self.data)
-                self.control_loop()
-
         # create SimSync objects for each task
         sim_syncs = [SimSync() for _ in range(len(self.tasks))]
 
@@ -186,6 +179,34 @@ class BaseSim(ABC):
 
         for i, t in enumerate(threads):
             t.start()
+
+        # run the simulation headless
+        if headless:
+            print("Running MuJoCo Headless...")
+            while True:
+                # mj.mj_step(self.model, self.data)
+                # if a task is done delete the
+                for t in threads:
+                    if not t.is_alive():
+                        print(
+                            f"[{Path(__file__).stem}]: Process '{t.name}' terminated successfully..."
+                        )
+                        del threads[i], sim_syncs[i]
+
+                # wait for all sim synchs to acquire their lock i.e.
+                # all threads have successfully completed their last step
+                for i, ss in enumerate(sim_syncs):
+                    ss.can_step.acquire()
+
+                # step simulation one time step
+                mj.mj_step(self.model, self.data)
+
+                # we now wait for all the threads to reach the point
+                # where they have all stepped and released their
+                # "did_step" lock
+                for ss in sim_syncs:
+                    ss.did_step.release()
+                self.control_loop()
 
         # in order to enable camera rendering in main thread, queue the key events
         key_queue = queue.Queue()
@@ -202,6 +223,11 @@ class BaseSim(ABC):
             viewer.cam.elevation = self.model.vis.global_.elevation
             viewer.cam.lookat = self.model.stat.center
             viewer.cam.distance = self.model.stat.extent
+            # viewer.opt.frame = mj.mjtFrame.mjFRAME_BODY
+            # print(self.model.vis.scale.framelength)
+            # self.model.vis.scale.framelength = 2
+            # self.model.vis.scale.framewidth = 0.1
+            # print(self.model.vis.scale.framelength)
 
             while viewer.is_running():
                 step_start = time.time()

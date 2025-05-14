@@ -2,6 +2,7 @@ import os
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import List, Optional, Tuple, Union
 from xml.dom import minidom
 
@@ -243,6 +244,31 @@ def get_names(model: mj.MjModel, obj_type: ObjType) -> List[str]:
     ]
 
 
+def get_type(
+    model: mj.MjModel, identifier: Union[int, str], obj_type: ObjType
+) -> Union[JointType, ObjType]:
+    if not does_exist(model, identifier, obj_type):
+        return ObjType.NOOBJECT
+
+    if obj_type is ObjType.JOINT:
+        return JointType(model.joint(identifier).type)
+
+    elif obj_type is ObjType.GEOM:
+        return model.geom(identifier).type
+
+    elif obj_type is ObjType.BODY:
+        return model.body(identifier).type
+
+    elif obj_type is ObjType.ACTUATOR:
+        return model.actuator(identifier).type
+
+    elif obj_type is ObjType.SENSOR:
+        return model.sensor(identifier).type
+
+    else:
+        raise ValueError(f"Unsupported object type: {obj_type}")
+
+
 def get_ids(model: mj.MjModel, obj_type: ObjType) -> List[int]:
     """
     Retrieves the IDs of all objects of a specified type in a MuJoCo model.
@@ -411,6 +437,34 @@ def get_pose(
     ):
         obj = pose_mapping[obj_type](identifier)
         t, q = obj.xpos, smb.r2q(np.reshape(obj.xmat, (3, 3)))
+        return make_tf(pos=t, ori=q)
+
+    if obj_type is ObjType.JOINT:
+        obj = pose_mapping[obj_type](identifier)
+        # this is not the x-axis, but the primary axis of the joint. Big difference
+        joint_axis = obj.xaxis
+
+        def compute_frame(z_axis: np.ndarray) -> np.ndarray:
+            # Normalize the z-axis
+            z_axis = z_axis / np.linalg.norm(z_axis)
+
+            # Choose an arbitrary vector not collinear with z_axis
+            if np.allclose(z_axis, [1, 0, 0]):
+                v = np.array([0, 1, 0])
+            else:
+                v = np.array([1, 0, 0])
+
+            # Compute the x-axis
+            x_axis = np.cross(v, z_axis)
+            x_axis /= np.linalg.norm(x_axis)
+
+            # Compute the y-axis
+            y_axis = np.cross(z_axis, x_axis)
+
+            return np.vstack([x_axis, y_axis, z_axis]).T
+
+        # build rotation matrix from this axis, we choose this to be the z-axis of the rotation matrix
+        t, q = obj.xanchor, compute_frame(joint_axis)
         return make_tf(pos=t, ori=q)
 
     # Retrieve position and quaternion
@@ -1044,6 +1098,55 @@ def load_keyframe(
         mj.mj_step(model, data)
 
 
+def mk_keyframe_file(file_path: str) -> Path | None:
+    """
+    Creates a keyframe file for a given MuJoCo simulation file if it does not already exist.
+
+    This function checks if a keyframe file already exists for the provided file path.
+    If not, it creates an empty keyframe XML file in the "keyframes" directory with the same
+    name as the input file, but with an `.xml` extension.
+
+    Args:
+        file_path (str): The path to the simulation file for which a keyframe file is to be created.
+
+    Returns:
+        Path | None: The path to the keyframe file if created or already exists, otherwise None.
+    """
+    path = Path(file_path)
+
+    # Check if the input file exists
+    if not path.exists():
+        print(f"[mk_keyframe_file]: The file '{file_path}' does not exist.")
+        return None
+
+    # Prepare the output keyframe file path
+    save_path = Path("keyframes") / (path.stem + ".xml")
+
+    # Check if the keyframe file already exists
+    if save_path.exists():
+        print(f"[mk_keyframe_file]: Keyframe file already exists at '{save_path}'.")
+        return save_path
+
+    # Ensure the "keyframes" directory exists
+    save_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Create the empty keyframe XML content
+    empty_keyframes_file = r"""
+    <?xml version="1.0" ?>
+    <mujoco>
+        <keyframe>
+        </keyframe>
+    </mujoco>
+    """
+
+    # Write the empty keyframe file to the save path
+    with open(save_path, "w") as f:
+        f.write(empty_keyframes_file.strip())
+
+    print(f"[mk_keyframe_file]: Keyframe file created at '{save_path}'.")
+    return save_path
+
+
 def save_keyframe(
     model: mj.MjModel,
     data: mj.MjData,
@@ -1203,6 +1306,8 @@ def get_geoms_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str, 
     contact_states = []
 
     for i in range(data.ncon):
+        if not i:
+            return contact_states
         contact = data.contact[i]
         geom1_name = id2name(model, contact.geom1, ObjType.GEOM)
         geom2_name = id2name(model, contact.geom2, ObjType.GEOM)
@@ -1219,16 +1324,7 @@ def get_bodies_in_contact(data: mj.MjData, model: mj.MjModel) -> List[Tuple[str,
         geom_ids_in_contact.append((contact.geom1, contact.geom2))
 
     gids = [gid for gid in geom_ids_in_contact]
-    for gid in gids:
-        print(
-            "\t",
-            id2name(model, gid[0], ObjType.GEOM),
-            id2name(model, gid[1], ObjType.GEOM),
-        )
     bids = [model.geom_bodyid[gid[0]] for gid in gids]
-
-    print(f"{gids=}")
-    print(f"{bids=}")
 
     body_names = [
         (
@@ -1316,6 +1412,7 @@ def get_geom_distance(
     - Ensure that both `geom1` and `geom2` are valid geometry IDs or names within the MuJoCo model.
     - The distance calculation is sensitive to the model and simulation state. Ensure that the simulation is updated
       if necessary before calling this function.
+    - OBS: Be aware that this method does not work on mesh geoms (last checked 18/03/2025)
     """
 
     if not isinstance(distmax, (int, float)) or distmax <= 0:
@@ -1400,6 +1497,8 @@ class ContactState:
         A 6-element array representing the wrench (force and torque) at the contact in the contact frame.
     w_wrench : np.ndarray
         A 6-element array representing the wrench (force and torque) at the contact in the world frame.
+    normal : np.ndarray
+        A 3-element array representing the contact normal at the contact in the world frame.
 
     Methods
     -------
@@ -1442,14 +1541,16 @@ class ContactState:
     index: int = -1
     c_wrench: np.ndarray = field(init=False)
     w_wrench: np.ndarray = field(init=False)
+    normal: np.ndarray = field(init=False)
 
     def __repr__(self):
-        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.c_wrench=},\n\t{self.w_wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
+        s = f"{type(self).__name__}(\n\t{self.pos=},\n\t{self.normal=},\n\t{self.c_wrench=},\n\t{self.w_wrench=},\n\t{self.geom=},\n\t{self.geom_names=}\n)"
         return s
 
     def __post_init__(self):
         self.c_wrench = self._compute_wrench()
         self.w_wrench = self._transform_wrench_to_global(self.c_wrench)
+        self.normal = self._compute_contact_normal()
         self.geom1_name = id2name(self.model, self.geom1, ObjType.GEOM)
         self.geom2_name = id2name(self.model, self.geom2, ObjType.GEOM)
         self.geom_names = np.array([self.geom1_name, self.geom2_name])
@@ -1469,9 +1570,19 @@ class ContactState:
         w_wrench[3:] = contact_frame.T @ wrench[3:]
         return w_wrench
 
+    def _compute_contact_normal(self):
+        # in accordance with the mujoco documentation, the x-axis of the frame is the normal of the contact
+        # https://mujoco.readthedocs.io/en/stable/computation/index.html
+        normal = self.frame.reshape(3, 3)[:, 0]
+        return normal
+
     @classmethod
     def from_mjcontact(
-        cls, mjcontact, data: mj.MjData, model: mj.MjModel, index: int = -1
+        cls,
+        mjcontact: mj.MjContact,
+        data: mj.MjData,
+        model: mj.MjModel,
+        index: int = -1,
     ):
         return cls(
             H=mjcontact.H,
@@ -1504,18 +1615,46 @@ class RobotInfo:
         self.name = name
         self.m = model
 
+        def is_robot_entity(entity_name: str, robot_name: str):
+            """
+            Check if an entity belongs to the robot (and not to a nested component).
+
+            Args:
+                entity_name (str): The name of the entity to check.
+                robot_name (str): The name of the robot or tool.
+
+            Returns:
+                bool: True if the entity belongs to the robot, False otherwise.
+            """
+            # Normalize names to lowercase for case-insensitive comparison
+            entity_name = entity_name.lower()
+            robot_name = robot_name.lower()
+
+            namespace_list = entity_name.split("/")
+            if len(namespace_list) == 1 or namespace_list[-1] == "":
+                return False
+
+            if robot_name not in namespace_list:
+                return False
+            robot_indx = namespace_list.index(robot_name)
+            # print(a,b, len(a))
+            if len(namespace_list) == robot_indx + 2:
+                return True
+            else:
+                return False
+
         # Use list comprehensions to filter bodies and geometries by name
         self._body_ids = [
             model.body(i).id
             for i in range(model.nbody)
-            if (self.name in model.body(i).name)
+            if is_robot_entity(model.body(i).name.lower(), self.name)
         ]
+
         self._body_names = [id2name(model, id, ObjType.BODY) for id in self._body_ids]
 
+        # Get geom IDs that belong to the selected bodies
         self._geom_ids = [
-            model.geom(i).id
-            for i in range(model.ngeom)
-            if (self.name in model.geom(i).name)
+            i for i in range(model.ngeom) if model.geom_bodyid[i] in self._body_ids
         ]
         self._geom_names = [id2name(model, id, ObjType.GEOM) for id in self._geom_ids]
 
@@ -1523,17 +1662,17 @@ class RobotInfo:
         self._joint_indxs = [
             model.joint(i).qposadr
             for i in range(model.njnt)
-            if (self.name in model.joint(i).name)
+            if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._dof_indxs = [
             model.joint(i).dofadr
             for i in range(model.njnt)
-            if (self.name in model.joint(i).name)
+            if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._joint_ids = [
             model.joint(i).id
             for i in range(model.njnt)
-            if (self.name in model.joint(i).name)
+            if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._joint_names = [
             id2name(model, id, ObjType.JOINT) for id in self._joint_ids
@@ -1542,7 +1681,7 @@ class RobotInfo:
         self._actuator_ids = [
             model.actuator(i).id
             for i in range(model.nu)
-            if (self.name in model.actuator(i).name)
+            if is_robot_entity(model.actuator(i).name.lower(), self.name)
         ]
         self._actuator_names = [
             id2name(model, id, ObjType.ACTUATOR) for id in self._actuator_ids
@@ -1551,7 +1690,7 @@ class RobotInfo:
         self._site_ids = [
             model.site(i).id
             for i in range(model.nsite)
-            if (self.name in model.site(i).name)
+            if is_robot_entity(model.site(i).name.lower(), self.name)
         ]
         self._site_names = [id2name(model, id, ObjType.SITE) for id in self._site_ids]
 
@@ -1559,7 +1698,7 @@ class RobotInfo:
         self._sensor_ids = [
             model.sensor(i).id
             for i in range(model.nsensor)
-            if (self.name in model.sensor(i).name)
+            if is_robot_entity(model.sensor(i).name.lower(), self.name)
         ]
         self._sensor_names = [
             id2name(model, id, ObjType.SENSOR) for id in self._sensor_ids
@@ -1569,66 +1708,71 @@ class RobotInfo:
         self._camera_ids = [
             model.camera(i).id
             for i in range(model.ncam)
-            if (self.name in model.camera(i).name)
+            if is_robot_entity(model.camera(i).name.lower(), self.name)
         ]
         self._camera_names = [
             id2name(model, id, ObjType.CAMERA) for id in self._camera_ids
         ]
 
-    def print(self) -> None:
+    def __repr__(self) -> str:
         """
-        Print the robot's information in a formatted and indented list.
+        Return a string representation of the robot's information.
 
         This method outputs the robot's detailed information, including base body name,
         number of bodies, actuators, joints, geometries, joint limits, and actuator limits.
         Each component's name and ID are listed with proper indentation to provide a clear,
         organized view of the robot's structure and components.
         """
-        print(f"Robot Name: {self.name}")
-        print(f"Number of Bodies: {len(self.body_names)}")
-        print(f"Number of Actuators: {self.n_actuators}")
-        print(f"Number of Joints: {self.n_joints}")
-        print(f"Number of Geometries: {len(self.geom_names)}\n")
+        output = []
+        output.append(f"Robot Name: {self.name}")
+        output.append(f"Number of Bodies: {len(self.body_names)}")
+        output.append(f"Number of Actuators: {self.n_actuators}")
+        output.append(f"Number of Joints: {self.n_joints}")
+        output.append(f"Number of Geometries: {len(self.geom_names)}\n")
 
-        print("Bodies:")
+        output.append("Bodies:")
         for i, body_name in enumerate(self.body_names):
-            print(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
+            output.append(f"  {i + 1}. {body_name} (ID: {self.body_ids[i]})")
 
-        print("\nActuators:")
+        output.append("\nActuators:")
         for i, actuator_name in enumerate(self.actuator_names):
-            print(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
+            output.append(f"  {i + 1}. {actuator_name} (ID: {self.actuator_ids[i]})")
 
-        print("\nJoints:")
+        output.append("\nJoints:")
         for i, joint_name in enumerate(self.joint_names):
-            print(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
+            output.append(f"  {i + 1}. {joint_name} (ID: {self.joint_ids[i]})")
 
-        print("\nJoint Limits (min, max):")
+        output.append("\nJoint Limits (min, max):")
         for i, (joint_name, limits) in enumerate(
             zip(self.joint_names, self.joint_limits.T)
         ):
-            print(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+            output.append(f"  {i + 1}. {joint_name}: {limits[0]:.2f}, {limits[1]:.2f}")
 
-        print("\nActuator Limits (min, max):")
+        output.append("\nActuator Limits (min, max):")
         for i, (actuator_name, limits) in enumerate(
             zip(self.actuator_names, self.actuator_limits.T)
         ):
-            print(f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}")
+            output.append(
+                f"  {i + 1}. {actuator_name}: {limits[0]:.2f}, {limits[1]:.2f}"
+            )
 
-        print("\nGeometries:")
+        output.append("\nGeometries:")
         for i, geom_name in enumerate(self.geom_names):
-            print(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
+            output.append(f"  {i + 1}. {geom_name} (ID: {self.geom_ids[i]})")
 
-        print("\nSites:")
+        output.append("\nSites:")
         for i, site_name in enumerate(self.site_names):
-            print(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
+            output.append(f"  {i + 1}. {site_name} (ID: {self.site_ids[i]})")
 
-        print("\nSensors:")
+        output.append("\nSensors:")
         for i, sensor_name in enumerate(self.sensor_names):
-            print(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
+            output.append(f"  {i + 1}. {sensor_name} (ID: {self.sensor_ids[i]})")
 
-        print("\nCameras:")
+        output.append("\nCameras:")
         for i, camera_name in enumerate(self.camera_names):
-            print(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
+            output.append(f"  {i + 1}. {camera_name} (ID: {self.camera_ids[i]})")
+
+        return "\n".join(output)
 
     @property
     def body_ids(self) -> List[int]:
@@ -1789,6 +1933,10 @@ class RobotInfo:
     def camera_names(self) -> List[str]:
         """List of camera names associated with the robot model."""
         return self._camera_names
+
+    @camera_names.setter
+    def camera_names(self, value: List[str]):
+        self._camera_names = value
 
     @camera_names.setter
     def camera_names(self, value: List[str]):

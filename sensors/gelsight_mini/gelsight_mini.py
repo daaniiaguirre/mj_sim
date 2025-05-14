@@ -204,9 +204,9 @@ class GelSightMini(Camera):
         ------------
         - numpy.ndarray: Image derivative.
         """
-        assert (
-            direction == "x" or direction == "y"
-        ), "The derivative direction must be 'x' or 'y'"
+        assert direction == "x" or direction == "y", (
+            "The derivative direction must be 'x' or 'y'"
+        )
         kernel = None
         if direction == "x":
             kernel = [[-1.0, 0.0, 1.0]]
@@ -562,7 +562,7 @@ class GelSightMini(Camera):
 
         else:
             cv2.imwrite(
-                self._save_dir + f"{img_name}_rgb.png",
+                self._save_dir + f"{img_name}_tac.png",
                 cv2.cvtColor(self.tactile_image, cv2.COLOR_RGB2BGR),
             )
             # np.save(self._save_dir + f"{img_name}_depth.npy", self.tactile_depth_image)

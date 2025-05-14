@@ -1,14 +1,31 @@
 <mujoco model="empty scene">
 
+    <compiler angle="radian" autolimits="true" />
+    <option timestep="0.002"
+        integrator="implicitfast"
+        solver="Newton"
+        gravity="0 0 -9.82"
+        cone="elliptic"
+        sdf_iterations="5"
+        sdf_initpoints="30"
+        noslip_iterations="3"
+    >
+        <!-- impratio="100" -->
+        <!-- mjMAXCONPAIR="10" -->
+        <flag multiccd="enable" nativeccd="enable" />
+        <!-- <flag nativeccd="enable" /> -->
+    </option>
+
+    <custom>
+        <numeric data="15" name="max_contact_points" />
+        <numeric data="15" name="max_geom_pairs" />
+    </custom>
 
     <extension>
         <plugin plugin="mujoco.sensor.touch_grid" />
-    </extension>
-
-
-    <compiler angle="radian" autolimits="true" />
-    <option timestep="0.002" integrator="implicitfast" solver="Newton" gravity="0 0 -9.82"
-        cone="elliptic"/>
+        <!-- <plugin plugin="mujoco.elasticity.solid" /> -->
+        <plugin plugin="mujoco.elasticity.shell" />
+	</extension>
 
     <statistic center="0.3 0 0.3" extent="0.8" meansize="0.08" />
 
@@ -31,7 +48,8 @@
     <worldbody>
 
         <light pos="0 0 1.5" dir="0 0 -1" directional="true" />
-        <geom name="floor" size="0 0 0.5" type="plane" material="groundplane" />
+        <geom name="floor" size="0 0 0.5" type="plane" material="groundplane" solimp="0.0 0.0 0.0 0.0 1" />
+        <!-- <geom name="floor" size="0 0 0.5" type="plane" material="groundplane" /> -->
 
     </worldbody>
 

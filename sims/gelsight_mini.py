@@ -30,6 +30,11 @@ class MjSim(BaseSim):
         _XML_GS_MINI = Path(_HERE / "assets/gelsight_mini/gelsight_mini.xml")
         gs1 = mjcf.from_path(_XML_GS_MINI)
 
+        _XML_CABLE = Path(_HERE / "assets/props/cable.xml")
+        cable = mjcf.from_path(_XML_CABLE)
+
+        cab = scene.attach(cable)
+        cab.pos = [0, -0.3, 0.1]
         scene.attach(gs1)
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
@@ -54,7 +59,7 @@ class MjSim(BaseSim):
 
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
-            self.gs.save("demo.png")
+            self.gs.save("demo")
             print("You pressed space...")
 
 

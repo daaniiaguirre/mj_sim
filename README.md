@@ -15,6 +15,7 @@ A repository to demonstrate, implement, test and learn control in MuJoCo.
 - [Learning](#learning)
 - [Docs](#docs)
 - [VSCODE Compatibility](#vscode-compatibility)
+- [Planning (OMPL)](#planning-ompl)
 - [License](#license)
 - [Cite this work](#cite-this-work)
 
@@ -150,6 +151,19 @@ pybind11-stubgen rtde_receive -o ./typings/
 pybind11-stubgen rtde_io -o ./typings/
 ```
 For more documentation see [here](https://github.com/sizmailov/pybind11-stubgen).
+
+
+Generate then the `.pyi` files for vscode to find your OMPL types and functions (stubgen is installed together with [mypy](https://github.com/python/mypy))
+```bash
+stubgen -p ompl -o typings
+``` 
+
+# Planning (OMPL)
+
+[OMPL](https://ompl.kavrakilab.org/) is the library we use for planning and can be installed using the precompiled binary wheels from [here](https://github.com/ompl/ompl/releases/tag/prerelease). Download the wheel corresponding to your platform and install it using
+```bash
+pip install ompl-1.6.0-cp312-cp312-manylinux_2_28_x86_64.whl # replace the file w. your file
+```
 
 # License
 

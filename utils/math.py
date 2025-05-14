@@ -13,6 +13,11 @@ from spatialmath import UnitQuaternion
 Vector = Union[List[float], Tuple[float, ...], np.ndarray]
 
 
+def skew_symmetric(v: Vector):
+    """Returns the skew-symmetric matrix of a 3D vector v"""
+    return np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+
+
 def rotate_vector_2d(vector: Tuple[float, float], angle: float) -> np.ndarray:
     """
     Rotate a 2D vector by a given angle in radians.

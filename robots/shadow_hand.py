@@ -31,25 +31,9 @@ class ShadowHand(BaseRobot):
             self._data = sh.data
             self._model = sh.model
             self._type = type
-            self._name = sh.name + f"_{type}"
-            self._info = RobotInfo(self.model, self._type.value)
+            self._name = sh.name + f"_{type.value.lower()}"
 
-            # custom naming
-            self._info.body_names = [
-                bna for bna in get_names(self._model, ObjType.BODY) if "ff" in bna
-            ]
-            self._info.body_ids = [
-                name2id(self._model, bna, ObjType.BODY) for bna in self._info.body_names
-            ]
-
-            self._info.geom_ids = [
-                geom_id
-                for geom_id in range(self._model.ngeom)
-                if int(self.model.geom_bodyid[geom_id]) in self.info.body_ids
-            ]
-            self._info.geom_names = [
-                id2name(self._model, gid, ObjType.GEOM) for gid in self._info.geom_ids
-            ]
+            self._info = RobotInfo(self.model, self._type.value.lower())
 
             self._info.site_names = [
                 sna
@@ -58,6 +42,15 @@ class ShadowHand(BaseRobot):
             ]
             self._info.site_ids = [
                 name2id(self._model, sna, ObjType.SITE) for sna in self._info.site_names
+            ]
+
+            self._joint_ids = [
+                self._model.joint(i).id
+                for i in range(self._model.njnt)
+                if (self._type.value.lower() in self._model.joint(i).name.lower())
+            ]
+            self._joint_names = [
+                id2name(self._model, id, ObjType.JOINT) for id in self._joint_ids
             ]
 
         @property
@@ -124,7 +117,7 @@ class ShadowHand(BaseRobot):
         def step(self) -> None:
             return
 
-        def set_ctrl(
+        def set_ctrl_2(
             self, x: Union[List, np.ndarray], ss: SimSync, time: float = 5.0
         ) -> None:
             assert len(x) == self.info.n_actuators
@@ -221,12 +214,13 @@ class ShadowHand(BaseRobot):
                 sleep(self.model.opt.timestep, ss, self.model)
 
     def __init__(
-        self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT, args=None
+        self, model: mj.MjModel, data: mj.MjData, type: Type = Type.RIGHT
     ) -> None:
-        self._args = args
         self._data = data
         self._model = model
-        self._name = f"{type.value}_shadow_hand"
+        self._type = type
+        self._name = "shadow_rh"
+        # self._name = f"{type.value}_shadow_hand"
 
         self._info = RobotInfo(self._model, self.name)
 
@@ -235,6 +229,8 @@ class ShadowHand(BaseRobot):
         self.rf = self.ShadowFinger(self, self.ShadowFinger.FingerType.RF)
         self.lf = self.ShadowFinger(self, self.ShadowFinger.FingerType.LF)
         self.th = self.ShadowFinger(self, self.ShadowFinger.FingerType.TH)
+
+        self.fingers = [self.ff, self.mf, self.rf, self.lf, self.th]
 
         self._task_queue = deque()
 
@@ -245,6 +241,10 @@ class ShadowHand(BaseRobot):
     @property
     def model(self) -> mj.MjModel:
         return self._model
+
+    @property
+    def type(self) -> Type:
+        return self._type
 
     @property
     def name(self) -> str:
@@ -270,7 +270,7 @@ if __name__ == "__main__":
 
             sh = ShadowHand(self._model, self._data)
 
-            sh.info.print()
+            print(sh.info)
 
         def init(self) -> Tuple[mj.MjModel, mj.MjData]:
             # root
@@ -280,7 +280,7 @@ if __name__ == "__main__":
             scene = mjcf.from_path(_XML_SCENE)
 
             # shadow hand path
-            _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/shadow_rh.xml")
+            _XML_SHADOW_HAND = Path(_HERE / "assets/shadow_hand/left_hand.xml")
             shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
 
             scene.attach(shadow_hand)

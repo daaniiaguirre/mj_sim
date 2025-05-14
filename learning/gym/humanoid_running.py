@@ -13,7 +13,7 @@ from flax.training import orbax_utils
 from orbax import checkpoint as ocp
 
 import wandb
-from learning.envs.humanoid_running import HumanoidRunning
+from learning.envs.humanoid_running import HalfCheetah
 from utils.args import Args
 from utils.learning import create_data_directory
 
@@ -28,6 +28,8 @@ class HumanoidRunningArgs(Args):
 
     algo: Callable = ppo.train
     """Algorithm to use for training."""
+
+    num_evals: int = 10
 
 
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
@@ -45,19 +47,36 @@ session_path = create_data_directory(
 )
 
 # register enfironment
-envs.register_environment(args.env_name, HumanoidRunning)
-env: HumanoidRunning = envs.get_environment(args.env_name)
+envs.register_environment(args.env_name, HalfCheetah)
+env: HalfCheetah = envs.get_environment(args.env_name)
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
+check_point_eval_env: HalfCheetah = envs.get_environment(args.env_name)
 
-def checkpoint_callback(current_step, make_policy, params):
+
+def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: tuple):
     """
     A user-defined callback function that can be used for saving
     policy checkpoints
     """
+    running_stats, policy_net, value_net = params[0], params[1], params[2]
+
+    # running_stats, policy_net, value_net = params[0], params[1].policy, params[1].value
+
+    # env: HumanoidRunning = envs.get_environment(args.env_name)
+
+    # cp_frames = env.get_demo_video(
+    #     make_inference_fn=make_inference_fn,
+    #     params=(running_stats, policy_net),
+    #     eval_env=check_point_eval_env,
+    # )
+
+    # wandb.log(
+    #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
+    # )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
@@ -65,7 +84,7 @@ def checkpoint_callback(current_step, make_policy, params):
     orbax_checkpointer.save(path, params, force=True, save_args=save_args)
 
 
-def evaluation_callback(num_steps, metrics: dict):
+def evaluation_callback(num_steps: int, metrics: dict):
     """
     A user-defined callback function for reporting/plotting metrics
     """
@@ -114,8 +133,11 @@ model.save_params(session_path / "model", params)
 
 # generate a short video demonstrating the capabilities of the policy
 demo_video_frames = env.get_demo_video(
-    make_inference_fn=make_inference_fn, params=params
+    make_inference_fn=make_inference_fn, params=params, eval_env=check_point_eval_env
 )
 
 # send demo video to wandb
 wandb.log({f"{session.name} demo": wandb.Video(demo_video_frames, fps=60)})
+
+# Close wandb session
+session.finish()

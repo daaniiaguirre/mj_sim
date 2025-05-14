@@ -2,12 +2,14 @@ from pathlib import Path
 
 import glfw
 import mujoco as mj
+import numpy as np
 import spatialmath as sm
 from dm_control import mjcf
 
 from robots import Mocap, ShadowHand
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils.mj import load_keyframe, save_keyframe
 from utils.sm import make_tf
 
 
@@ -77,7 +79,41 @@ class MjSim(BaseSim):
 
         self.N_SENSORS = N_SENSORS
 
-        # load_keyframe(self.model, self.data, "unnamed_model/test", self.keyframe_path)
+        self.Q = np.zeros(self.sh.info.n_actuators)
+
+        self.q_curl = np.array(
+            [
+                -1.04877224e-32,
+                -5.64862017e-02,
+                -2.61750000e-01,
+                1.22200000e00,
+                2.09400000e-01,
+                6.98100000e-01,
+                5.99616000e-01,
+                -3.49100000e-01,
+                9.84504000e-01,
+                8.64050000e-01,
+                4.39880000e-01,
+                1.43131000e-01,
+                8.83700000e-01,
+                8.95470000e-01,
+                5.49850000e-01,
+                -3.49100000e-01,
+                9.20356000e-01,
+                7.54080000e-01,
+                5.49850000e-01,
+                3.02379000e-01,
+                -3.49100000e-01,
+                1.10363600e00,
+                6.05037987e-01,
+                4.09197746e-01,
+            ]
+        )
+
+        # self.sh.info.print()
+        # self.sh.set_ctrl(self.q_curl)
+
+        load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 
     def init(self):
         # root
@@ -94,19 +130,37 @@ class MjSim(BaseSim):
             _MJ_SIM / "keyframes" / (Path(__file__).stem + ".xml")
         )
 
-        # key_frames = mjcf.from_path(self.keyframe_path)
+        key_frames = mjcf.from_path(self.keyframe_path)
 
-        # scene.attach(key_frames)
+        scene.attach(key_frames)
 
         # prop
-        cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3")
+        cube = scene.worldbody.add("body", name="cube", pos="0.33 0 1.1")
         # cube = scene.worldbody.add("body", name="cube", pos="0.3 0 1.3", mocap="true")
-        cube.add("geom", name="cube", type="box", size="0.025 0.025 0.025", mass="0.1")
+        cube.add(
+            "geom",
+            name="cube",
+            type="box",
+            size="0.025 0.025 0.025",
+            mass="0.1",
+            condim="4",
+        )
         cube.add("joint", name="cube", type="free")
 
         # shadow hand path
-        _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
+        _XML_SHADOW_HAND = Path(
+            _MJ_SIM / "assets/mjx_shadow_hand/right_hand_tips_only.xml"
+        )
+        # _XML_SHADOW_HAND = Path(_MJ_SIM / "assets/mjx_shadow_hand/right_hand.xml")
         shadow_hand = mjcf.from_path(_XML_SHADOW_HAND)
+
+        scene.worldbody.add(
+            "camera",
+            name="cam",
+            mode="targetbody",
+            target="right_shadow_hand/rh_palm",
+            pos="0.5 0.5 1.5",
+        )
 
         mocap_body = scene.worldbody.add(
             "body",
@@ -119,6 +173,24 @@ class MjSim(BaseSim):
         )
         mocap_site = mocap_body.add("site")
         mocap_site.attach(shadow_hand)
+
+        print(scene.contact.all_children())
+
+        # a = scene.worldbody.find("geom", "rh_ffdistal")
+        # print(a)
+        # print(scene.to_xml_string())
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_ffdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_mfdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_rfdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_lfdistal")
+        scene.contact.add("pair", geom1="cube", geom2="right_shadow_hand/rh_thdistal")
+        # quit()
+
+        # <pair geom1="cube" geom2="rh_ffdistal" />
+        # <pair geom1="cube" geom2="rh_mfdistal" />
+        # <pair geom1="cube" geom2="rh_rfdistal" />
+        # <pair geom1="cube" geom2="rh_lfdistal" />
+        # <pair geom1="cube" geom2="rh_thdistal" />
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
@@ -157,8 +229,12 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
-            # save_keyframe(self.model, self.data, "test", self.keyframe_path)
-            print(self.sh.q)
+            print(self.sh.ctrl)
+        if key is glfw.KEY_PERIOD:
+            print(self.Q)
+            self.sh.set_ctrl(self.q_curl)
+        if key is glfw.KEY_M:
+            save_keyframe(self.model, self.data, "s0", self.keyframe_path)
 
     def control_loop(self):
         self.mocap.step()

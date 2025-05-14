@@ -61,3 +61,48 @@ class Args(ABC):
 
     seed: int = 0
     """Random seed for reproducibility."""
+
+    backend: str = "mjx"
+    """brax backend to use in simulation (default: 'mjx')."""
+
+
+def resolve_param(batch_size=None, num_minibatches=None, num_envs=None):
+    """
+    Compute the missing parameter such that batch_size * num_minibatches % num_envs == 0.
+    At least two parameters must be provided, and the third one will be computed.
+
+    Args:
+        batch_size (int, optional): The size of each batch.
+        num_minibatches (int, optional): The number of minibatches.
+        num_envs (int, optional): The number of environments.
+
+    Returns:
+        int: The computed value of the missing parameter.
+
+    Raises:
+        ValueError: If more than one parameter is missing or the inputs are invalid.
+    """
+    if sum(x is None for x in (batch_size, num_minibatches, num_envs)) != 1:
+        raise ValueError("Exactly one parameter must be None.")
+
+    if num_envs is None:
+        if batch_size is None or num_minibatches is None:
+            raise ValueError("batch_size and num_minibatches must be provided.")
+        num_envs = batch_size * num_minibatches
+        return num_envs
+
+    if batch_size is None:
+        if num_minibatches is None or num_envs is None:
+            raise ValueError("num_minibatches and num_envs must be provided.")
+        if num_envs % num_minibatches != 0:
+            raise ValueError("No valid batch_size can satisfy the constraint.")
+        batch_size = num_envs // num_minibatches
+        return batch_size
+
+    if num_minibatches is None:
+        if batch_size is None or num_envs is None:
+            raise ValueError("batch_size and num_envs must be provided.")
+        if num_envs % batch_size != 0:
+            raise ValueError("No valid num_minibatches can satisfy the constraint.")
+        num_minibatches = num_envs // batch_size
+        return num_minibatches

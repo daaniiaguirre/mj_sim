@@ -1,7 +1,9 @@
 from typing import Callable, List, Sequence
 
+import flax
 import jax
 import mujoco
+import mujoco as mj
 import mujoco.mjx as mjx
 import numpy as np
 from brax import base
@@ -9,6 +11,25 @@ from brax.envs.base import PipelineEnv, State
 from brax.io import mjcf
 from etils import epath
 from jax import numpy as jp
+
+
+@flax.struct.dataclass
+class ActionSpec:
+    high: jp.ndarray
+    low: jp.ndarray
+    shape: tuple
+
+    def clip(self, actions: jp.ndarray) -> jp.ndarray:
+        """Clip actions to the valid range."""
+        return jp.clip(actions, self.low, self.high)
+
+    def scale(self, normalized_actions: jp.ndarray) -> jp.ndarray:
+        """Scale actions from [-1, 1] range to environment's actual range."""
+        return self.low + (normalized_actions + 1.0) * (self.high - self.low) / 2.0
+
+    def normalize(self, actions: jp.ndarray) -> jp.ndarray:
+        """Normalize actions to [-1, 1] range."""
+        return 2.0 * (actions - self.low) / (self.high - self.low) - 1.0
 
 
 class HumanoidRunning(PipelineEnv):
@@ -38,12 +59,12 @@ class HumanoidRunning(PipelineEnv):
         exclude_current_positions_from_observation = True
 
         path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
-        mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
-        mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
-        mj_model.opt.iterations = 6
-        mj_model.opt.ls_iterations = 6
+        self.mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
+        self.mj_model.opt.solver = mujoco.mjtSolver.mjSOL_CG
+        self.mj_model.opt.iterations = 6
+        self.mj_model.opt.ls_iterations = 6
 
-        sys = mjcf.load_model(mj_model)
+        sys = mjcf.load_model(self.mj_model)
 
         # the number of times to step the physics pipeline for each environment step
         physics_steps_per_control_step = 5
@@ -61,6 +82,43 @@ class HumanoidRunning(PipelineEnv):
         self._exclude_current_positions_from_observation = (
             exclude_current_positions_from_observation
         )
+
+        # Calculate observation size manually
+        self._observation_size = self._calculate_observation_size()
+
+        # Get action ranges from MJCF model
+        ctrl_range = self.sys.mj_model.actuator_ctrlrange
+        self._action_spec = ActionSpec(
+            high=jp.array(ctrl_range[:, 1])
+            if ctrl_range.size > 0
+            else jp.ones(self.sys.nu),
+            low=jp.array(ctrl_range[:, 0])
+            if ctrl_range.size > 0
+            else -jp.ones(self.sys.nu),
+            shape=(self.sys.nu,),
+        )
+
+    @property
+    def action_spec(self) -> ActionSpec:
+        return self._action_spec
+
+    def _calculate_observation_size(self) -> int:
+        """Correct observation size calculation matching Brax's implementation"""
+        d = mj.MjData(self.mj_model)
+        mj.mj_step(self.mj_model, d)
+        o_size = len(self._get_obs(d, jp.zeros(self.mj_model.na)))
+        del d
+        return o_size
+
+    @property
+    def observation_size(self) -> int:
+        """Safe observation size access that doesn't trigger pipeline init."""
+        return self._observation_size
+
+    # @property
+    # def action_size(self) -> int:
+    #     """Safe action size access."""
+    #     return self._action_size
 
     def reset(self, rng: jp.ndarray) -> State:
         """
@@ -110,7 +168,6 @@ class HumanoidRunning(PipelineEnv):
             State: Updated state after applying the action.
         """
         data0 = state.pipeline_state
-        print(action.shape, action, "----------------------------")
         data = self.pipeline_step(data0, action)
 
         min_z, max_z = self._healthy_z_range
@@ -156,7 +213,6 @@ class HumanoidRunning(PipelineEnv):
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
         reward = forward_reward + healthy_reward - ctrl_cost
-
         state.metrics.update(
             forward_reward=forward_reward,
             reward_linvel=forward_reward,
@@ -187,7 +243,6 @@ class HumanoidRunning(PipelineEnv):
         if self._exclude_current_positions_from_observation:
             position = position[2:]
 
-        # external_contact_forces are excluded
         return jp.concatenate(
             [
                 position,
@@ -212,11 +267,13 @@ class HumanoidRunning(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
+        eval_env: "HumanoidRunning",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:
         jit_reset = jax.jit(self.reset)
         jit_step = jax.jit(self.step)
+
         inference_fn = make_inference_fn(params)
         jit_inference_fn = jax.jit(inference_fn)
 
@@ -227,12 +284,15 @@ class HumanoidRunning(PipelineEnv):
 
         for i in range(n_steps):
             act_rng, rng = jax.random.split(rng)
+
+            # print(state.obs, state.obs.shape)
+
             ctrl, _ = jit_inference_fn(state.obs, act_rng)
             state = jit_step(state, ctrl)
             rollout.append(state.pipeline_state)
 
         # convert to numpy array
-        frames = np.array(self.render(rollout[::render_every]))
+        frames = np.array(eval_env.render(rollout[::render_every]))
 
         # proper dimensions of frames
         frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
