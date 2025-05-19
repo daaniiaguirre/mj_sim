@@ -3,7 +3,7 @@ stages:
   - docs
 
 variables:
-  DOC_FILES: "sims ctrl learning robots utils/mj.py utils/helpers.py utils/learning.py utils/math.py utils/physics.py utils/sm.py utils/sim.py"
+  DOC_FILES: "sims ctrl real sensors learning robots utils tests"
 
 test:
   stage: test

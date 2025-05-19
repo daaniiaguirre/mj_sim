@@ -127,6 +127,11 @@ class MjSim(BaseSim):
             str(_MJ_SIM / "assets/surgical_robotics/needle.xml")
         )
         spec_phantom = mj.MjSpec()
+
+        test_specs = mj.MjSpec().from_file(
+            (_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml").as_posix()
+        )
+
         # spec_phantom = mj.MjSpec().from_file(
         #     str(_MJ_SIM / "assets/surgical_robotics/phantom.xml")
         # )
@@ -183,6 +188,9 @@ class MjSim(BaseSim):
         phantom_body = add_phantom(spec_phantom)
         phantom_frame = spec.worldbody.add_frame(name="phantom", pos=[0, 0, 0.1])
         phantom_frame.attach_body(phantom_body)
+
+        test_frame = spec.worldbody.add_frame(name="test", pos=[0, 1, 0.1])
+        test_frame.attach_body(test_specs.body("han_eco_mod_6"))
 
         # da_vinci_frame = mj.MjsFrame = spec.worldbody.add_frame(
         #     name="da_vinci", pos=[1, 1, 1]

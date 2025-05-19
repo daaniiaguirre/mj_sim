@@ -17,48 +17,42 @@ class MjSim(BaseSim):
     def __init__(self):
         super().__init__()
 
-        self._model, self._data = self.init_specs()
-        # self._model, self._data = self.init()
+        self._model, self._data = self.init()
 
         self.tasks = [self.spin]
 
-    def init_specs(self) -> tuple[mj.MjModel, mj.MjData]:
-        _HERE = Path(__file__).parent.parent
-        scene = mj.MjSpec().from_file(str(_HERE / "scenes/empty.xml"))
-        right = mj.MjSpec().from_file(
-            str(
-                _HERE
-                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
-            )
-        )
-        left = mj.MjSpec().from_file(
-            str(
-                _HERE
-                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2L_new.xml"
-            )
-        )
-        right_frame = scene.worldbody.add_frame(name="right", pos=[0, 0.1, 1])
-        left_frame = scene.worldbody.add_frame(name="left", pos=[0, -0.1, 1])
-
-        right_frame.attach_body(right.body("RH56DFTP_2R"))
-        left_frame.attach_body(right.worldbody.find_body("RH56DFTP_2L"))
-
     def init(self):
         # root
-        _HERE = Path(__file__).parent.parent
-        # scene path
-        _XML_SCENE = Path(_HERE / "scenes/empty.xml")
+        _MJ_SIM = Path(__file__).parent.parent
+
+        _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
+
+        scene = mj.MjSpec().from_file(str(_XML_SCENE))
+
+        han_eco_mod_6 = mj.MjSpec().from_file(
+            (_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml").as_posix()
+        )
+
+        han_eco_mod_6_frame = scene.worldbody.add_frame(
+            name="han_eco_mod_6", pos=[0, 0, 0.1]
+        )
+        b = han_eco_mod_6.body("han_mod_6")
+
+        han_eco_mod_6_frame.attach_body(b, "", "")
+
+        quit()
+
         scene = mjcf.from_path(_XML_SCENE)
 
         _right = mjcf.from_path(
-            "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
+            "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP_2R.xml"
         )
         right = scene.attach(_right)
         right.add("freejoint")
         right.pos = [0, -0.1, 1]
 
         _left = mjcf.from_path(
-            "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2L_new.xml"
+            "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP_2L.xml"
         )
         left = scene.attach(_left)
         left.add("freejoint")
@@ -93,10 +87,15 @@ class MjSim(BaseSim):
             name="w_left",
             body1="m_left",
             body2=f"{_left.model}/link_left_wrist_x",
-            solref="0.000000001 1",
-            solimp="0.9 0.95 0.001 0.1 2",
+            solref="0.00001 1",
             # solref="0.00000001 1",
         )
+
+        # load in han eco mod
+        _HEM_PATH = _MJ_SIM / "assets/HARTING/han_eco_mod_6.xml"
+        _hem = mjcf.from_path(_HEM_PATH)
+        hem = scene.attach(_hem)
+        hem.add("freejoint")
 
         m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
