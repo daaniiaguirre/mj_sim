@@ -1,4 +1,4 @@
-from typing import Callable, List, Sequence
+from typing import Callable, List, Sequence, Union
 
 import flax
 import jax
@@ -32,7 +32,7 @@ class ActionSpec:
         return 2.0 * (actions - self.low) / (self.high - self.low) - 1.0
 
 
-class HalfCheetah(PipelineEnv):
+class Neura(PipelineEnv):
     def __init__(
         self,
         **kwargs,
@@ -186,7 +186,11 @@ class HalfCheetah(PipelineEnv):
         pass
 
     def reward(
-        self, state: State, data0: State, data: State, action: jp.ndarray
+        self,
+        state: State,
+        data0: Union[State, mj.MjData],
+        data: Union[State, mj.MjData],
+        action: jp.ndarray,
     ) -> float:
         """
         Computes the reward for the current state transition.
@@ -273,7 +277,7 @@ class HalfCheetah(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
-        eval_env: "HalfCheetah",
+        eval_env: "Neura",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:
