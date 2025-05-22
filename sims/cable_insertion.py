@@ -38,9 +38,9 @@ class MjSim(BaseSim):
         )
         b = han_eco_mod_6.body("han_mod_6")
 
-        han_eco_mod_6_frame.attach_body(b, "", "")
+        # han_eco_mod_6_frame.attach_body(b, "", "")
 
-        quit()
+        # quit()
 
         scene = mjcf.from_path(_XML_SCENE)
 

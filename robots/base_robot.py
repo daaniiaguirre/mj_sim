@@ -116,7 +116,7 @@ class BaseRobot(ABC):
                 x (Union[list, np.ndarray]): control signal
         """
         assert len(x) == self.info.n_actuators, (
-            f"Number of actuators and control input does not match in dimensions, number of actuators {len(self.info.n_actuators)} and length of control input {len(x)}"
+            f"Number of actuators and control input does not match in dimensions, number of actuators {self.info.n_actuators} and length of control input {len(x)}"
         )
         for i, xi in enumerate(x):
             self.data.actuator(self.info.actuator_ids[i]).ctrl = xi

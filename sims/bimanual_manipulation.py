@@ -42,7 +42,6 @@ class MjSim(BaseSim):
 
         # Scene path
         _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
-        _XML_SCENE = Path(_MJ_SIM / "assets/props/nrc.xml")
         scene = mjcf.from_path(_XML_SCENE)
 
         # Set solver parameters

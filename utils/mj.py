@@ -1643,12 +1643,21 @@ class RobotInfo:
             else:
                 return False
 
+        print(self.name)
+
         # Use list comprehensions to filter bodies and geometries by name
         self._body_ids = [
             model.body(i).id
             for i in range(model.nbody)
             if is_robot_entity(model.body(i).name.lower(), self.name)
         ]
+        for i in range(model.nbody):
+            print(
+                is_robot_entity(model.body(i).name.lower(), self.name),
+                model.body(i).name.lower(),
+                self.name,
+            )
+        print(self._body_ids)
 
         self._body_names = [id2name(model, id, ObjType.BODY) for id in self._body_ids]
 
