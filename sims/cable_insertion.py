@@ -33,71 +33,51 @@ class MjSim(BaseSim):
             (_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml").as_posix()
         )
 
+        rh56dftp_2l = mj.MjSpec().from_file(
+            (
+                _MJ_SIM
+                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2L_new.xml"
+            ).as_posix()
+        )
+        rh56dftp_2l_frame = scene.worldbody.add_frame(
+            name="rh56dftp_2l", pos=[0, -0.1, 1]
+        )
+        rh56dftp_2l = rh56dftp_2l.body("RH56DFTP_2L")
+        rh56dftp_2l.add_freejoint()
+        rh56dftp_2l_frame.attach_body(rh56dftp_2l)
+
+        rh56dftp_2r = mj.MjSpec().from_file(
+            (
+                _MJ_SIM
+                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
+            ).as_posix()
+        )
+        rh56dftp_2r_frame = scene.worldbody.add_frame(
+            name="rh56dftp_2r", pos=[0, 0.1, 1]
+        )
+        rh56dftp_2r = rh56dftp_2r.body("RH56DFTP_2R")
+        # rh56dftp_2r_frame.attach_body(rh56dftp_2r)
+
         han_eco_mod_6_frame = scene.worldbody.add_frame(
             name="han_eco_mod_6", pos=[0, 0, 0.1]
         )
-        b = han_eco_mod_6.body("han_mod_6")
 
-        han_eco_mod_6_frame.attach_body(b, "", "")
+        han_eco_mod_6 = han_eco_mod_6.body("han_eco_mod_6")
+        han_eco_mod_6_frame.attach_body(han_eco_mod_6)
 
-        quit()
-
-        scene = mjcf.from_path(_XML_SCENE)
-
-        _right = mjcf.from_path(
-            "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP_2R.xml"
+        scene.worldbody.add_body(name="left_mocap", mocap=True).add_geom(
+            name="left_mocap", type=mj.mjtGeom.mjGEOM_BOX, size=[0.01, 0.01, 0.01]
         )
-        right = scene.attach(_right)
-        right.add("freejoint")
-        right.pos = [0, -0.1, 1]
-
-        _left = mjcf.from_path(
-            "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP_2L.xml"
-        )
-        left = scene.attach(_left)
-        left.add("freejoint")
-        left.pos = [0, 0.1, 1]
-
-        m_right = scene.worldbody.add(
-            "body",
-            name="m_right",
-            pos=right.pos,
-            mocap="true",
-        ).add("geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0")
-
-        m_left = scene.worldbody.add(
-            "body",
-            name="m_left",
-            pos=left.pos,
-            # pos="0 0.1 0.1",
-            mocap="true",
-        ).add("geom", type="box", size="0.01 0.01 0.01", contype="0", conaffinity="0")
-
-        scene.equality.add(
-            "weld",
-            name="w_right",
-            body1="m_right",
-            body2=f"{_right.model}/link_right_wrist_x",
-            solref="0.00001 1",
-            # solref="0.00000001 1",
+        scene.add_equality(
+            name="left_mocap",
+            type=mj.mjtEq.mjEQ_WELD,
+            # type=mj.mjtEq.mjEQ_WELD,
+            name1="RH56DFTP_2L",
+            name2="left_mocap",
+            objtype=mj.mjtObj.mjOBJ_BODY,
         )
 
-        scene.equality.add(
-            "weld",
-            name="w_left",
-            body1="m_left",
-            body2=f"{_left.model}/link_left_wrist_x",
-            solref="0.00001 1",
-            # solref="0.00000001 1",
-        )
-
-        # load in han eco mod
-        _HEM_PATH = _MJ_SIM / "assets/HARTING/han_eco_mod_6.xml"
-        _hem = mjcf.from_path(_HEM_PATH)
-        hem = scene.attach(_hem)
-        hem.add("freejoint")
-
-        m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+        m = scene.compile()
         d = mj.MjData(m)
 
         # step once to compute the poses of objects
