@@ -20,15 +20,26 @@ class InspireHand(BaseRobot):
         RIGHT = "right"
 
     def __init__(
-        self, model: mj.MjModel, data: mj.MjData, type: Type = Type.LEFT
+        self,
+        model: mj.MjModel,
+        data: mj.MjData,
+        type: Type = Type.LEFT,
+        name: str = "inspire_hand",
     ) -> None:
+        self._name = name
         self._data = data
         self._model = model
         self._type = type.value
 
+        print("-----------")
+        print(self.name)
+        print(model.nu)
+        print([data.actuator(i).name for i in range(model.nu)])
         self._info = RobotInfo(self._model, self.name)
 
-        # self._info.print()
+        print("-----------")
+        # print(self.info)
+        # quit()
 
         self._task_queue = deque()
 
@@ -77,7 +88,7 @@ class InspireHand(BaseRobot):
 
     @property
     def name(self) -> str:
-        return f"inspire_hand_{self._type}"
+        return self._name
 
     def get_ee_pose(self) -> sm.SE3:
         """
