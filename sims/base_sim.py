@@ -223,6 +223,9 @@ class BaseSim(ABC):
             viewer.cam.elevation = self.model.vis.global_.elevation
             viewer.cam.lookat = self.model.stat.center
             viewer.cam.distance = self.model.stat.extent
+
+            # pos="1.237 -0.308 1.343" xyaxes="-0.057 0.998 -0.000 0.022 0.001 1.000"
+
             # viewer.opt.frame = mj.mjtFrame.mjFRAME_BODY
             # print(self.model.vis.scale.framelength)
             # self.model.vis.scale.framelength = 2

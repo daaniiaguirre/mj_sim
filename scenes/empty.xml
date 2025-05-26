@@ -8,7 +8,7 @@
         cone="elliptic"
         sdf_iterations="5"
         sdf_initpoints="30"
-        noslip_iterations="3"
+        noslip_iterations="2"
     >
         <!-- impratio="100" -->
         <!-- mjMAXCONPAIR="10" -->

@@ -17,7 +17,7 @@ from robots.inspire_hand import InspireHand
 from robots.mocap import Mocap
 from sensors.camera.camera import Camera
 from sims import BaseSim
-from sims.base_sim import SimSync
+from sims.base_sim import SimSync, sleep
 from utils.mj import (
     ContactState,
     ObjType,
@@ -36,7 +36,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.move]
+        self.tasks = [self.move_right, self.move_left]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
         self.mocap_right = Mocap(self.model, self.data, "mocap_right")
@@ -47,6 +47,10 @@ class MjSim(BaseSim):
         self.rh56dftp_2r = InspireHand(
             self.model, self.data, type=InspireHand.Type.RIGHT, name="RH56DFTP_2R"
         )
+        self.FAST = 5
+        self.SLOW = 0.25
+
+        # print(get_names(self.model, ObjType.BODY))
 
     def init(self):
         # Root path
@@ -59,34 +63,37 @@ class MjSim(BaseSim):
 
         string: mj.MjsBody = scene.body("string")
 
-        string.pos = [0.6, 0.6, 1.2]
+        string.pos = [0.4, 0.3, 1.2]
+        # string.pos = [0.4, 0.6, 1.2]
+        # string.pos = [0.6, 0.6, 1.2]
         rot = Rotation.from_euler("xyz", [0, 0, 0], degrees=False)
         # rot = Rotation.from_euler("xyz", [0, 0, np.pi], degrees=False)
         string.quat = rot.as_quat()
 
         # [0.00588826, -0.24076581, 0.88430518]
-        def mk_mocap(spec: mj.MjSpec, name: str, pos: list) -> mj.MjSpec:
-            mocap_right = spec.worldbody.add_body(
-                name=name,
-                mocap=True,
-                pos=pos,
-            )
+        def mk_mocap(
+            spec: mj.MjSpec, name: str, pos: list, group: int = 2
+        ) -> mj.MjSpec:
+            mocap_right = spec.worldbody.add_body(name=name, mocap=True, pos=pos)
             mocap_right.add_geom(
                 name=name,
                 type=mj.mjtGeom.mjGEOM_BOX,
                 contype=0,
                 conaffinity=0,
                 size=[0.05, 0.05, 0.05],
+                group=group,
             )
             mocap_right.add_site(name=name)
             return spec
 
         scene = mk_mocap(
-            scene, "mocap_right", pos=[0.00588826, -0.24076581, 0.88430518]
+            scene, "mocap_right", pos=[0.00588826, -0.24076581, 0.88430518], group=4
         )
-        scene = mk_mocap(scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518])
+        scene = mk_mocap(
+            scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518], group=4
+        )
 
-        humanoid_spawn = True
+        humanoid_spawn = False
         hands_spawn = True
         table_spawn = True
         han_eco_mod_6_spawn = True
@@ -105,13 +112,13 @@ class MjSim(BaseSim):
                 )
             )
 
-            add_ns(right)
-            add_ns(left)
+            # add_ns(right)
+            # add_ns(left)
 
-            b_right = right.body("link_right_hand_wrist_x")
+            b_right = right.body("RH56DFTP_2R")
             # b_right.pos = [0.00588826, -0.24076581, 0.88430518]
 
-            b_left = left.body("link_left_hand_wrist_x")
+            b_left = left.body("RH56DFTP_2L")
             # b_left = left.body("link_left_wrist_x")
             # b_left.pos = [0.00588826, 0.24076581, 0.88430518]
 
@@ -133,7 +140,7 @@ class MjSim(BaseSim):
                 type=mj.mjtEq.mjEQ_WELD,
                 objtype=mj.mjtObj.mjOBJ_BODY,
                 name1="mocap_left",
-                name2="link_left_hand_wrist_x",
+                name2="RH56DFTP_2L",
                 # name2=f"{left.modelname}/link_left_wrist_x",
                 data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
                 solref=[0.0000001, 1],
@@ -143,7 +150,7 @@ class MjSim(BaseSim):
                 type=mj.mjtEq.mjEQ_WELD,
                 objtype=mj.mjtObj.mjOBJ_BODY,
                 name1="mocap_right",
-                name2="link_right_hand_wrist_x",
+                name2="RH56DFTP_2R",
                 data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
                 solref=[0.0000001, 1],
             )
@@ -191,18 +198,59 @@ class MjSim(BaseSim):
                 solref=[0.000001, 1],
             )
 
-        if han_eco_mod_6_spawn:
             han_eco_mod_6 = mj.MjSpec().from_file(
                 str(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
             )
             b_han_eco_mod_6: mj.MjsBody = han_eco_mod_6.body("han_eco_mod_6")
             han_eco_mod_6_frame = scene.worldbody.add_frame(
-                name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
+                name="han_eco_mod_6",
+                pos=[0.5, -0.4, 1.4],
+                # name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
             )
             b_han_eco_mod_6.add_freejoint()
             han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
 
-        # print([a.name for a in left.actuators])
+        scene.worldbody.add_body(name="test", mocap=True).add_geom(
+            name="test",
+            size=[0.01, 0.01, 0.01],
+        )
+
+        width = 0.061
+        length = 0.07752
+        depth = 0.057
+
+        f_han: mj.MjsBody = han_eco_mod_6_frame
+
+        scene.worldbody.add_body(name="corner_1", mocap=True).add_geom(
+            name="corner_1",
+            size=[0.01, 0.01, 0.01],
+            pos=f_han.pos
+            + np.array(
+                [
+                    width / 2,
+                    length / 2,
+                    depth / 2,
+                ]
+            ),
+        )
+        scene.worldbody.add_body(name="corner_2", mocap=True).add_geom(
+            name="corner_2",
+            size=[0.01, 0.01, 0.01],
+            pos=f_han.pos
+            + np.array(
+                [
+                    width / 2,
+                    length / 2,
+                    depth / 2,
+                ]
+            ),
+        )
+        scene.worldbody.add_body(name="corner_3", mocap=True).add_geom(
+            name="corner_3", size=[0.01, 0.01, 0.01]
+        )
+        scene.worldbody.add_body(name="corner_4", mocap=True).add_geom(
+            name="corner_4", size=[0.01, 0.01, 0.01]
+        )
 
         # Create model and data
         m = scene.compile()
@@ -216,22 +264,192 @@ class MjSim(BaseSim):
 
         return m, d
 
-    def move(self, ss: SimSync) -> None:
+    def open(self, hand: str = "rh") -> None:
+        self.data.actuator(f"{hand}_FF").ctrl = 0.5
+        self.data.actuator(f"{hand}_TH_radial").ctrl = 1.3
+        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0
+
+    def close(self, hand: str = "rh") -> None:
+        self.data.actuator(f"{hand}_FF").ctrl = 1.2
+        self.data.actuator(f"{hand}_TH_radial").ctrl = 1.3
+        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.4
+
+    def get_T(self, pos: np.ndarray, hand: str = "rh") -> sm.SE3:
+        T_w_m = (
+            self.mocap_right.T_world_base
+            if hand == "rh"
+            else self.mocap_left.T_world_base
+        )
+
+        R_w_target = T_w_m.R
+        t_target = pos
+
+    def _pick_up_cable(self, ss: SimSync) -> None:
+        # ---------------------------------------------------------------------------
+
+        # Get current poses
+        T_w_s = get_pose(
+            self.model, self.data, "pinch_left", ObjType.SITE
+        )  # Gripper site in world frame
+        T_w_obj = get_pose(
+            self.model, self.data, "string:B_5", ObjType.BODY
+        )  # Object in world frame
+        T_w_m = self.mocap_left.T_world_base  # Mocap in world frame
+
+        # Calculate the offset between the site and mocap (in mocap frame)
+        T_m_s = T_w_m.inv() @ T_w_s
+
+        # Desired position: object position + small z offset (just above)
+        desired_pos = T_w_obj.t + np.array([0, 0, 0.05])  # Adjust z-offset as needed
+
+        sleep(0.1, ss, self.model)
+
+        # Maintain current mocap orientation, just change position to put site above object
+        new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
+
+        # Move to the new position
+        self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.FAST)
+
+        sleep(0.1, ss, self.model)
+        self.mocap_left.move_l(
+            sm.SE3.Tz(-0.05) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+        )
+
+        sleep(0.1, ss, self.model)
+        self.mocap_left.move_l(
+            sm.SE3.Tx(-0.03) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=self.SLOW,
+        )
+
+        self.close("lh")
+        self.data.actuator("lh_FF").ctrl = 2.0
+        self.data.actuator("lh_TH_clamp").ctrl = 0.5
+
+        sleep(0.5, ss, self.model)
+        # self.mocap_left.move_l(
+        #     sm.SE3.Tz(0.02) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+        # )
+        # sleep(0.1, ss, self.model)
+        self.mocap_left.move_l(
+            sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+        )
+        sleep(0.1, ss, self.model)
+        self.mocap_left.move_l(
+            sm.SE3.Tz(0.2) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+        )
+
+    def _pick_up_han_eco_mod_6(self, ss: SimSync) -> None:
+        T_w_s = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
+        new_pose = (
+            T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
+        )
+        self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
+
+        # -----------
+        new_pose = (
+            T_w_s @ sm.SE3.Rz(-np.pi / 8) @ T_w_s.inv() @ self.mocap_right.T_world_base
+            # T_w_s @ sm.SE3.Rz(-np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
+        )
+        self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
+        # -----------
+
+        # Get current poses
+        T_w_s = get_pose(
+            self.model, self.data, "pinch_right", ObjType.SITE
+        )  # Gripper site in world frame
+        T_w_obj = get_pose(
+            self.model, self.data, "han_eco_mod_6", ObjType.GEOM
+        )  # Object in world frame
+        T_w_m = self.mocap_right.T_world_base  # Mocap in world frame
+
+        # Calculate the offset between the site and mocap (in mocap frame)
+        T_m_s = T_w_m.inv() @ T_w_s
+
+        # Desired position: object position + small z offset (just above)
+        desired_pos = T_w_obj.t + np.array([0, 0, 0.05])  # Adjust z-offset as needed
+
+        sleep(0.1, ss, self.model)
+
+        # Maintain current mocap orientation, just change position to put site above object
+        new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
+
+        # Move to the new position
+        self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.FAST)
+
+        sleep(0.1, ss, self.model)
+        self.mocap_right.move_l(
+            sm.SE3.Tz(-0.025) @ self.mocap_right.T_world_base,
+            # sm.SE3.Tz(-0.02) @ self.mocap_right.T_world_base,
+            ss,
+            velocity=self.SLOW,
+        )
+        sleep(0.1, ss, self.model)
+
+        # self.close("rh")
+        self.data.actuator("rh_FF").ctrl = 0.0
+        self.data.actuator("rh_MF").ctrl = 1
+        self.data.actuator("rh_RF").ctrl = 1
+        self.data.actuator("rh_TH_clamp").ctrl = 0.45
+
+        sleep(0.2, ss, self.model)
+        self.mocap_right.move_l(
+            sm.SE3.Tz(0.05) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
+        )
+        sleep(0.1, ss, self.model)
+
+    def move_left(self, ss: SimSync) -> None:
+        self.open("lh")
+
+        # move to init
+        self.mocap_left.move_l(
+            sm.SE3.Tz(0.4) @ self.mocap_left.T_world_base @ sm.SE3.Ry(-np.pi / 2),
+            ss,
+            velocity=self.FAST,
+        )
+        self.mocap_left.move_l(
+            self.mocap_left.T_world_base @ sm.SE3.Tz(-0.3) @ sm.SE3.Rz(-np.pi / 2),
+            ss,
+            velocity=self.FAST,
+        )
+        T_w_s = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+        new_pose = (
+            T_w_s @ sm.SE3.Rx(-np.pi / 2) @ T_w_s.inv() @ self.mocap_left.T_world_base
+            # T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_left.T_world_base
+        )
+        self.mocap_left.move_l(new_pose, ss, velocity=self.FAST)
+
+        self._pick_up_cable(ss)
+
+        while True:
+            ss.step()
+
+    def move_right(self, ss: SimSync) -> None:
         # pre_pinch = [1.57, 0, 0, 0, 1.57, 0]
         # self.rh56dftp_2r.set_ctrl(pre_pinch)
-        FAST = 5
-        SLOW = 0.25
+        # input()
+
+        # get obj pose
+        T_w_obj = get_pose(
+            self.model, self.data, "han_eco_mod_6", ObjType.BODY
+        )  # Object in world frame
+        input()
+
+        self.open("rh")
+
         # move to init
         self.mocap_right.move_l(
             sm.SE3.Tz(0.4) @ self.mocap_right.T_world_base @ sm.SE3.Ry(-np.pi / 2),
             ss,
-            velocity=FAST,
+            velocity=self.FAST,
         )
         self.mocap_right.move_l(
             self.mocap_right.T_world_base @ sm.SE3.Tz(-0.3) @ sm.SE3.Rz(np.pi / 2),
             ss,
-            velocity=FAST,
+            velocity=self.FAST,
         )
+
+        self._pick_up_han_eco_mod_6(ss)
 
         while True:
             ss.step()
