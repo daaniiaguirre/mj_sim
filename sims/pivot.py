@@ -53,7 +53,10 @@ class MjSim(BaseSim):
         self.FAST = 5
         self.SLOW = 0.25
 
-        # print(get_names(self.model, ObjType.BODY))
+        self.step = 0.01 # 1 cm
+
+        # TODO: Record data
+        self.recorded_data = [] # obj 2D pos (e.g. x,y) + pusher 2D pos (e.g. x,y)
 
     def init(self):
         # Root path
@@ -290,9 +293,12 @@ class MjSim(BaseSim):
         # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
 
+
         mj.mj_resetDataKeyframe(m, d, 0)
         # Step once to compute poses
         mj.mj_step(m, d)
+        mj.mj_step(m, d)
+        # mj.mj_step(self.model, self.data)
 
         return m, d
 
@@ -436,8 +442,8 @@ class MjSim(BaseSim):
         # self.close("rh")
         self.data.actuator("rh_FF").ctrl = 1
         # self.data.actuator("rh_FF").ctrl = 0.0
-        self.data.actuator("rh_MF").ctrl = 1
-        self.data.actuator("rh_RF").ctrl = 1
+        self.data.actuator("rh_MF").ctrl = 0
+        self.data.actuator("rh_RF").ctrl = 0
         self.data.actuator("rh_TH_clamp").ctrl = 0.45
 
         sleep(0.2, ss, self.model)
@@ -528,8 +534,19 @@ class MjSim(BaseSim):
             ss.step()
 
     def spin(self, ss: SimSync) -> None:
+        self.data.actuator("rh_FF").ctrl = 0
+        # self.data.actuator("rh_FF").ctrl = 0.0
+        self.data.actuator("rh_MF").ctrl = 1
+        self.data.actuator("rh_RF").ctrl = 0
+        self.data.actuator("rh_TH_clamp").ctrl = 0.5 #0.45
+        print(get_names(self.model, ObjType.GEOM))
+        
         while True:
+            # b, css = get_contact_states(self.data, self.model, ["le_box_1","le_box_2","le_box_3","le_box_4"])
+            # if b: 
+            #     print(css[0].w_wrench)
             ss.step()
+            # input()
 
     @property
     def data(self) -> mj.MjData:
@@ -540,11 +557,36 @@ class MjSim(BaseSim):
         return self._model
 
     def keyboard_callback(self, key: int):
-        if key is glfw.KEY_SPACE:
-            print("You pressed space...")
-            save_keyframe(
-                self.model, self.data, "pivot", f"keyframes/{Path(__file__).stem}.xml"
-            )
+        # if key is glfw.KEY_SPACE:
+        #     print("You pressed space...")
+        #     save_keyframe(
+        #         self.model, self.data, "pivot", f"keyframes/{Path(__file__).stem}.xml"
+        #     )
+
+        # TODO: Add recording
+        action = []
+
+        pusher_pose = get_pose(model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE)
+        obj_pose = get_pose(model=self.model, data=self.data, identifier="le_box",obj_type=ObjType.SITE)
+
+        print("pusher_pose (y,z): ", pusher_pose.t[1:], pusher_pose.rpy())
+        print("obj_pose (y,z): ", obj_pose.t[1:], obj_pose.rpy())
+
+        if key == glfw.KEY_UP:
+            print("↑")
+            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(self.step) @ self.mocap_left.T_world_base )
+        if key == glfw.KEY_DOWN:
+            print("↓")
+            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(-self.step) @ self.mocap_left.T_world_base )
+        if key == glfw.KEY_LEFT:
+            print("←")
+            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Ty(-self.step) @ self.mocap_left.T_world_base )
+        if key == glfw.KEY_RIGHT:
+            print("→")
+            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Ty(self.step) @ self.mocap_left.T_world_base )
+
+
+
 
         if key is glfw.KEY_PERIOD:
             pass
