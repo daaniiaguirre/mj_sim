@@ -101,9 +101,7 @@ class Mocap(BaseRobot):
         duration = np.linalg.norm(delta) / velocity
 
         trajectory_samples = int(duration * int(1 / self._model.opt.timestep))
-        print(0, duration, trajectory_samples)
         t_array = np.linspace(0.0, duration, num=trajectory_samples)
-        print("ctraj: ", type(t_array), t_array)
         c_traj = ctraj(T0, T1, t_array)
 
         # Add task poses to the task queue

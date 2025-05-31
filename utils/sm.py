@@ -369,8 +369,6 @@ def ctraj(
     # Initialize list of interpolated transformations
     interpolated_trajectories = []
 
-    # print(t_array)
-
     # Normalize time steps for interpolation
     normalized_t = (t_array - t_array[0]) / (t_array[-1] - t_array[0])
 

@@ -210,47 +210,108 @@ class MjSim(BaseSim):
             b_han_eco_mod_6.add_freejoint()
             han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
 
-        scene.worldbody.add_body(name="test", mocap=True).add_geom(
-            name="test",
-            size=[0.01, 0.01, 0.01],
-        )
-
         width = 0.061
         length = 0.07752
         depth = 0.057
 
         f_han: mj.MjsBody = han_eco_mod_6_frame
 
-        scene.worldbody.add_body(name="corner_1", mocap=True).add_geom(
-            name="corner_1",
-            size=[0.01, 0.01, 0.01],
-            pos=f_han.pos
-            + np.array(
-                [
-                    width / 2,
-                    length / 2,
-                    depth / 2,
-                ]
-            ),
-        )
-        scene.worldbody.add_body(name="corner_2", mocap=True).add_geom(
-            name="corner_2",
-            size=[0.01, 0.01, 0.01],
-            pos=f_han.pos
-            + np.array(
-                [
-                    width / 2,
-                    length / 2,
-                    depth / 2,
-                ]
-            ),
-        )
-        scene.worldbody.add_body(name="corner_3", mocap=True).add_geom(
-            name="corner_3", size=[0.01, 0.01, 0.01]
-        )
-        scene.worldbody.add_body(name="corner_4", mocap=True).add_geom(
-            name="corner_4", size=[0.01, 0.01, 0.01]
-        )
+        # scene.worldbody.add_body(name="corner_1", mocap=True).add_geom(
+        #     name="corner_1",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             width / 2,
+        #             length / 2,
+        #             depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_2", mocap=True).add_geom(
+        #     name="corner_2",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             -width / 2,
+        #             length / 2,
+        #             depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_3", mocap=True).add_geom(
+        #     name="corner_3",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             width / 2,
+        #             -length / 2,
+        #             depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_4", mocap=True).add_geom(
+        #     name="corner_4",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             width / 2,
+        #             length / 2,
+        #             -depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_5", mocap=True).add_geom(
+        #     name="corner_5",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             width / 2,
+        #             -length / 2,
+        #             -depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_6", mocap=True).add_geom(
+        #     name="corner_6",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             -width / 2,
+        #             -length / 2,
+        #             -depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_7", mocap=True).add_geom(
+        #     name="corner_7",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             -width / 2,
+        #             -length / 2,
+        #             depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_8", mocap=True).add_geom(
+        #     name="corner_8",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             -width / 2,
+        #             length / 2,
+        #             -depth / 2,
+        #         ]
+        #     ),
+        # )
 
         # Create model and data
         m = scene.compile()
@@ -425,15 +486,38 @@ class MjSim(BaseSim):
             ss.step()
 
     def move_right(self, ss: SimSync) -> None:
-        # pre_pinch = [1.57, 0, 0, 0, 1.57, 0]
-        # self.rh56dftp_2r.set_ctrl(pre_pinch)
-        # input()
+        # Get object pose (T_w_obj: transformation from object frame to world frame)
+        # T_w_obj = get_pose(
+        #     self.model, self.data, "han_eco_mod_6", ObjType.BODY
+        # )  # Object in world frame
 
-        # get obj pose
-        T_w_obj = get_pose(
-            self.model, self.data, "han_eco_mod_6", ObjType.BODY
-        )  # Object in world frame
-        input()
+        # # Get all geometry names and filter for "corner" geometries
+        # b_names = get_names(self.model, ObjType.GEOM)
+        # b_names = [b_name for b_name in b_names if b_name is not None]
+        # b_names = [b_name for b_name in b_names if "corner" in b_name]
+
+        # # Get poses of all corners (in world frame)
+        # corner_poses_world = [
+        #     (b_name, get_pose(self.model, self.data, b_name, ObjType.GEOM).t)
+        #     for b_name in b_names
+        # ]
+
+        # # Compute inverse transformation (T_obj_world: world → object frame)
+        # T_obj_world = np.linalg.inv(T_w_obj.A)  # A is the 4x4 homogeneous matrix
+
+        # # Transform each corner point from world frame to object frame
+        # corner_poses_obj = []
+        # for name, p_world in corner_poses_world:
+        #     p_world_homog = np.append(p_world, 1)  # Convert to [x,y,z,1]
+        #     p_obj_homog = T_obj_world @ p_world_homog  # Transform
+        #     p_obj = p_obj_homog[:3]  # Drop homogeneous scaling
+        #     corner_poses_obj.append((name, p_obj))
+
+        # # Print the transformed points (in object frame)
+        # for name, p_obj in corner_poses_obj:
+        #     print(f"Corner {name} in object frame: {p_obj}")
+
+        # input()
 
         self.open("rh")
 
