@@ -47,10 +47,16 @@ class MjSim(BaseSim):
         self.rh56dftp_2r = InspireHand(
             self.model, self.data, type=InspireHand.Type.RIGHT, name="RH56DFTP_2R"
         )
+        # self.FAST = 0.25
         self.FAST = 5
         self.SLOW = 0.25
+        self.ready = False
+
+        self.photo = Camera(self.model, self.data, "photo", width=1920, height=1080)
 
         # print(get_names(self.model, ObjType.BODY))
+        # print()
+        # quit()
 
     def init(self):
         # Root path
@@ -93,7 +99,7 @@ class MjSim(BaseSim):
             scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518], group=4
         )
 
-        humanoid_spawn = False
+        humanoid_spawn = True
         hands_spawn = True
         table_spawn = True
         han_eco_mod_6_spawn = True
@@ -312,6 +318,47 @@ class MjSim(BaseSim):
         #         ]
         #     ),
         # )
+        # scene.worldbody.add_body(name="corner_1", mocap=True).add_geom(
+        #     name="corner_1",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             width / 2,
+        #             length / 2,
+        #             depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_2", mocap=True).add_geom(
+        #     name="corner_2",
+        #     size=[0.01, 0.01, 0.01],
+        #     pos=f_han.pos
+        #     + np.array(
+        #         [
+        #             width / 2,
+        #             length / 2,
+        #             depth / 2,
+        #         ]
+        #     ),
+        # )
+        # scene.worldbody.add_body(name="corner_3", mocap=True).add_geom(
+        #     name="corner_3", size=[0.01, 0.01, 0.01]
+        # )
+        # scene.worldbody.add_body(name="corner_4", mocap=True).add_geom(
+        #     name="corner_4", size=[0.01, 0.01, 0.01]
+        # )
+
+        # <camera pos="1.533 -0.095 1.352" xyaxes="-0.010 1.000 -0.000 -0.081 -0.001 0.997"/>
+        scene.worldbody.add_camera(
+            name="photo",
+            pos=[1.533, -0.095, 1.352],
+            xyaxes=[-0.010, 1.000, -0.000, -0.081, -0.001, 0.997],
+            resolution=[1920, 1080],
+        )
+
+        scene.visual.global_.offheight = 2000
+        scene.visual.global_.offwidth = 2000
 
         # Create model and data
         m = scene.compile()
@@ -333,17 +380,7 @@ class MjSim(BaseSim):
     def close(self, hand: str = "rh") -> None:
         self.data.actuator(f"{hand}_FF").ctrl = 1.2
         self.data.actuator(f"{hand}_TH_radial").ctrl = 1.3
-        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.4
-
-    def get_T(self, pos: np.ndarray, hand: str = "rh") -> sm.SE3:
-        T_w_m = (
-            self.mocap_right.T_world_base
-            if hand == "rh"
-            else self.mocap_left.T_world_base
-        )
-
-        R_w_target = T_w_m.R
-        t_target = pos
+        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.45
 
     def _pick_up_cable(self, ss: SimSync) -> None:
         # ---------------------------------------------------------------------------
@@ -378,7 +415,7 @@ class MjSim(BaseSim):
 
         sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Tx(-0.03) @ self.mocap_left.T_world_base,
+            sm.SE3.Tx(-0.04) @ self.mocap_left.T_world_base,
             ss,
             velocity=self.SLOW,
         )
@@ -393,12 +430,20 @@ class MjSim(BaseSim):
         # )
         # sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+            sm.SE3.Ty(-0.35) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=self.SLOW,
+            # sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
         )
         sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Tz(0.2) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+            sm.SE3.Tz(0.3) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=self.SLOW,
+            # sm.SE3.Tz(0.25) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
         )
+
+        self.ready = True
 
     def _pick_up_han_eco_mod_6(self, ss: SimSync) -> None:
         T_w_s = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
@@ -448,16 +493,47 @@ class MjSim(BaseSim):
         sleep(0.1, ss, self.model)
 
         # self.close("rh")
-        self.data.actuator("rh_FF").ctrl = 0.0
+        self.data.actuator("rh_FF").ctrl = 0
         self.data.actuator("rh_MF").ctrl = 1
-        self.data.actuator("rh_RF").ctrl = 1
-        self.data.actuator("rh_TH_clamp").ctrl = 0.45
+        self.data.actuator("rh_RF").ctrl = 0
+        self.data.actuator("rh_TH_clamp").ctrl = 0.47
 
         sleep(0.2, ss, self.model)
         self.mocap_right.move_l(
             sm.SE3.Tz(0.05) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
         )
         sleep(0.1, ss, self.model)
+
+    def _insert_cable(self, ss: SimSync) -> None:
+        pass
+        # wait for cable to be ready
+        while not self.ready:
+            sleep(0.01, ss, self.model)
+        print("inserting...")
+
+        # get cable tip body
+        # while np.linalg.norm(self.data.body("string:B_last").cvel[3:]) > 0.01:
+        #     sleep(0.01, ss, self.model)
+        #     pass
+        print("cable has setteled...")
+
+        T_w_s = get_pose(self.model, self.data, "hole", ObjType.SITE)
+
+        self.mocap_right.move_l(
+            sm.SE3.Tz(0.05) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
+        )
+
+        new_pose = (
+            T_w_s @ sm.SE3.Rx(np.pi / 3.5) @ T_w_s.inv() @ self.mocap_right.T_world_base
+            # T_w_s @ sm.SE3.Rz(-np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
+        )
+        self.mocap_right.move_l(
+            sm.SE3.Ty(0.25) @ sm.SE3.Tz(0.05) @ new_pose, ss, velocity=self.SLOW
+        )
+
+        # while
+
+        #
 
     def move_left(self, ss: SimSync) -> None:
         self.open("lh")
@@ -481,7 +557,6 @@ class MjSim(BaseSim):
         self.mocap_left.move_l(new_pose, ss, velocity=self.FAST)
 
         self._pick_up_cable(ss)
-
         while True:
             ss.step()
 
@@ -534,7 +609,7 @@ class MjSim(BaseSim):
         )
 
         self._pick_up_han_eco_mod_6(ss)
-
+        self._insert_cable(ss)
         while True:
             ss.step()
 
@@ -549,6 +624,7 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
+            self.photo.save()
 
         if key is glfw.KEY_PERIOD:
             pass

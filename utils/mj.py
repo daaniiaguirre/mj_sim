@@ -1551,6 +1551,7 @@ class ContactState:
         self.c_wrench = self._compute_wrench()
         self.w_wrench = self._transform_wrench_to_global(self.c_wrench)
         self.normal = self._compute_contact_normal()
+        # print(self.geom1, self.geom2, id2name(self.model, self.geom1, ObjType.GEOM))
         self.geom1_name = id2name(self.model, self.geom1, ObjType.GEOM)
         self.geom2_name = id2name(self.model, self.geom2, ObjType.GEOM)
         self.geom_names = np.array([self.geom1_name, self.geom2_name])
@@ -2023,6 +2024,8 @@ def get_contact_states(
     # Get all contact states
     contact_states: List[ContactState] = []
     for i in range(data.ncon):
+        if len(data.contact) < 1:
+            return False , []
         contact = data.contact[i]
         cs = ContactState.from_mjcontact(contact, data, model, i)
         contact_states.append(cs)
