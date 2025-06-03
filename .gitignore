@@ -18,7 +18,12 @@ test.py
 runs/
 learning/tmp/*.png
 humanoid_running_single_sim_dataset.npz
-
+mujoco_venv/
+models/
+data_task1/
+data_global_task2/
+stats.pkl
+test_data.csv
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
