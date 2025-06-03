@@ -49,8 +49,11 @@ class MjSim(BaseSim):
         )
         # self.FAST = 0.25
         self.FAST = 5
-        self.SLOW = 0.25
+        self.SLOW = 0.2
         self.ready = False
+        self._pick_up_cable_done = False
+        self._insert_cable_done = False
+        self.begin = False
 
         self.photo = Camera(self.model, self.data, "photo", width=1920, height=1080)
 
@@ -224,132 +227,22 @@ class MjSim(BaseSim):
 
         f_han: mj.MjsBody = han_eco_mod_6_frame
 
-        # scene.worldbody.add_body(name="corner_1", mocap=True).add_geom(
-        #     name="corner_1",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             width / 2,
-        #             length / 2,
-        #             depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_2", mocap=True).add_geom(
-        #     name="corner_2",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             -width / 2,
-        #             length / 2,
-        #             depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_3", mocap=True).add_geom(
-        #     name="corner_3",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             width / 2,
-        #             -length / 2,
-        #             depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_4", mocap=True).add_geom(
-        #     name="corner_4",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             width / 2,
-        #             length / 2,
-        #             -depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_5", mocap=True).add_geom(
-        #     name="corner_5",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             width / 2,
-        #             -length / 2,
-        #             -depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_6", mocap=True).add_geom(
-        #     name="corner_6",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             -width / 2,
-        #             -length / 2,
-        #             -depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_7", mocap=True).add_geom(
-        #     name="corner_7",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             -width / 2,
-        #             -length / 2,
-        #             depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_8", mocap=True).add_geom(
-        #     name="corner_8",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             -width / 2,
-        #             length / 2,
-        #             -depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_1", mocap=True).add_geom(
-        #     name="corner_1",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             width / 2,
-        #             length / 2,
-        #             depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_2", mocap=True).add_geom(
-        #     name="corner_2",
-        #     size=[0.01, 0.01, 0.01],
-        #     pos=f_han.pos
-        #     + np.array(
-        #         [
-        #             width / 2,
-        #             length / 2,
-        #             depth / 2,
-        #         ]
-        #     ),
-        # )
-        # scene.worldbody.add_body(name="corner_3", mocap=True).add_geom(
-        #     name="corner_3", size=[0.01, 0.01, 0.01]
-        # )
-        # scene.worldbody.add_body(name="corner_4", mocap=True).add_geom(
-        #     name="corner_4", size=[0.01, 0.01, 0.01]
-        # )
+        scene.worldbody.add_body(name="debug_1", mocap=True).add_geom(
+            name="debug_1",
+            size=[0.01, 0.01, 0.01],
+            pos=[0, 0, 0],
+            contype=0,
+            conaffinity=0,
+            rgba=[0, 1, 0, 1],
+        )
+        scene.worldbody.add_body(name="debug_2", mocap=True).add_geom(
+            name="debug_2",
+            size=[0.01, 0.01, 0.01],
+            pos=[0, 0, 0],
+            contype=0,
+            conaffinity=0,
+            rgba=[1, 0, 0, 1],
+        )
 
         # <camera pos="1.533 -0.095 1.352" xyaxes="-0.010 1.000 -0.000 -0.081 -0.001 0.997"/>
         scene.worldbody.add_camera(
@@ -432,34 +325,30 @@ class MjSim(BaseSim):
         # )
         # sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Ty(-0.35) @ self.mocap_left.T_world_base,
+            sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base,
+            # sm.SE3.Ty(-0.35) @ self.mocap_left.T_world_base,
             ss,
             velocity=self.SLOW,
             # sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
         )
-        sleep(0.1, ss, self.model)
-        self.mocap_left.move_l(
-            sm.SE3.Tz(0.3) @ self.mocap_left.T_world_base,
-            ss,
-            velocity=self.SLOW,
-            # sm.SE3.Tz(0.25) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
-        )
 
-        self.ready = True
+        self._pick_up_cable_done = True
 
     def _pick_up_han_eco_mod_6(self, ss: SimSync) -> None:
         T_w_s = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
         new_pose = (
             T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
         )
-        self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
+        self.mocap_right.move_l(new_pose, ss, velocity=self.SLOW)
+        # self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
 
         # -----------
         new_pose = (
             T_w_s @ sm.SE3.Rz(-np.pi / 8) @ T_w_s.inv() @ self.mocap_right.T_world_base
             # T_w_s @ sm.SE3.Rz(-np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
         )
-        self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
+        self.mocap_right.move_l(new_pose, ss, velocity=self.SLOW)
+        # self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
         # -----------
 
         # Get current poses
@@ -483,7 +372,8 @@ class MjSim(BaseSim):
         new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
 
         # Move to the new position
-        self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.FAST)
+        self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.SLOW)
+        # self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.FAST)
 
         sleep(0.1, ss, self.model)
         self.mocap_right.move_l(
@@ -506,38 +396,76 @@ class MjSim(BaseSim):
         )
         sleep(0.1, ss, self.model)
 
+    def _pick_up_han_eco_mod_6_2(self, ss: SimSync) -> None:
+        T_w_han = get_pose(self.model, self.data, "han_eco_mod_6", ObjType.GEOM)
+
+        T_w_m = self.mocap_right.T_world_base
+
+        T_w_s = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
+
+        # Create target site pose: position from last string body, orientation from original site
+        T_w_target_site = sm.SE3.Rt(t=T_w_han.t, R=T_w_s.R)
+
+        # Now we need to calculate what mocap pose would result in this site pose
+        # Assuming the site's pose relative to mocap is fixed (T_m_s)
+        T_m_s = T_w_m.inv() @ T_w_s  # Current mocap to site transform
+
+        # The target mocap pose that would put the site at T_w_target_site is:
+        T_w_target_mocap = T_w_target_site @ T_m_s.inv()
+
+        # Move the mocap to achieve the desired site position
+        self.mocap_right.move_l(sm.SE3.Tz(0.02) @ T_w_target_mocap, ss)
+
+        self.data.actuator("rh_FF").ctrl = 0
+        self.data.actuator("rh_MF").ctrl = 1
+        self.data.actuator("rh_RF").ctrl = 0
+        self.data.actuator("rh_TH_clamp").ctrl = 0.47
+
     def _insert_cable(self, ss: SimSync) -> None:
-        pass
-        # wait for cable to be ready
-        while not self.ready:
-            sleep(0.01, ss, self.model)
-        print("inserting...")
-
-        # get cable tip body
-        # while np.linalg.norm(self.data.body("string:B_last").cvel[3:]) > 0.01:
-        #     sleep(0.01, ss, self.model)
-        #     pass
-        print("cable has setteled...")
-
-        T_w_s = get_pose(self.model, self.data, "hole", ObjType.SITE)
-
         self.mocap_right.move_l(
-            sm.SE3.Tz(0.05) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
+            sm.SE3.Tz(0.1) @ sm.SE3.Ty(-0.3) @ self.mocap_right.T_world_base,
+            ss,
+            velocity=self.SLOW,
         )
 
-        new_pose = (
-            T_w_s @ sm.SE3.Rx(np.pi / 3.5) @ T_w_s.inv() @ self.mocap_right.T_world_base
-            # T_w_s @ sm.SE3.Rz(-np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
-        )
+        self.ready = False
+
+        # Get current poses
+        T_w_s = get_pose(
+            self.model, self.data, "hole", ObjType.SITE
+        )  # World frame to site
+        T_w_last = get_pose(
+            self.model, self.data, "string:B_last", ObjType.BODY
+        )  # World frame to last string body
+        T_w_m = self.mocap_right.T_world_base  # Current mocap pose in world frame
+
+        # We want to move the site to the position of the last string body, keeping site's orientation
+        # So the new site position should be T_w_last's position but with original site orientation
+
+        # Create target site pose: position from last string body, orientation from original site
+        T_w_target_site = sm.SE3.Rt(t=T_w_last.t, R=T_w_s.R)
+
+        # Now we need to calculate what mocap pose would result in this site pose
+        # Assuming the site's pose relative to mocap is fixed (T_m_s)
+        T_m_s = T_w_m.inv() @ T_w_s  # Current mocap to site transform
+
+        # The target mocap pose that would put the site at T_w_target_site is:
+        T_w_target_mocap = T_w_target_site @ T_m_s.inv()
+
+        # Move the mocap to achieve the desired site position
+        self.mocap_right.move_l(sm.SE3.Ty(-0.1) @ T_w_target_mocap, ss)
         self.mocap_right.move_l(
-            sm.SE3.Ty(0.25) @ sm.SE3.Tz(0.05) @ new_pose, ss, velocity=self.SLOW
+            sm.SE3.Ty(0.22) @ sm.SE3.Tz(0.01) @ self.mocap_right.T_world_base,
+            ss,
+            velocity=self.SLOW,
         )
 
-        # while
-
-        #
+        self._insert_cable_done = True
 
     def move_left(self, ss: SimSync) -> None:
+        while not self.begin:
+            sleep(0.01, ss, self.model)
+
         self.open("lh")
 
         # move to init
@@ -556,45 +484,32 @@ class MjSim(BaseSim):
             T_w_s @ sm.SE3.Rx(-np.pi / 2) @ T_w_s.inv() @ self.mocap_left.T_world_base
             # T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_left.T_world_base
         )
-        self.mocap_left.move_l(new_pose, ss, velocity=self.FAST)
+        self.mocap_left.move_l(new_pose, ss, velocity=self.SLOW)
 
         self._pick_up_cable(ss)
+
+        while not self._insert_cable_done:
+            sleep(0.01, ss, self.model)
+        print("start moving left")
+
+        self.mocap_left.move_l(
+            sm.SE3.Tx(0.05) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+        )
+        # sleep(0.05, ss, self.model)
+        self.open("lh")
+
+        self.mocap_left.move_l(
+            sm.SE3.Ty(0.3) @ sm.SE3.Tz(0.05) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=self.SLOW,
+        )
+
         while True:
             ss.step()
 
     def move_right(self, ss: SimSync) -> None:
-        # Get object pose (T_w_obj: transformation from object frame to world frame)
-        # T_w_obj = get_pose(
-        #     self.model, self.data, "han_eco_mod_6", ObjType.BODY
-        # )  # Object in world frame
-
-        # # Get all geometry names and filter for "corner" geometries
-        # b_names = get_names(self.model, ObjType.GEOM)
-        # b_names = [b_name for b_name in b_names if b_name is not None]
-        # b_names = [b_name for b_name in b_names if "corner" in b_name]
-
-        # # Get poses of all corners (in world frame)
-        # corner_poses_world = [
-        #     (b_name, get_pose(self.model, self.data, b_name, ObjType.GEOM).t)
-        #     for b_name in b_names
-        # ]
-
-        # # Compute inverse transformation (T_obj_world: world → object frame)
-        # T_obj_world = np.linalg.inv(T_w_obj.A)  # A is the 4x4 homogeneous matrix
-
-        # # Transform each corner point from world frame to object frame
-        # corner_poses_obj = []
-        # for name, p_world in corner_poses_world:
-        #     p_world_homog = np.append(p_world, 1)  # Convert to [x,y,z,1]
-        #     p_obj_homog = T_obj_world @ p_world_homog  # Transform
-        #     p_obj = p_obj_homog[:3]  # Drop homogeneous scaling
-        #     corner_poses_obj.append((name, p_obj))
-
-        # # Print the transformed points (in object frame)
-        # for name, p_obj in corner_poses_obj:
-        #     print(f"Corner {name} in object frame: {p_obj}")
-
-        # input()
+        while not self.begin:
+            sleep(0.01, ss, self.model)
 
         self.open("rh")
 
@@ -611,7 +526,29 @@ class MjSim(BaseSim):
         )
 
         self._pick_up_han_eco_mod_6(ss)
+
+        # wait for cable
+        while not self._pick_up_cable_done:
+            sleep(0.01, ss, self.model)
+
         self._insert_cable(ss)
+
+        self.mocap_right.move_l(
+            sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.05) @ self.mocap_right.T_world_base,
+            ss,
+            velocity=self.SLOW,
+        )
+
+        self.open("rh")
+
+        sleep(2, ss, self.model)
+
+        self._pick_up_han_eco_mod_6_2(ss)
+
+        sleep(2, ss, self.model)
+        self.mocap_right.move_l(
+            sm.SE3.Ty(0.2) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
+        )
         while True:
             ss.step()
 
@@ -629,7 +566,7 @@ class MjSim(BaseSim):
             self.photo.save()
 
         if key is glfw.KEY_PERIOD:
-            pass
+            self.begin = True
 
 
 if __name__ == "__main__":
