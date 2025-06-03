@@ -105,13 +105,13 @@ class MjSim(BaseSim):
                 )
             )
 
-            add_ns(right)
-            add_ns(left)
+            # add_ns(right)
+            # add_ns(left)
 
-            b_right = right.body("link_right_hand_wrist_x")
+            b_right = right.body("RH56DFTP_2R")
             # b_right.pos = [0.00588826, -0.24076581, 0.88430518]
 
-            b_left = left.body("link_left_hand_wrist_x")
+            b_left = left.body("RH56DFTP_2L")
             # b_left = left.body("link_left_wrist_x")
             # b_left.pos = [0.00588826, 0.24076581, 0.88430518]
 
@@ -133,7 +133,7 @@ class MjSim(BaseSim):
                 type=mj.mjtEq.mjEQ_WELD,
                 objtype=mj.mjtObj.mjOBJ_BODY,
                 name1="mocap_left",
-                name2="link_left_hand_wrist_x",
+                name2="RH56DFTP_2L",
                 # name2=f"{left.modelname}/link_left_wrist_x",
                 data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
                 solref=[0.0000001, 1],
@@ -143,7 +143,7 @@ class MjSim(BaseSim):
                 type=mj.mjtEq.mjEQ_WELD,
                 objtype=mj.mjtObj.mjOBJ_BODY,
                 name1="mocap_right",
-                name2="link_right_hand_wrist_x",
+                name2="RH56DFTP_2R",
                 data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
                 solref=[0.0000001, 1],
             )
@@ -221,6 +221,7 @@ class MjSim(BaseSim):
         # self.rh56dftp_2r.set_ctrl(pre_pinch)
         FAST = 5
         SLOW = 0.25
+
         # move to init
         self.mocap_right.move_l(
             sm.SE3.Tz(0.4) @ self.mocap_right.T_world_base @ sm.SE3.Ry(-np.pi / 2),
@@ -232,6 +233,21 @@ class MjSim(BaseSim):
             ss,
             velocity=FAST,
         )
+
+        # move
+        # get pose of object
+        T_w_obj = get_pose(self.model, self.data, "han_eco_mod_6", ObjType.BODY)
+        T_w_s = get_pose(self.model, self.data, "pinch", ObjType.SITE)
+        T_w_m = self.mocap_right.T_world_base
+        T_mocap_site = T_w_m.inv() @ T_w_s
+
+        T_mocap_tcp = T_w_m.inv() @ T_w_s
+
+        # T_w_obj @ T_mocap_tcp
+
+        T = T_w_obj @ T_mocap_tcp.inv()
+
+        self.mocap_right.move_l(make_tf(pos=T.t, ori=T_w_m.R), ss)
 
         while True:
             ss.step()
