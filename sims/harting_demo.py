@@ -305,7 +305,10 @@ class MjSim(BaseSim):
 
         sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Tz(-0.05) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+            sm.SE3.Tz(-0.1) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=self.FAST,
+            # sm.SE3.Tz(-0.05) @ self.mocap_left.T_world_base, ss, velocity=self.FAST
         )
 
         sleep(0.1, ss, self.model)
@@ -325,7 +328,7 @@ class MjSim(BaseSim):
         # )
         # sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base,
+            sm.SE3.Ty(-0.5) @ sm.SE3.Tz(-0.05) @ self.mocap_left.T_world_base,
             # sm.SE3.Ty(-0.35) @ self.mocap_left.T_world_base,
             ss,
             velocity=self.SLOW,
@@ -339,16 +342,16 @@ class MjSim(BaseSim):
         new_pose = (
             T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
         )
-        self.mocap_right.move_l(new_pose, ss, velocity=self.SLOW)
-        # self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
+        # self.mocap_right.move_l(new_pose, ss, velocity=self.SLOW)
+        self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
 
         # -----------
         new_pose = (
             T_w_s @ sm.SE3.Rz(-np.pi / 8) @ T_w_s.inv() @ self.mocap_right.T_world_base
             # T_w_s @ sm.SE3.Rz(-np.pi / 6) @ T_w_s.inv() @ self.mocap_right.T_world_base
         )
-        self.mocap_right.move_l(new_pose, ss, velocity=self.SLOW)
-        # self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
+        # self.mocap_right.move_l(new_pose, ss, velocity=self.SLOW)
+        self.mocap_right.move_l(new_pose, ss, velocity=self.FAST)
         # -----------
 
         # Get current poses
@@ -415,6 +418,10 @@ class MjSim(BaseSim):
 
         # Move the mocap to achieve the desired site position
         self.mocap_right.move_l(sm.SE3.Tz(0.02) @ T_w_target_mocap, ss)
+
+        self.open("rh")
+
+        sleep(0.3, ss, self.model)
 
         self.data.actuator("rh_FF").ctrl = 0
         self.data.actuator("rh_MF").ctrl = 1
@@ -484,7 +491,7 @@ class MjSim(BaseSim):
             T_w_s @ sm.SE3.Rx(-np.pi / 2) @ T_w_s.inv() @ self.mocap_left.T_world_base
             # T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_left.T_world_base
         )
-        self.mocap_left.move_l(new_pose, ss, velocity=self.SLOW)
+        self.mocap_left.move_l(new_pose, ss, velocity=self.FAST)
 
         self._pick_up_cable(ss)
 
@@ -493,10 +500,15 @@ class MjSim(BaseSim):
         print("start moving left")
 
         self.mocap_left.move_l(
-            sm.SE3.Tx(0.05) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
+            sm.SE3.Tx(0.05) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=self.SLOW,
         )
         # sleep(0.05, ss, self.model)
-        self.open("lh")
+        for qi in np.linspace(self.data.actuator("lh_FF").ctrl, 0.0, 10):
+            self.data.actuator("lh_FF").ctrl = qi
+            ss.step()
+        # self.open("lh")
 
         self.mocap_left.move_l(
             sm.SE3.Ty(0.3) @ sm.SE3.Tz(0.05) @ self.mocap_left.T_world_base,
@@ -534,19 +546,18 @@ class MjSim(BaseSim):
         self._insert_cable(ss)
 
         self.mocap_right.move_l(
-            sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.06) @ self.mocap_right.T_world_base,
-            # sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.05) @ self.mocap_right.T_world_base,
+            sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.03) @ self.mocap_right.T_world_base,
             ss,
             velocity=self.SLOW,
         )
 
-        self.open("rh")
+        sleep(0.3, ss, self.model)
 
-        sleep(2, ss, self.model)
+        self.open("rh")
 
         self._pick_up_han_eco_mod_6_2(ss)
 
-        sleep(2, ss, self.model)
+        sleep(0.3, ss, self.model)
         self.mocap_right.move_l(
             sm.SE3.Ty(0.2) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
         )
