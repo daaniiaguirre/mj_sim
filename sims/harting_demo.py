@@ -534,7 +534,8 @@ class MjSim(BaseSim):
         self._insert_cable(ss)
 
         self.mocap_right.move_l(
-            sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.05) @ self.mocap_right.T_world_base,
+            sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.06) @ self.mocap_right.T_world_base,
+            # sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.05) @ self.mocap_right.T_world_base,
             ss,
             velocity=self.SLOW,
         )
