@@ -1,0 +1,3 @@
+[submodule "real/ur_rtde"]
+	path = real/ur_rtde
+	url = git@gitlab.sdu.dk:vims/ur_rtde.git
