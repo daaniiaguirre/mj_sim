@@ -20,11 +20,11 @@ from tqdm import tqdm
 # from learning.algos.pytorch.BC import BC, BC_DEFAULT_CONFIG
 from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args
+from utils.cfg import Cfg
 
 
 @dataclass(frozen=True)
-class HumanoidRunningPytorchArgs(Args):
+class HumanoidRunningPytorchArgs(Cfg):
     env_name: str = Path(__file__).stem.__str__()
     num_evals: int = 20
     batch_size: int = 128

@@ -40,7 +40,7 @@ from skrl.utils import postprocessing, set_seed
 import wandb
 from learning.algos.pytorch.IBRL import IBRL
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 # set the seed for reproducibility
@@ -138,7 +138,7 @@ class Critic(DeterministicMixin, Model):
 
 
 @dataclass(frozen=True)
-class HumanoidRunningArgs(Args):
+class HumanoidRunningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

@@ -21,7 +21,7 @@ from learning.algos.flax.td3 import train as td3
 from learning.algos.flax.td3.networks import make_td3_networks
 
 # from learning.envs.humanoid_running import HumanoidRunning
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import (
     create_data_directory,
     generate_demo_video,
@@ -30,7 +30,7 @@ from utils.learning import (
 
 
 @dataclass(frozen=True)
-class AntArgs(Args):
+class AntArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """
@@ -47,7 +47,7 @@ class AntArgs(Args):
 
     max_replay_size: int = 1_000_000
 
-    demo_length: int = 100 * Args.batch_size
+    demo_length: int = 100 * Cfg.batch_size
 
 
 args = tyro.cli(AntArgs, description=__doc__)

@@ -15,12 +15,12 @@ from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class HumanoidRunningArgs(Args):
+class HumanoidRunningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

@@ -12,7 +12,7 @@ from flax.training import orbax_utils
 
 from learning.algos.flax.td3 import networks as td3_networks
 from learning.algos.flax.td3.networks import make_td3_networks
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import generate_demo_video, save_frames_as_video
 
 _MJ_SIM = Path(__file__).parent.parent.parent
@@ -23,7 +23,7 @@ _MODEL = (
 
 
 @dataclass(frozen=True)
-class HalfCheetahArgs(Args):
+class HalfCheetahArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

@@ -24,7 +24,7 @@ from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
 
 # from learning.envs.humanoid_running import HumanoidRunning
 from learning.algos.pytorch.td3 import get_td3
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import (
     generate_demo_video,
     generate_demo_video_skrl,
@@ -42,7 +42,7 @@ signal.signal(signal.SIGINT, signal_handler)
 
 
 @dataclass(frozen=True)
-class HalfCheetahArgs(Args):
+class HalfCheetahArgs(Cfg):
     env_name: str = "halfcheetah"
     num_evals: int = 20
     batch_size: int = 128

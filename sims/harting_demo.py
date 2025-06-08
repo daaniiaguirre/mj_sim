@@ -53,7 +53,7 @@ class MjSim(BaseSim):
         self.ready = False
         self._pick_up_cable_done = False
         self._insert_cable_done = False
-        self.begin = False
+        self.begin = True
 
         self.photo = Camera(self.model, self.data, "photo", width=1920, height=1080)
 
@@ -215,7 +215,7 @@ class MjSim(BaseSim):
             b_han_eco_mod_6: mj.MjsBody = han_eco_mod_6.body("han_eco_mod_6")
             han_eco_mod_6_frame = scene.worldbody.add_frame(
                 name="han_eco_mod_6",
-                pos=[0.5, -0.4, 1.4],
+                pos=[0.5, -0.4, 1.1],
                 # name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
             )
             b_han_eco_mod_6.add_freejoint()
@@ -322,16 +322,16 @@ class MjSim(BaseSim):
         self.data.actuator("lh_FF").ctrl = 2.0
         self.data.actuator("lh_TH_clamp").ctrl = 0.5
 
-        sleep(0.5, ss, self.model)
+        # sleep(0.5, ss, self.model)
         # self.mocap_left.move_l(
         #     sm.SE3.Tz(0.02) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
         # )
         # sleep(0.1, ss, self.model)
         self.mocap_left.move_l(
-            sm.SE3.Ty(-0.5) @ sm.SE3.Tz(-0.05) @ self.mocap_left.T_world_base,
+            sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base,
             # sm.SE3.Ty(-0.35) @ self.mocap_left.T_world_base,
             ss,
-            velocity=self.SLOW,
+            velocity=self.SLOW * 2,
             # sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
         )
 
@@ -375,8 +375,8 @@ class MjSim(BaseSim):
         new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
 
         # Move to the new position
-        self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.SLOW)
-        # self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.FAST)
+        # self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.SLOW)
+        self.mocap_right.move_l(new_mocap_pose, ss, velocity=self.FAST)
 
         sleep(0.1, ss, self.model)
         self.mocap_right.move_l(
@@ -429,11 +429,11 @@ class MjSim(BaseSim):
         self.data.actuator("rh_TH_clamp").ctrl = 0.47
 
     def _insert_cable(self, ss: SimSync) -> None:
-        self.mocap_right.move_l(
-            sm.SE3.Tz(0.1) @ sm.SE3.Ty(-0.3) @ self.mocap_right.T_world_base,
-            ss,
-            velocity=self.SLOW,
-        )
+        # self.mocap_right.move_l(
+        #     sm.SE3.Tz(0.1) @ sm.SE3.Ty(-0.1) @ self.mocap_right.T_world_base,
+        #     ss,
+        #     velocity=self.SLOW,
+        # )
 
         self.ready = False
 
@@ -460,16 +460,19 @@ class MjSim(BaseSim):
         T_w_target_mocap = T_w_target_site @ T_m_s.inv()
 
         # Move the mocap to achieve the desired site position
-        self.mocap_right.move_l(sm.SE3.Ty(-0.1) @ T_w_target_mocap, ss)
+        self.mocap_right.move_l(sm.SE3.Ty(-0.05) @ T_w_target_mocap, ss)
+
         self.mocap_right.move_l(
-            sm.SE3.Ty(0.22) @ sm.SE3.Tz(0.01) @ self.mocap_right.T_world_base,
+            sm.SE3.Ty(0.1) @ self.mocap_right.T_world_base,
+            # sm.SE3.Ty(0.22) @ sm.SE3.Tz(0.01) @ self.mocap_right.T_world_base,
             ss,
             velocity=self.SLOW,
         )
-
         self._insert_cable_done = True
 
     def move_left(self, ss: SimSync) -> None:
+        sleep(1, ss, self.model)
+
         while not self.begin:
             sleep(0.01, ss, self.model)
 
@@ -500,18 +503,26 @@ class MjSim(BaseSim):
         print("start moving left")
 
         self.mocap_left.move_l(
-            sm.SE3.Tx(0.05) @ self.mocap_left.T_world_base,
+            sm.SE3.Tx(0.03) @ self.mocap_left.T_world_base,
             ss,
             velocity=self.SLOW,
         )
         # sleep(0.05, ss, self.model)
-        for qi in np.linspace(self.data.actuator("lh_FF").ctrl, 0.0, 10):
+        for qi in np.linspace(self.data.actuator("lh_FF").ctrl, 0.0, 5):
+            # for qi in np.linspace(self.data.actuator("lh_FF").ctrl, 0.0, 10):
             self.data.actuator("lh_FF").ctrl = qi
             ss.step()
         # self.open("lh")
 
+        # self.mocap_left.move_l(
+        #     sm.SE3.Tx(0.05) @ self.mocap_left.T_world_base,
+        #     ss,
+        #     velocity=self.SLOW,
+        # )
+
         self.mocap_left.move_l(
-            sm.SE3.Ty(0.3) @ sm.SE3.Tz(0.05) @ self.mocap_left.T_world_base,
+            sm.SE3.Ty(0.3) @ self.mocap_left.T_world_base,
+            # sm.SE3.Ty(0.3) @ sm.SE3.Tz(0.05) @ self.mocap_left.T_world_base,
             ss,
             velocity=self.SLOW,
         )
@@ -520,8 +531,10 @@ class MjSim(BaseSim):
             ss.step()
 
     def move_right(self, ss: SimSync) -> None:
-        while not self.begin:
-            sleep(0.01, ss, self.model)
+        # while not self.begin:
+        #     sleep(0.01, ss, self.model)
+
+        sleep(1, ss, self.model)
 
         self.open("rh")
 
@@ -543,23 +556,32 @@ class MjSim(BaseSim):
         while not self._pick_up_cable_done:
             sleep(0.01, ss, self.model)
 
+        # self._insert_cable_done = True
+
         self._insert_cable(ss)
 
         self.mocap_right.move_l(
-            sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.03) @ self.mocap_right.T_world_base,
+            sm.SE3.Tz(-0.02) @ self.mocap_right.T_world_base,
+            # sm.SE3.Tx(0.05) @ sm.SE3.Tz(-0.02) @ self.mocap_right.T_world_base,
             ss,
             velocity=self.SLOW,
         )
 
         sleep(0.3, ss, self.model)
 
-        self.open("rh")
+        # self.open("rh")
 
-        self._pick_up_han_eco_mod_6_2(ss)
+        # self._pick_up_han_eco_mod_6_2(ss)
 
-        sleep(0.3, ss, self.model)
+        # sleep(0.3, ss, self.model)
+
         self.mocap_right.move_l(
-            sm.SE3.Ty(0.2) @ self.mocap_right.T_world_base, ss, velocity=self.SLOW
+            # sm.SE3.Ty(0.05) @ self.mocap_right.T_world_base,
+            # ss,
+            # velocity=self.SLOW,
+            sm.SE3.Ty(0.3) @ self.mocap_right.T_world_base,
+            ss,
+            velocity=self.SLOW,
         )
         while True:
             ss.step()

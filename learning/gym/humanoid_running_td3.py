@@ -14,7 +14,7 @@ from orbax import checkpoint as ocp
 import wandb
 from learning.algos.flax._td3 import train as td3
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 # os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
@@ -23,7 +23,7 @@ from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class HumanoidRunningArgs(Args):
+class HumanoidRunningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

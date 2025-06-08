@@ -26,7 +26,7 @@ from learning.algos.pytorch.base import Agent
 
 # from learning.algos.pytorch.BC import BC, BC_DEFAULT_CONFIG
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import is_memory_bank_valid
 
 BC_DEFAULT_CONFIG = {

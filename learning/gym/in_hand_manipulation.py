@@ -12,12 +12,12 @@ from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs.in_hand_manipulation import InHandManipulation
-from utils.args import Args, resolve_param
+from utils.cfg import Cfg, resolve_param
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class InHandManipulationArgs(Args):
+class InHandManipulationArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

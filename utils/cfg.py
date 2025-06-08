@@ -6,7 +6,7 @@ from brax.training.agents.ppo import train as ppo
 
 
 @dataclass(frozen=True)
-class Args(ABC):
+class Cfg(ABC):
     """
     Configuration arguments for training and environment setup.
     """
@@ -106,3 +106,28 @@ def resolve_param(batch_size=None, num_minibatches=None, num_envs=None):
             raise ValueError("No valid num_minibatches can satisfy the constraint.")
         num_minibatches = num_envs // batch_size
         return num_minibatches
+
+
+@dataclass(frozen=True)
+class TD3Cfg(Cfg):
+    num_timesteps: int = 2_000_000
+    num_evals: int = 20
+    reward_scaling: int = 1
+    episode_length: int = 1000
+    normalize_observations: bool = True
+    discounting: int = 0.97
+    learning_rate: int = 3e-4
+    adam_eps: int = 1e-5
+    num_envs: int = 128
+    num_eval_envs: int = 128
+    batch_size: int = 64
+    grad_updates_per_step: int = 50
+    alpha: float = 2.5
+    max_replay_size: int = 1_000_000
+    min_replay_size: int = 8192
+    hidden_layer_sizes: list[int] = [256, 256]
+
+
+@dataclass(frozen=True)
+class PPOCfg(Cfg):
+    pass

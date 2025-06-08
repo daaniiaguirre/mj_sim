@@ -11,12 +11,12 @@ from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs.panda_cable_weaving_primitive import PandaCableWeavingPrimitive
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.helpers import timer
 
 
 @dataclass(frozen=True)
-class PandaCableWeavingPrimitiveArgs(Args):
+class PandaCableWeavingPrimitiveArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

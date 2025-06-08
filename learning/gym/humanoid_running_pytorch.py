@@ -26,7 +26,7 @@ from torch import nn, optim
 import wandb
 from learning.algos.pytorch.ppo_gae import Agent
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args, resolve_param
+from utils.cfg import Cfg, resolve_param
 from utils.learning import create_data_directory
 
 StepData = collections.namedtuple(
@@ -39,7 +39,7 @@ os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 
 @dataclass(frozen=True)
-class HumanoidRunningPytorchArgs(Args):
+class HumanoidRunningPytorchArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """
@@ -57,7 +57,7 @@ class HumanoidRunningPytorchArgs(Args):
 
     num_minibatches: int = 32
 
-    eval_frequency: int = Args.num_timesteps // num_evals
+    eval_frequency: int = Cfg.num_timesteps // num_evals
 
 
 args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)
