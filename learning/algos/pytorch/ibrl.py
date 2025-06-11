@@ -7,34 +7,24 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import optim
 
+from learning.algos.pytorch.ppo import PPO
+from diffusion_policy.
+from utils.cfg import Cfg
+
 
 class IBRLAgent(nn.Module):
     """IBRL Agent with similar structure to PPO but with IBRL-specific components."""
 
-    def __init__(
-        self,
-        policy_layers: Sequence[int],
-        value_layers: Sequence[int],
-        entropy_cost: float,
-        discounting: float,
-        reward_scaling: float,
-        device: str,
-        # IBRL-specific parameters
-        soft_update_beta: float = 0.2,
-        policy_delay: int = 2,
-        smooth_noise: float = 0.1,
-        smooth_clip: float = 0.1,
-        polyak: float = 0.005,
-    ):
+    def __init__(self, rl_policy: nn.Module, il_policy: nn.Module, cfg: Cfg):
         super(IBRLAgent, self).__init__()
 
-        # Policy networks (RL and IL)
-        self.rl_policy = self._build_network(policy_layers)
-        self.il_policy = self._build_network(policy_layers)  # Imitation learning policy
+        self.rl_policy = rl_policy
+        self.il_policy = il_policy
+        self.cfg = cfg
 
         # Value networks (twin critics)
-        self.critic1 = self._build_network(value_layers + [1])
-        self.critic2 = self._build_network(value_layers + [1])
+        self.critic1 = self._build_network(self.cfg.value_hidden_layer_sizes + [1])
+        self.critic2 = self._build_network(self.cfg.value_hidden_layer_sizes + [1])
 
         # Target networks
         self.target_rl_policy = copy.deepcopy(self.rl_policy)
@@ -50,20 +40,32 @@ class IBRLAgent(nn.Module):
             param.requires_grad = False
 
         # Normalization
-        self.num_steps = torch.zeros((), device=device)
-        self.running_mean = torch.zeros(policy_layers[0], device=device)
-        self.running_variance = torch.zeros(policy_layers[0], device=device)
+        self.num_steps = torch.zeros((), device=self.cfg.device)
+        self.running_mean = torch.zeros(
+            self.cfg.policy_hidden_layer_sizes[0], device=self.cfg.device
+        )
+        self.running_variance = torch.zeros(
+            cfg.policy_hidden_layer_sizes[0], device=self.device
+        )
+
+        if all(hasattr(self.cfg, attr) for attr in ["name", "date"]):
+            self.soft_update_beta = cfg.soft_update_beta
+            self.policy_delay = cfg.policy_delay
+            self.smooth_noise = cfg.smooth_noise
+            self.smooth_clip = cfg.smooth_clip
+            self.polyak = cfg.polyak
+        else:
+            self.soft_update_beta = 0.2
+            self.policy_delay = 2
+            self.smooth_noise = 0.1
+            self.smooth_clip = 0.1
+            self.polyak = 0.005
 
         # Hyperparameters
-        self.entropy_cost = entropy_cost
-        self.discounting = discounting
-        self.reward_scaling = reward_scaling
-        self.soft_update_beta = soft_update_beta
-        self.policy_delay = policy_delay
-        self.smooth_noise = smooth_noise
-        self.smooth_clip = smooth_clip
-        self.polyak = polyak
-        self.device = device
+        self.entropy_cost = cfg.entropy_cost
+        self.discounting = cfg.discounting
+        self.reward_scaling = cfg.reward_scaling
+        self.device = cfg.device
 
         # Counters
         self.critic_update_counter = 0
@@ -96,7 +98,7 @@ class IBRLAgent(nn.Module):
         return ((observation - self.running_mean) / variance.sqrt()).clip(-5, 5)
 
     @torch.jit.export
-    def get_action(self, observation, target=False):
+    def get_action(self, observation: torch.Tensor, target: bool = False):
         """IBRL-specific action selection with both RL and IL policies."""
         observation = self.normalize(observation)
 
@@ -200,3 +202,12 @@ class IBRLAgent(nn.Module):
             ):
                 target_param.data.mul_(self.polyak)
                 target_param.data.add_((1 - self.polyak) * param.data)
+
+
+if __name__ == "__main__":
+
+    rl_policy = PPO()
+    # rl_policy = TD3()
+    il_policy = DP()
+
+    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=, cfg=)

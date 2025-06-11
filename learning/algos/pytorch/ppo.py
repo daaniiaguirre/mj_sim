@@ -187,7 +187,3 @@ class PPO(nn.Module):
         entropy_loss = self.entropy_cost * -entropy
 
         return policy_loss + v_loss + entropy_loss
-
-
-if __name__ == "__main__":
-    train(agent=PPO(), env_name="ant")
