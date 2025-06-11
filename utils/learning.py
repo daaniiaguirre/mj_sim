@@ -487,3 +487,7 @@ def train(
             next_eval_step += eval_interval
 
     return agent
+
+
+if __name__ == "__main__":
+    train()
