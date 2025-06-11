@@ -17,8 +17,10 @@ from brax.training.agents.ppo import train as ppo
 from IPython.display import clear_output
 from torch import nn, optim
 
+from utils.learning import train
 
-class Agent(nn.Module):
+
+class PPO(nn.Module):
     """Standard PPO Agent with GAE and observation normalization."""
 
     def __init__(
@@ -30,7 +32,7 @@ class Agent(nn.Module):
         reward_scaling: float,
         device: str,
     ):
-        super(Agent, self).__init__()
+        super(PPO, self).__init__()
 
         policy = []
         for w1, w2 in zip(policy_layers, policy_layers[1:]):
@@ -192,3 +194,7 @@ class Agent(nn.Module):
         entropy_loss = self.entropy_cost * -entropy
 
         return policy_loss + v_loss + entropy_loss
+
+
+if __name__ == "__main__":
+    train(agent=PPO(), env_name="ant")

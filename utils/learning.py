@@ -575,3 +575,7 @@ def train(
                 progress_fn(total_steps, progress)
 
     return agent
+
+
+if __name__ == "__main__":
+    train()
