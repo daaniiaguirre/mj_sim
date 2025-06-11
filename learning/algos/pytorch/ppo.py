@@ -4,21 +4,14 @@ import time
 from datetime import datetime
 from typing import Any, Callable, Dict, Optional, Sequence
 
-import gym
-import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
-from brax import envs
-from brax.envs.wrappers import gym as gym_wrapper
-from brax.envs.wrappers import torch as torch_wrapper
-from brax.io import metrics
-from brax.training.agents.ppo import train as ppo
 from IPython.display import clear_output
 from torch import nn, optim
 
 
-class Agent(nn.Module):
+class PPO(nn.Module):
     """Standard PPO Agent with GAE and observation normalization."""
 
     def __init__(
@@ -30,7 +23,7 @@ class Agent(nn.Module):
         reward_scaling: float,
         device: str,
     ):
-        super(Agent, self).__init__()
+        super(PPO, self).__init__()
 
         policy = []
         for w1, w2 in zip(policy_layers, policy_layers[1:]):

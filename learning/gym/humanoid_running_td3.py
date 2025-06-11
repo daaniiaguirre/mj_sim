@@ -13,7 +13,7 @@ from orbax import checkpoint as ocp
 
 import wandb
 from learning.algos.flax._td3 import train as td3
-from learning.envs.humanoid_running import HalfCheetah
+from learning.envs.humanoid_running import HumanoidRunning
 from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
@@ -60,14 +60,14 @@ session_path = create_data_directory(
 )
 
 # register environment
-envs.register_environment(args.env_name, HalfCheetah)
-env: HalfCheetah = envs.get_environment(args.env_name)
+envs.register_environment(args.env_name, HumanoidRunning)
+env: HumanoidRunning = envs.get_environment(args.env_name)
 
 # define the jit reset/step functions
 jit_reset = jax.jit(env.reset)
 jit_step = jax.jit(env.step)
 
-check_point_eval_env: HalfCheetah = envs.get_environment(args.env_name)
+check_point_eval_env: HumanoidRunning = envs.get_environment(args.env_name)
 
 
 def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: tuple):
