@@ -31,13 +31,13 @@ class InspireHand(BaseRobot):
         self._model = model
         self._type = type.value
 
-        print("-----------")
-        print(self.name)
-        print(model.nu)
-        print([data.actuator(i).name for i in range(model.nu)])
+        # print("-----------")
+        # print(self.name)
+        # print(model.nu)
+        # print([data.actuator(i).name for i in range(model.nu)])
         self._info = RobotInfo(self._model, self.name)
 
-        print("-----------")
+        # print("-----------")
         # print(self.info)
         # quit()
 
@@ -132,7 +132,7 @@ if __name__ == "__main__":
 
             inspire_hand = InspireHand(self._model, self._data)
 
-            print(inspire_hand.info)
+            # print(inspire_hand.info)
 
             self.tasks = [self.spin]
 
@@ -166,7 +166,7 @@ if __name__ == "__main__":
             while True:
                 # input()
                 css = get_geoms_in_contact(self.data, self.model)
-                print(css, len(css))
+                # print(css, len(css))
                 ss.step()
 
         @property
