@@ -29,7 +29,7 @@ from torch import nn, optim
 import wandb
 from learning.algos.pytorch.ppo_gae import PPOGAEAgent
 from learning.envs.humanoid_running import HalfCheetah
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import (
     StepData,
     create_data_directory,
@@ -84,7 +84,7 @@ def train_unroll(
 
 
 @dataclass(frozen=True)
-class HumanoidRunningPytorchArgs(Args):
+class HumanoidRunningPytorchArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """
@@ -94,7 +94,7 @@ class HumanoidRunningPytorchArgs(Args):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    eval_frequency: int = Args.num_timesteps / Args.num_evals
+    eval_frequency: int = Cfg.num_timesteps / Cfg.num_evals
 
 
 args = tyro.cli(HumanoidRunningPytorchArgs, description=__doc__)

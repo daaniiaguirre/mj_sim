@@ -8,6 +8,7 @@ import jax
 import tyro
 from brax import envs
 from brax.io import model
+
 # from brax.training.agents. import train as ppo
 from brax.training.agents.ppo import train as ppo
 from flax.training import orbax_utils
@@ -15,12 +16,12 @@ from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.humanoid_running import HumanoidRunning
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class HumanoidRunningArgs(Args):
+class HumanoidRunningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

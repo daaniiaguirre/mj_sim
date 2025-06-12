@@ -17,12 +17,12 @@ from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.barkour import BarkourEnv
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class BarkourArgs(Args):
+class BarkourArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

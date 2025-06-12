@@ -1,12 +1,12 @@
 from abc import ABC
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 from brax.training.agents.ppo import train as ppo
 
 
-@dataclass(frozen=True)
-class Args(ABC):
+@dataclass
+class Cfg(ABC):
     """
     Configuration arguments for training and environment setup.
     """
@@ -64,6 +64,53 @@ class Args(ABC):
 
     backend: str = "mjx"
     """brax backend to use in simulation (default: 'mjx')."""
+
+    device: str = "cuda"
+    """Hardware accelerator to use for simulation (e.g., 'cuda', 'cpu'). """
+
+    policy_hidden_layer_sizes: tuple[int, ...] = (64, 64)
+    """Layer sizes for policy network (default: [64, 64]). 
+    
+    Each integer represents the number of units in a hidden layer. The network will have
+    this many hidden layers with the specified sizes.
+    """
+
+    value_hidden_layer_sizes: tuple[int, ...] = (64, 64)
+    """Layer sizes for value function network (default: [64, 64]).
+    
+    Each integer represents the number of units in a hidden layer. The network will have
+    this many hidden layers with the specified sizes. Typically matches the policy network
+    architecture unless specifically designing asymmetric networks.
+    """
+
+    num_update_epochs: int = 4
+    """Number of passes over collected data during each training iteration (default: 4)."""
+
+
+@dataclass
+class TD3Cfg(Cfg):
+    num_timesteps: int = 2_000_000
+    num_evals: int = 20
+    reward_scaling: int = 1
+    episode_length: int = 1000
+    normalize_observations: bool = True
+    discounting: int = 0.97
+    learning_rate: int = 3e-4
+    adam_eps: int = 1e-5
+    num_envs: int = 128
+    num_eval_envs: int = 128
+    batch_size: int = 64
+    grad_updates_per_step: int = 50
+    alpha: float = 2.5
+    max_replay_size: int = 1_000_000
+    min_replay_size: int = 8192
+    policy_hidden_layer_sizes: tuple[int, ...] = (256, 256)
+    value_hidden_layer_sizes: tuple[int, ...] = (256, 256)
+
+
+@dataclass
+class PPOCfg(Cfg):
+    pass
 
 
 def resolve_param(batch_size=None, num_minibatches=None, num_envs=None):

@@ -23,11 +23,11 @@ from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
 
 # from learning.envs.humanoid_running import HumanoidRunning
 from learning.algos.pytorch.td3 import get_td3
-from utils.args import Args
+from utils.cfg import Cfg
 
 
 @dataclass(frozen=True)
-class AntArgs(Args):
+class AntArgs(Cfg):
     env_name: str = "ant"
     num_evals: int = 20
     batch_size: int = 128

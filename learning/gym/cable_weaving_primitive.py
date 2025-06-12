@@ -12,12 +12,12 @@ from brax.training.agents.ppo import train as ppo
 
 import wandb
 from learning.envs.cable_weaving_primitive import CableWeavingPrimitive
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import generate_demo_video
 
 
 @dataclass(frozen=True)
-class CableWeavingPrimitiveArgs(Args):
+class CableWeavingPrimitiveArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

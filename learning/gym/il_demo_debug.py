@@ -12,7 +12,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import tyro
-import wandb
 from brax import envs
 from brax.io import model
 from brax.training.agents.ppo import train as ppo
@@ -30,9 +29,11 @@ from skrl.resources.schedulers.torch import KLAdaptiveRL
 from skrl.trainers.torch import SequentialTrainer
 from skrl.utils import postprocessing, set_seed
 
+import wandb
+
 # Custom imports
 from learning.algos.pytorch.IBRL import IBRL
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 # Set the seed for reproducibility
@@ -144,7 +145,7 @@ class Critic(DeterministicMixin, Model):
 
 
 @dataclass(frozen=True)
-class DexterousManipulationArgs(Args):
+class DexterousManipulationArgs(Cfg):
     """Configuration arguments for training and environment setup."""
 
     env_name: str = "Reacher"  # Example MuJoCo dexterous manipulation env

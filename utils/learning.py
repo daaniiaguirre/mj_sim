@@ -1,7 +1,10 @@
 import collections
+import time
 import warnings
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import brax
 import brax.envs
@@ -14,74 +17,23 @@ import numpy
 import numpy as np
 import numpy.lib.npyio
 import torch
+import torch.nn as nn
 from brax import envs
 from brax.envs import _envs as _ENV_REGISTRY
-from brax.io import model
+from brax.envs.wrappers import gym as gym_wrapper
+from brax.envs.wrappers import torch as torch_wrapper
+from brax.io import metrics, model
 from brax.training.acme.running_statistics import RunningStatisticsState
 from brax.training.networks import MLP, ActivationFn, FeedForwardNetwork, Initializer
 from jax import numpy as jp
-from skrl.agents.torch import Agent
-from skrl.envs.wrappers.torch import Wrapper
+from torch import optim
 
-from utils.args import Args
+from learning.algos.pytorch.ppo import PPO
+from utils.cfg import Cfg
 
 StepData = collections.namedtuple(
     "StepData", ("observation", "logits", "action", "reward", "done", "truncation")
 )
-
-
-def is_memory_bank_valid(
-    memory_bank: Union[np.lib.npyio.NpzFile, str, Path],
-    expected_keys: list = ["states", "actions", "next_states", "rewards", "dones"],
-    expected_array_dims: list = [2, 2, 2, 1, 1],
-) -> bool:
-    """
-    Validate the structure of a reinforcement learning memory bank.
-
-    Args:
-        memory_bank: Either an NpzFile object or path to .npz file containing the memory bank
-        expected_keys: List of expected keys in the memory bank
-        expected_array_dims: List of expected array dimensions for each key
-
-    Returns:
-        bool: True if memory bank is valid
-
-    Raises:
-        ValueError: If memory bank is invalid with detailed error message
-    """
-    # Load the data if path is provided
-    if isinstance(memory_bank, (str, Path)):
-        memory_bank = np.load(memory_bank, allow_pickle=True)
-
-    memory_bank_keys = list(memory_bank.keys())
-
-    # Check if all expected keys are present
-    missing_keys = [key for key in expected_keys if key not in memory_bank_keys]
-    if missing_keys:
-        raise ValueError(
-            f"Memory bank is missing required keys: {missing_keys}. "
-            f"Found keys: {memory_bank_keys}"
-        )
-
-    # Check array dimensions for each key
-    for key, expected_dim in zip(expected_keys, expected_array_dims):
-        actual_dim = len(memory_bank[key].shape)
-        if actual_dim != expected_dim:
-            raise ValueError(
-                f"Key '{key}' has wrong dimensions. "
-                f"Expected {expected_dim}D array, got {actual_dim}D array. "
-                f"Shape: {memory_bank[key].shape}"
-            )
-
-    # Check that all arrays have consistent lengths (first dimension)
-    lengths = {key: memory_bank[key].shape[0] for key in expected_keys}
-    if len(set(lengths.values())) > 1:
-        raise ValueError(
-            f"Arrays have inconsistent lengths: {lengths}. "
-            "All arrays must have the same length in the first dimension."
-        )
-
-    return True
 
 
 def create_data_directory(environment_name: str, session_name: str) -> Path:
@@ -137,6 +89,19 @@ def get_dimensions_from_params(
 def get_mlp_architecture_from_params(
     params: Union[Tuple[RunningStatisticsState, Dict], str, Path],
 ) -> List[int]:
+    """
+    Extract the MLP architecture dimensions from model parameters.
+
+    Args:
+        params (Union[Tuple[RunningStatisticsState, dict], str, Path]):
+            Either a tuple containing the running statistics state and a dictionary of model parameters,
+            or a string/Path object pointing to the parameter file to be loaded.
+
+    Returns:
+        List[int]: A list representing the architecture dimensions where:
+                  - Each element corresponds to the output dimension of a hidden layer
+                  - The last element is the action dimension (output dimension divided by 2)
+    """
     if isinstance(params, str):
         params = Path(params)
     if isinstance(params, Path):
@@ -255,104 +220,6 @@ def generate_demo_video(
     return frames
 
 
-# def generate_demo_video(
-#     env_name: str,
-#     make_inference_fn: Callable,
-#     params: tuple,
-#     n_steps: int = 500,
-#     render_every: int = 2,
-#     camera_name: str = "side",
-# ) -> list[np.ndarray]:
-#     """
-#     Generates a demonstration video of a reinforcement learning agent's performance.
-
-#     This function creates a video by simulating an environment and rendering frames
-#     at specified intervals. The agent's actions are determined using a provided
-#     inference function and trained model parameters.
-
-#     Args:
-#         args (Args): Command-line arguments or configuration for the environment.
-#         make_inference_fn (Callable): A function that generates an inference function
-#                                        from model parameters.
-#         params (tuple): Placeholder for model parameters (unused; parameters are loaded
-#                         from the session path).
-#         n_steps (int): Number of simulation steps to run. Defaults to 500.
-#         render_every (int): Frequency of rendering frames (every `render_every` steps).
-#                             Defaults to 2.
-
-#     Returns:
-#         list[np.ndarray]: A list of rendered video frames, where each frame is a NumPy
-#                           array representing the image in RGB format.
-#     """
-#     inference_fn = make_inference_fn(params)
-#     jit_inference_fn = jax.jit(inference_fn)
-
-#     eval_env = envs.get_environment(env_name)
-#     jit_reset = jax.jit(eval_env.reset)
-#     jit_step = jax.jit(eval_env.step)
-#     rng = jax.random.PRNGKey(0)
-#     mj_model = eval_env.sys.mj_model
-#     mj_data = mj.MjData(mj_model)
-
-#     renderer = mj.Renderer(mj_model)
-#     ctrl = jp.zeros(mj_model.nu)
-
-#     frames = []
-#     for i in range(n_steps):
-#         act_rng, rng = jax.random.split(rng)
-
-#         obs = eval_env._get_obs(mjx.put_data(mj_model, mj_data), ctrl)
-#         ctrl, _ = jit_inference_fn(obs, act_rng)
-
-#         mj_data.ctrl = ctrl
-#         # for _ in range(eval_env._n_frames):
-
-#         mj.mj_step(mj_model, mj_data)  # Physics step using MuJoCo mj_step.
-
-#         if i % render_every == 0:
-#             renderer.update_scene(mj_data, camera=camera_name)
-#             frames.append(renderer.render())
-
-#     frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
-#     return frames
-
-
-def generate_demo_video_skrl(
-    env: brax.envs.Env,
-    agent: Agent,
-    device: str = "cpu",
-    n_steps: int = 500,
-    render_every: int = 2,
-) -> np.ndarray:
-    jit_reset = jax.jit(env.reset)
-    jit_step = jax.jit(env.step)
-
-    # initialize the state
-    rng = jax.random.PRNGKey(0)
-    state: brax.State = jit_reset(rng)
-    rollout = [state.pipeline_state]
-
-    for i in range(n_steps):
-        ctrl, _, _ = agent.act(
-            # ctrl, _ = agent.act(
-            states=torch.tensor(state.obs.tolist(), device="cpu"),
-            timestep=i,
-            timesteps=n_steps,
-        )
-        # ctrl.numpy()
-        state = jit_step(state, ctrl.detach().numpy())
-        rollout.append(state.pipeline_state)
-
-    # convert to numpy array
-    frames = np.array(env.render(rollout[::render_every]))
-    # frames = np.array(eval_env.render(rollout[::render_every]))
-
-    # proper dimensions of frames
-    frames = np.transpose(np.array(frames), axes=(0, 3, 1, 2))
-
-    return frames
-
-
 def save_frames_as_video(
     frames: np.ndarray,
     output_path: Union[str, Path],
@@ -388,3 +255,239 @@ def save_frames_as_video(
     for frame in video_frames:
         writer.append_data(frame)
     writer.close()
+
+
+def sd_map(f: Callable[..., torch.Tensor], *sds) -> StepData:
+    """Map a function over each field in StepData."""
+    items = {}
+    keys = sds[0]._asdict().keys()
+    for k in keys:
+        items[k] = f(*[sd._asdict()[k] for sd in sds])
+    return StepData(**items)
+
+
+def eval_unroll(agent: nn.Module, env: brax.envs.Env, length: int):
+    """Return number of episodes and average reward for a single unroll."""
+    observation = env.reset()
+    episodes = torch.zeros((), device=agent.device)
+    episode_reward = torch.zeros((), device=agent.device)
+    for _ in range(length):
+        _, action = agent.get_logits_action(observation)
+        observation, reward, done, _ = env.step(PPO.dist_postprocess(action))
+        episodes += torch.sum(done)
+        episode_reward += torch.sum(reward)
+    return episodes, episode_reward / episodes
+
+
+def train_unroll(
+    agent: nn.Module,
+    env: brax.envs.Env,
+    observation: torch.Tensor,
+    num_unrolls: int,
+    unroll_length: int,
+):
+    """Return step data over multple unrolls."""
+    sd = StepData([], [], [], [], [], [])
+    for _ in range(num_unrolls):
+        one_unroll = StepData([observation], [], [], [], [], [])
+        for _ in range(unroll_length):
+            logits, action = agent.get_logits_action(observation)
+            observation, reward, done, info = env.step(PPO.dist_postprocess(action))
+            one_unroll.observation.append(observation)
+            one_unroll.logits.append(logits)
+            one_unroll.action.append(action)
+            one_unroll.reward.append(reward)
+            one_unroll.done.append(done)
+            one_unroll.truncation.append(info["truncation"])
+        one_unroll = sd_map(torch.stack, one_unroll)
+        sd = sd_map(lambda x, y: x + [y], sd, one_unroll)
+    td = sd_map(torch.stack, sd)
+    return observation, td
+
+
+class Agent(ABC, nn.Module):
+    """Abstract base class for all RL agents."""
+
+    @abstractmethod
+    def get_action(self, observation):
+        """Get action from observation."""
+        pass
+
+    @abstractmethod
+    def update(self, batch_data):
+        """Perform one training update."""
+        pass
+
+    @abstractmethod
+    def update_normalization(self, observations):
+        """Update observation normalization stats if needed."""
+        pass
+
+
+def evaluate(agent: Agent, env, eval_length: int):
+    """Evaluation helper function."""
+    observation = env.reset()
+    episodes = torch.zeros((), device=agent.device)
+    total_reward = torch.zeros((), device=agent.device)
+
+    for _ in range(eval_length):
+        action = agent.get_action(observation)
+        observation, reward, done, _ = env.step(action)
+        episodes += torch.sum(done)
+        total_reward += torch.sum(reward)
+
+    return episodes, total_reward / episodes if episodes > 0 else 0
+
+
+def train(
+    agent: Agent,
+    env: brax.envs.Env,
+    cfg: Cfg,
+    progress_cb: Optional[Callable[[int, Dict[str, Any]], None]] = None,
+) -> Agent:
+    """
+    Generic training loop for reinforcement learning agents.
+
+    Args:
+        agent: An instance of an Agent subclass (PPO, TD3, etc.)
+        env_name: Name of the Brax environment
+        num_envs: Number of parallel environments
+        episode_length: Maximum length of an episode
+        num_timesteps: Total number of timesteps to train for
+        eval_frequency: Evaluate every N updates
+        unroll_length: Length of each unroll (trajectory segment)
+        batch_size: Total batch size across all minibatches
+        num_minibatches: Number of minibatches per update
+        num_update_epochs: Number of passes over collected data
+        progress_fn: Callback for reporting progress
+        backend: Brax physics backend ("spring", "mjx", etc.)
+        device: Device to use for training ("cuda" or "cpu")
+
+    Returns:
+        The trained agent
+    """
+    # Initialize environment
+    # env = envs.create(
+    #     env_name, batch_size=num_envs, episode_length=episode_length, backend=backend
+    # )
+
+    # assert cfg.batch_size % cfg.num_minibatches == 0, ""
+
+    env = gym_wrapper.VectorGymWrapper(env)
+    env = torch_wrapper.TorchWrapper(env, device=cfg.device)
+
+    # Environment warmup
+    env.reset()
+    action = torch.zeros(env.action_space.shape).to(cfg.device)
+    env.step(action)
+
+    # Convert agent to TorchScript if not already
+    if not isinstance(agent, torch.jit.ScriptModule):
+        agent = torch.jit.script(agent.to(cfg.device))
+
+    # Training metrics
+    total_steps = 0
+    start_time = time.time()
+    observation = env.reset()
+
+    eval_frequency = cfg.num_timesteps // cfg.num_evals
+
+    eval_interval = cfg.num_timesteps // cfg.num_evals
+    next_eval_step = eval_interval  # First evaluation point
+
+    while total_steps < cfg.num_timesteps:
+        # Training phase
+        train_start_time = time.time()
+
+        # Collect experience
+        observation, td = train_unroll(
+            agent,
+            env,
+            observation,
+            num_unrolls=cfg.batch_size * cfg.num_minibatches // cfg.num_envs,
+            unroll_length=cfg.unroll_length,
+        )
+
+        # Process trajectory data
+        def unroll_first(data):
+            data = data.swapaxes(0, 1)
+            return data.reshape([data.shape[0], -1] + list(data.shape[3:]))
+
+        td = sd_map(unroll_first, td)
+
+        # Update observation normalization if needed
+        agent.update_normalization(td.observation)
+
+        # Calculate steps collected in this batch
+        steps_collected = cfg.batch_size * cfg.num_minibatches * cfg.unroll_length
+        total_steps += steps_collected
+
+        # Update policy
+        epoch_losses = []
+        for _ in range(cfg.num_update_epochs):
+            # Shuffle and batch the data
+            with torch.no_grad():
+                permutation = torch.randperm(td.observation.shape[1], device=cfg.device)
+
+                def shuffle_batch(data):
+                    data = data[:, permutation]
+
+                    # Calculate divisible chunk size
+                    chunk_size = (
+                        data.shape[1] // cfg.num_minibatches
+                    ) * cfg.num_minibatches
+                    data = data[:, :chunk_size]  # Trim to divisible size
+
+                    data = data.reshape(
+                        [data.shape[0], cfg.num_minibatches, -1] + list(data.shape[2:])
+                    )
+                    return data.swapaxes(0, 1)
+
+                # def shuffle_batch(data):
+                #     data = data[:, permutation]
+                #     data = data.reshape(
+                #         [data.shape[0], cfg.num_minibatches, -1] + list(data.shape[2:])
+                #     )
+                #     return data.swapaxes(0, 1)
+
+                epoch_td = sd_map(shuffle_batch, td)
+
+            # Minibatch updates
+            for minibatch_i in range(cfg.num_minibatches):
+                td_minibatch = sd_map(lambda d: d[minibatch_i], epoch_td)
+                loss = agent.loss(td_minibatch._asdict())
+                # loss = agent.update(td_minibatch._asdict())
+                epoch_losses.append(loss.item())
+
+        # Calculate metrics
+        train_time = time.time() - train_start_time
+        sps = steps_collected / train_time
+        avg_loss = np.mean(epoch_losses)
+
+        # Evaluation phase
+        # if steps_collected % eval_frequency == 0:
+        if total_steps >= next_eval_step:
+            # if total_steps % eval_frequency == 0:
+            # if (total_steps // steps_collected) % eval_frequency == 0:
+            eval_start_time = time.time()
+            with torch.no_grad():
+                episodes, episode_reward = eval_unroll(agent, env, cfg.episode_length)
+            eval_time = time.time() - eval_start_time
+
+            if progress_cb:
+                progress = {
+                    "timesteps": total_steps,
+                    "eval/episode_reward": episode_reward.item(),
+                    "eval/completed_episodes": episodes.item(),
+                    "speed/sps": sps,
+                    "speed/eval_sps": (cfg.num_envs * cfg.episode_length) / eval_time,
+                    "losses/total_loss": avg_loss,
+                }
+                progress_cb(total_steps, progress)
+            next_eval_step += eval_interval
+
+    return agent
+
+
+if __name__ == "__main__":
+    train()

@@ -13,12 +13,12 @@ from flax.training import orbax_utils
 from orbax import checkpoint as ocp
 
 import wandb
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class HumanoidRunningArgs(Args):
+class HumanoidRunningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

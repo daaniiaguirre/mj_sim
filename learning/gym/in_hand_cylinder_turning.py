@@ -14,12 +14,12 @@ from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.in_hand_cylinder_turning import InHandCylinderTurning
-from utils.args import Args, resolve_param
+from utils.cfg import Cfg, resolve_param
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class InHandCylinderTurningArgs(Args):
+class InHandCylinderTurningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

@@ -24,6 +24,9 @@ data_task1/
 data_global_task2/
 stats.pkl
 test_data.csv
+tmp/
+venv*
+sandbox/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

@@ -22,11 +22,11 @@ from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
 from learning.envs.inverted_pendulum import InvertedPendulum
 
 # from learning.envs.humanoid_running import HumanoidRunning
-from utils.args import Args
+from utils.cfg import Cfg
 
 
 @dataclass(frozen=True)
-class InvertedPendulumArgs(Args):
+class InvertedPendulumArgs(Cfg):
     env_name: str = Path(__file__).stem.__str__()
     num_evals: int = 20
     batch_size: int = 128

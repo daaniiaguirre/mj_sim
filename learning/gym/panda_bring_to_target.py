@@ -17,12 +17,12 @@ from orbax import checkpoint as ocp
 
 import wandb
 from learning.envs.panda_bring_to_target import PandaBringToTarget
-from utils.args import Args
+from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 
 @dataclass(frozen=True)
-class PandaBringToTargetArgs(Args):
+class PandaBringToTargetArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """

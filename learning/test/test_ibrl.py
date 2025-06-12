@@ -45,7 +45,7 @@ from learning.algos.pytorch.ppo_gae import Agent
 from learning.envs.humanoid_running import HalfCheetah
 
 # from learning.test.test import Agent
-from utils.args import Args
+from utils.cfg import Cfg
 
 # set the seed for reproducibility
 set_seed(24)
@@ -191,7 +191,7 @@ os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 
 @dataclass(frozen=True)
-class HumanoidRunningPytorchArgs(Args):
+class HumanoidRunningPytorchArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
     """
@@ -206,7 +206,7 @@ class HumanoidRunningPytorchArgs(Args):
 
     num_minibatches: int = 32
 
-    eval_frequency: int = Args.num_timesteps // num_evals
+    eval_frequency: int = Cfg.num_timesteps // num_evals
 
     memory_size: int = 100_000
     expert_memory_size: int = 5_000

@@ -56,7 +56,7 @@ from learning.algos.pytorch.ppo_gae import Agent
 from learning.envs.humanoid_running import HalfCheetah
 
 # from learning.test.test import Agent
-from utils.args import Args
+from utils.cfg import Cfg
 
 # Configuration
 N_EPISODES = 10
