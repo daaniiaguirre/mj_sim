@@ -306,8 +306,8 @@ def name2id(model: mj.MjModel, name: str, obj_type: ObjType) -> int:
     int
         The ID of the object if it exists.
     """
-    id = mj.mj_name2id(model, obj_type.value, name)
     assert does_exist(model, name, obj_type)
+    id = mj.mj_name2id(model, obj_type.value, name)
     return id
 
 
@@ -2025,7 +2025,7 @@ def get_contact_states(
     contact_states: List[ContactState] = []
     for i in range(data.ncon):
         if len(data.contact) < 1:
-            return False , []
+            return False, []
         contact = data.contact[i]
         cs = ContactState.from_mjcontact(contact, data, model, i)
         contact_states.append(cs)
@@ -2049,3 +2049,44 @@ def get_contact_states(
     in_contact = len(contact_states) != 0
 
     return in_contact, contact_states
+
+
+def jnt2act(model: mj.MjModel, identifier: Union[int, str]) -> Union[int, None]:
+    """
+    Gets the actuator controlling a specified joint in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
+    identifier : Union[int, str]
+        The name or ID of the joint whose actuator is being queried.
+
+    Returns
+    -------
+    Union[int, None]
+        The ID of the actuator controlling the joint, or None if no direct actuator is found.
+
+    Notes
+    -----
+    - Returns only the first actuator found that directly controls the joint
+    - Returns None if the joint has no direct actuator (may be controlled via tendons or passive)
+    - For complex transmissions, additional processing may be needed
+    """
+    print(identifier)
+    joint_id = (
+        identifier
+        if isinstance(identifier, int)
+        else name2id(model, identifier, ObjType.JOINT)
+    )
+
+    if joint_id == -1:
+        return None
+
+    # Search through all actuators
+    for act_id in range(model.nu):
+        # Check if actuator directly targets this joint
+        if model.actuator_trnid[act_id, 0] == joint_id:
+            return act_id
+
+    return None

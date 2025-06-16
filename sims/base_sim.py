@@ -146,6 +146,7 @@ class BaseSim(ABC):
         limit_cycle_time: bool = True,
         show_left_ui: bool = True,
         show_right_ui: bool = True,
+        dyn: bool = True,
     ) -> None:
         """
         Run the main simulation loop with or without the MuJoCo viewer.
@@ -251,8 +252,17 @@ class BaseSim(ABC):
                 for i, ss in enumerate(sim_syncs):
                     ss.can_step.acquire()
 
-                # step simulation one time step
-                mj.mj_step(self.model, self.data)
+                if dyn:
+                    # step simulation one time step
+                    mj.mj_step(self.model, self.data)
+                    print("!")
+                else:
+                    # The minimal function call required to get updated frame transforms is
+                    # mj_kinematics. An extra call to mj_comPos is required for updated Jacobians.
+                    mj.mj_kinematics(self.model, self.data)
+                    mj.mj_comPos(self.model, self.data)
+                    if self.model.neq > 0:
+                        mj.mj_makeConstraint(self.model, self.data)
 
                 # we now wait for all the threads to reach the point
                 # where they have all stepped and released their
