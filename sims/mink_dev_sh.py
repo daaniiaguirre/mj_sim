@@ -36,6 +36,23 @@ class MjSim(BaseSim):
         self.robot_name = "shadow_rh"
         # self.robot_name = "left_shadow_hand"
 
+        self.dataset = pd.read_csv("data/demo/pick_up/2025_05_16_15_34_12.csv")
+        self.prop_pose = self.get_prop_traj()
+        self.fingers_traj = {
+            f"{self.fingers[i]}_target": self.get_finger_traj(fn)
+            for i, fn in enumerate(self.fingers_abb)
+        }
+        # self.fingers_traj = {fn: self.get_finger_traj(fn) for fn in self.fingers}
+
+        dp = self.prop_pose[0].t.copy() - np.array([0, 0, 0.04])  # to normalize dataset
+
+        for T in self.prop_pose:
+            T.t -= dp
+
+        for fn, T in self.fingers_traj.items():
+            for Ti in T:
+                Ti.t -= dp
+
         self._model, self._data = self.init1()
 
         self.robot_info = RobotInfo(self.model, self.robot_name)
@@ -53,6 +70,8 @@ class MjSim(BaseSim):
                 lm_damping=1.0,
             )
             self.finger_tasks.append(task)
+
+        self.i = 0
 
         self.tasks = [self.spin2]
 
@@ -200,17 +219,17 @@ class MjSim(BaseSim):
 
         return m, d
 
-    def plot_fingers(self, i: int) -> None:
-        if i >= len(self.fingers_traj["ff"]):
+    def plot_fingers(self, i: int, model, data) -> None:
+        if i >= len(list(self.fingers_traj.values())[0]):
             return
         for fn, traj in self.fingers_traj.items():
-            set_pose(self.model, self.data, fn, ObjType.BODY, traj[i])
+            set_pose(model, data, fn, ObjType.BODY, traj[i])
 
-    def plot_prop(self, i: int) -> None:
+    def plot_prop(self, i: int, model, data) -> None:
         if i >= len(self.prop_pose):
             return
         for T in self.prop_pose:
-            set_pose(self.model, self.data, "han_eco_mod_6/", ObjType.JOINT, T)
+            set_pose(model, data, "han_eco_mod_6/", ObjType.JOINT, T)
 
     def spin(self, ss: SimSync):
         i = 0
@@ -280,6 +299,10 @@ class MjSim(BaseSim):
 
             ss.step()
 
+    def kc(self, key: int) -> None:
+        if key is glfw.KEY_SPACE:
+            self.i += 1
+
     def run(
         self,
         data: mj.MjData,
@@ -308,14 +331,24 @@ class MjSim(BaseSim):
         t = 0
         t = 0
         act = [jnt2act(model, jid) for jid in self.robot_info.joint_ids]
+
+        self.plot_prop(self.i, model, data)
+
         with mujoco.viewer.launch_passive(
             model=model,
             data=data,
             show_left_ui=show_left_ui,
             show_right_ui=show_right_ui,
+            key_callback=self.kc,
         ) as viewer:
             while viewer.is_running():
                 step_start = time.time()
+
+                # place prop in pose
+                # self.plot_prop(self.i, model, data)
+
+                # set finger poses
+                self.plot_fingers(self.i, model, data)
 
                 for finger, task in zip(self.fingers, self.finger_tasks):
                     task.set_target(
@@ -331,17 +364,6 @@ class MjSim(BaseSim):
 
                 for i, a in enumerate(act):
                     data.actuator(a).ctrl = q_robot[i]
-                #     an = data.actuator(a).name
-                #     jn = data.joint(i).name
-                #     print(an, jn)
-                # quit()
-                # data.actuator(a).ctrl = q_robot[a]
-                # print(self.data.)
-
-                # data.qpos = q
-
-                # self.ik_conf.integrate_inplace(vel, rate.dt)
-                # mj.mj_camlight(model, data)
 
                 # Visualize at fixed FPS.
                 # viewer.sync()
