@@ -1670,12 +1670,12 @@ class RobotInfo:
 
         # Convert remaining function calls into list comprehensions
         self._joint_indxs = [
-            model.joint(i).qposadr
+            int(model.joint(i).qposadr[0])
             for i in range(model.njnt)
             if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._dof_indxs = [
-            model.joint(i).dofadr
+            int(model.joint(i).dofadr[0])
             for i in range(model.njnt)
             if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
@@ -2073,7 +2073,7 @@ def jnt2act(model: mj.MjModel, identifier: Union[int, str]) -> Union[int, None]:
     - Returns None if the joint has no direct actuator (may be controlled via tendons or passive)
     - For complex transmissions, additional processing may be needed
     """
-    print(identifier)
+    # print(identifier)
     joint_id = (
         identifier
         if isinstance(identifier, int)

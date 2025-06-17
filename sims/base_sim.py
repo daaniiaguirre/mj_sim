@@ -255,7 +255,6 @@ class BaseSim(ABC):
                 if dyn:
                     # step simulation one time step
                     mj.mj_step(self.model, self.data)
-                    print("!")
                 else:
                     # The minimal function call required to get updated frame transforms is
                     # mj_kinematics. An extra call to mj_comPos is required for updated Jacobians.
