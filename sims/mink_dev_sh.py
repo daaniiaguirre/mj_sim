@@ -99,15 +99,15 @@ class MjSim(BaseSim):
         # base = rh56dftp_2r.worldbody.find("body", "lh_forearm")
         base = rh56dftp_2r.worldbody.find("body", "rh_forearm_base")
 
-        # base.gravcomp = "1"
+        base.gravcomp = "1"
 
-        # base.add("joint", name="x", type="slide", axis="1 0 0", range="-1 1")
-        # base.add("joint", name="y", type="slide", axis="0 1 0", range="-1 1")
-        # base.add("joint", name="z", type="slide", axis="0 0 1", range="-1 1")
+        base.add("joint", name="x", type="slide", axis="1 0 0", range="-1 1")
+        base.add("joint", name="y", type="slide", axis="0 1 0", range="-1 1")
+        base.add("joint", name="z", type="slide", axis="0 0 1", range="-1 1")
 
-        # base.add("joint", name="roll", type="hinge", axis="1 0 0", range="-3.14 3.14")
-        # base.add("joint", name="pitch", type="hinge", axis="0 1 0", range="-3.14 3.14")
-        # base.add("joint", name="yaw", type="hinge", axis="0 0 1", range="-3.14 3.14")
+        base.add("joint", name="roll", type="hinge", axis="1 0 0", range="-3.14 3.14")
+        base.add("joint", name="pitch", type="hinge", axis="0 1 0", range="-3.14 3.14")
+        base.add("joint", name="yaw", type="hinge", axis="0 0 1", range="-3.14 3.14")
 
         # site names
 
@@ -117,48 +117,48 @@ class MjSim(BaseSim):
             distal_body = rh56dftp_2r.worldbody.find("body", bn)
             distal_body.add("site", name=fn, pos="0 0 0.025")
 
-        # actuators = rh56dftp_2r.actuator.all_children()
+        actuators = rh56dftp_2r.actuator.all_children()
 
-        # a_x = rh56dftp_2r.actuator.add(
-        #     "position", name="x", joint="x", kp="1000", kv="100"
-        # )
-        # a_y = rh56dftp_2r.actuator.add(
-        #     "position", name="y", joint="y", kp="1000", kv="100"
-        # )
-        # a_z = rh56dftp_2r.actuator.add(
-        #     "position", name="z", joint="z", kp="1000", kv="100"
-        # )
+        a_x = rh56dftp_2r.actuator.add(
+            "position", name="x", joint="x", kp="1000", kv="100"
+        )
+        a_y = rh56dftp_2r.actuator.add(
+            "position", name="y", joint="y", kp="1000", kv="100"
+        )
+        a_z = rh56dftp_2r.actuator.add(
+            "position", name="z", joint="z", kp="1000", kv="100"
+        )
 
-        # a_roll = rh56dftp_2r.actuator.add(
-        #     "position",
-        #     name="roll",
-        #     joint="roll",
-        #     kp="1000",
-        #     kv="100",
-        #     ctrlrange="-3.14 3.14",
-        # )
-        # a_pitch = rh56dftp_2r.actuator.add(
-        #     "position",
-        #     name="pitch",
-        #     joint="pitch",
-        #     kp="1000",
-        #     kv="100",
-        #     ctrlrange="-3.14 3.14",
-        # )
-        # a_yaw = rh56dftp_2r.actuator.add(
-        #     "position",
-        #     name="yaw",
-        #     joint="yaw",
-        #     kp="1000",
-        #     kv="100",
-        #     ctrlrange="-3.14 3.14",
-        # )
-        # actuators.append(a_x)
-        # actuators.append(a_y)
-        # actuators.append(a_z)
-        # actuators.append(a_roll)
-        # actuators.append(a_pitch)
-        # actuators.append(a_yaw)
+        a_roll = rh56dftp_2r.actuator.add(
+            "position",
+            name="roll",
+            joint="roll",
+            kp="1000",
+            kv="100",
+            ctrlrange="-3.14 3.14",
+        )
+        a_pitch = rh56dftp_2r.actuator.add(
+            "position",
+            name="pitch",
+            joint="pitch",
+            kp="1000",
+            kv="100",
+            ctrlrange="-3.14 3.14",
+        )
+        a_yaw = rh56dftp_2r.actuator.add(
+            "position",
+            name="yaw",
+            joint="yaw",
+            kp="1000",
+            kv="100",
+            ctrlrange="-3.14 3.14",
+        )
+        actuators.append(a_x)
+        actuators.append(a_y)
+        actuators.append(a_z)
+        actuators.append(a_roll)
+        actuators.append(a_pitch)
+        actuators.append(a_yaw)
 
         base.pos = [0, 0, 0.5]
 
