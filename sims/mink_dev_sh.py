@@ -36,20 +36,20 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init1()
 
-        self.dataset = pd.read_csv("data/demo/pick_up/2025_05_16_15_34_12.csv")
-        self.prop_pose = self.get_prop_traj()
-        self.fingers_traj = {fn: self.get_finger_traj(fn) for fn in self.fingers_abb}
+        # self.dataset = pd.read_csv("data/demo/pick_up/2025_05_16_15_34_12.csv")
+        # self.prop_pose = self.get_prop_traj()
+        # self.fingers_traj = {fn: self.get_finger_traj(fn) for fn in self.fingers_abb}
 
         self.robot_info = RobotInfo(self.model, self.robot_name)
 
-        dp = self.prop_pose[0].t.copy() - np.array([0, 0, 0.04])  # to normalize dataset
+        # dp = self.prop_pose[0].t.copy() - np.array([0, 0, 0.04])  # to normalize dataset
 
-        for T in self.prop_pose:
-            T.t -= dp
+        # for T in self.prop_pose:
+        #     T.t -= dp
 
-        for fn, T in self.fingers_traj.items():
-            for Ti in T:
-                Ti.t -= dp
+        # for fn, T in self.fingers_traj.items():
+        #     for Ti in T:
+        #         Ti.t -= dp
 
         self.tasks = [self.spin2]
 
@@ -107,9 +107,9 @@ class MjSim(BaseSim):
         # site names
 
         bns = [f"lh_{fn}distal" for fn in self.fingers_abb]
-        for bn in bns:
+        for fn, bn in zip(self.fingers, bns):
             distal_body = rh56dftp_2r.worldbody.find("body", bn)
-            distal_body.add("site", name=bn, pos="0 0 0.025")
+            distal_body.add("site", name=fn, pos="0 0 0.025")
 
         # actuators = rh56dftp_2r.actuator.all_children()
 
@@ -359,13 +359,15 @@ class MjSim(BaseSim):
         self.posture_task = mink.PostureTask(self.model, cost=1e-2)
         self.finger_tasks = [
             mink.FrameTask(
-                frame_name=f"{self.robot_name}/lh_{fn}distal",
+                frame_name=f"{self.robot_name}/{fn}",
+                # frame_name=f"{self.robot_name}/lh_{fn}distal",
                 frame_type="site",
                 position_cost=1.0,
                 orientation_cost=0.0,
                 lm_damping=1.0,
             )
-            for fn in self.fingers_abb
+            for fn in self.fingers
+            # for fn in self.fingers_abb
         ]
         self.ik_tasks = [self.posture_task, *self.finger_tasks]
         self.posture_task.set_target_from_configuration(self.ik_conf)
@@ -375,11 +377,11 @@ class MjSim(BaseSim):
         self.posture_task.set_target_from_configuration(self.ik_conf)
         for finger in self.fingers:
             mink.move_mocap_to_frame(
-                self.model,
-                self.data,
-                f"{self.robot_name}/{finger}_target",
-                finger,
-                "site",
+                model=self.model,
+                data=self.data,
+                mocap_name=f"{finger}_target",
+                frame_name=f"{self.robot_name}/{finger}",
+                frame_type="site",
             )
 
         rate = RateLimiter(frequency=500.0, warn=False)
@@ -391,6 +393,7 @@ class MjSim(BaseSim):
                 # print(
                 #     mink.SE3.from_mocap_name(self.model, self.data, f"{finger}_target")
                 # )
+                # print(task.frame_name, f"{finger}_target")
                 task.set_target(
                     mink.SE3.from_mocap_name(self.model, self.data, f"{finger}_target")
                 )
