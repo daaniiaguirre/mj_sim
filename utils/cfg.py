@@ -109,8 +109,16 @@ class TD3Cfg(Cfg):
 
 
 @dataclass
-class PPOCfg(Cfg):
-    pass
+class PPOCfg(Cfg): ...
+
+
+@dataclass
+class IBRLCfg(Cfg):
+    soft_update_beta: float = 0.2
+    policy_delay: int = 2
+    smooth_noise: float = 0.1
+    smooth_clip: float = 0.1
+    polyak: float = 0.005
 
 
 def resolve_param(batch_size=None, num_minibatches=None, num_envs=None):
