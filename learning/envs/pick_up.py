@@ -253,8 +253,19 @@ class InspirePickUp(PipelineEnv):
         Returns:
             State: Updated state after applying the action.
         """
-        data0 = state.pipeline_state
-        data = self.pipeline_step(data0, action)
+        data0: mj.MjData = state.pipeline_state
+        data: mj.MjData = self.pipeline_step(data0, action)
+
+        dff_ctrl = action[0]
+        dth_radial_ctrl = action[1]
+        dth_clamp_ctrl = action[2]
+        R_col_1 = action[3:6]
+        R_col_2 = action[6:9]
+        dt = action[9:]
+
+        done = 0  # get pose of object
+
+        # get
 
         min_z, max_z = self._healthy_z_range
         is_healthy = jp.where(data.q[2] < min_z, 0.0, 1.0)
@@ -299,6 +310,7 @@ class InspirePickUp(PipelineEnv):
         ctrl_cost = self._ctrl_cost_weight * jp.sum(jp.square(action))
 
         reward = forward_reward + healthy_reward - ctrl_cost
+
         state.metrics.update(
             forward_reward=forward_reward,
             reward_linvel=forward_reward,

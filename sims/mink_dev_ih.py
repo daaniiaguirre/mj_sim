@@ -38,6 +38,14 @@ class MjSim(BaseSim):
         # self.robot_name = "shadow_rh"
         # self.robot_name = "left_shadow_hand"
 
+        self.tip_names = [
+            f"{self.robot_name}/th_tip",
+            f"{self.robot_name}/ff_tip",
+            f"{self.robot_name}/mf_tip",
+            f"{self.robot_name}/rf_tip",
+            f"{self.robot_name}/lf_tip",
+        ]
+
         self.dataset = pd.read_csv("data/demo/pick_up/2025_05_16_15_34_12.csv")
         self.prop_pose = self.get_prop_traj()
         self.fingers_traj = {
@@ -314,7 +322,16 @@ class MjSim(BaseSim):
             self.i += 1
 
     def get_o(self, data: mj.MjData, model: mj.MjModel) -> list:
-        dist, points = get_geom_distance(data, model, "han_eco_mod_6")
+        for tna in self.tip_names:
+            dist, p1, p2 = get_geom_distance(
+                data, model, "han_eco_mod_6/han_eco_mod_6", tna
+            )
+            v = p1 - p2
+            if dist < 1e-6:
+                in_contact = True
+
+    def get_a(self, data: mj.MjData, model: mj.MjModel) -> list:
+        pass
 
     def get_a(self, data: mj.MjData) -> list: ...
 
