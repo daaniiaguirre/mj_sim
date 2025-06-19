@@ -70,6 +70,132 @@ class InspirePickUp(PipelineEnv):
         # Get action ranges from MJCF model
         ctrl_range = self.sys.mj_model.actuator_ctrlrange
 
+    def init(self):
+        # root
+        _MJ_SIM = Path(__file__).parent.parent
+        # scene path
+        _XML_SCENE = Path(_MJ_SIM / "scenes/empty.xml")
+        scene = mjcf.from_path(_XML_SCENE)
+
+        _XML_RH56DFTP_2R = (
+            _MJ_SIM
+            / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
+        )
+        # _XML_RH56DFTP_2R = _MJ_SIM / "assets/shadow_hand/left_hand.xml"
+        rh56dftp_2r = mjcf.from_path(_XML_RH56DFTP_2R)
+
+        # base = rh56dftp_2r.worldbody.find("body", "rh_forearm")
+        # base = rh56dftp_2r.worldbody.find("body", "lh_forearm")
+        base = rh56dftp_2r.worldbody.find("body", "RH56DFTP_2R")
+
+        base.gravcomp = "1"
+
+        base.add("joint", name="x", type="slide", axis="1 0 0", range="-1 1")
+        base.add("joint", name="y", type="slide", axis="0 1 0", range="-1 1")
+        base.add("joint", name="z", type="slide", axis="0 0 1", range="-1 1")
+
+        base.add("joint", name="roll", type="hinge", axis="1 0 0", range="-3.14 3.14")
+        base.add("joint", name="pitch", type="hinge", axis="0 1 0", range="-3.14 3.14")
+        base.add("joint", name="yaw", type="hinge", axis="0 0 1", range="-3.14 3.14")
+
+        # site names
+
+        # bns = [f"{fn}_tip" for fn in self.fingers_abb]
+        finger_tip_body_names = [
+            "right_thumb_4",
+            "right_index_2",
+            "right_middle_2",
+            "right_ring_2",
+            "right_little_2",
+        ]
+        # bns = [f"lh_{fn}distal" for fn in self.fingers_abb]
+        for fn, bn in zip(self.fingers, finger_tip_body_names):
+            distal_body = rh56dftp_2r.worldbody.find("body", bn)
+            distal_body.add("site", name=fn, pos="0 0 0.025")
+
+        actuators = rh56dftp_2r.actuator.all_children()
+
+        a_x = rh56dftp_2r.actuator.add(
+            "position", name="x", joint="x", kp="1000", kv="100"
+        )
+        a_y = rh56dftp_2r.actuator.add(
+            "position", name="y", joint="y", kp="1000", kv="100"
+        )
+        a_z = rh56dftp_2r.actuator.add(
+            "position", name="z", joint="z", kp="1000", kv="100"
+        )
+
+        a_roll = rh56dftp_2r.actuator.add(
+            "position",
+            name="roll",
+            joint="roll",
+            kp="1000",
+            kv="100",
+            ctrlrange="-3.14 3.14",
+        )
+        a_pitch = rh56dftp_2r.actuator.add(
+            "position",
+            name="pitch",
+            joint="pitch",
+            kp="1000",
+            kv="100",
+            ctrlrange="-3.14 3.14",
+        )
+        a_yaw = rh56dftp_2r.actuator.add(
+            "position",
+            name="yaw",
+            joint="yaw",
+            kp="1000",
+            kv="100",
+            ctrlrange="-3.14 3.14",
+        )
+        actuators.append(a_x)
+        actuators.append(a_y)
+        actuators.append(a_z)
+        actuators.append(a_roll)
+        actuators.append(a_pitch)
+        actuators.append(a_yaw)
+
+        base.pos = [0, 0, 0.5]
+
+        hand = scene.attach(rh56dftp_2r)
+        # hand.add("freejoint")
+        # hand
+
+        # load in obj
+        han_eco_mod_6 = mjcf.from_file(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
+
+        han_eco_mod_6 = scene.attach(han_eco_mod_6)
+
+        han_eco_mod_6.add("freejoint")
+
+        scene.worldbody.add("body", name="wrist", mocap="true").add(
+            "geom", name="wrist", size="0.01", contype="0", conaffinity="0"
+        )
+        scene.worldbody.add("body", name="thumb_target", mocap="true").add(
+            "geom", name="thumb_target", size="0.01", contype="0", conaffinity="0"
+        )
+        scene.worldbody.add("body", name="first_target", mocap="true").add(
+            "geom", name="first_target", size="0.01", contype="0", conaffinity="0"
+        )
+        scene.worldbody.add("body", name="middle_target", mocap="true").add(
+            "geom", name="middle_target", size="0.01", contype="0", conaffinity="0"
+        )
+        scene.worldbody.add("body", name="ring_target", mocap="true").add(
+            "geom", name="ring_target", size="0.01", contype="0", conaffinity="0"
+        )
+        scene.worldbody.add("body", name="little_target", mocap="true").add(
+            "geom", name="little_target", size="0.01", contype="0", conaffinity="0"
+        )
+
+        m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
+        d = mj.MjData(m)
+
+        # step once to compute the poses of objects
+        mj.mj_step(m, d)
+
+        return m, d
+
     @property
     def observation_size(self) -> int:
         """Safe observation size access that doesn't trigger pipeline init."""

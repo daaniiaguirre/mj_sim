@@ -208,6 +208,6 @@ if __name__ == "__main__":
 
     rl_policy = PPO()
     # rl_policy = TD3()
-    il_policy = DP()
+    il_policy = PPO()
 
-    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=, cfg=)
+    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=)
