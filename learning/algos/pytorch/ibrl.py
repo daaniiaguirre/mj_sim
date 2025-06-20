@@ -207,4 +207,4 @@ if __name__ == "__main__":
 
     rl_policy = TD3()
     il_policy = TD3()
-    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg)
+    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg_ibrl)
