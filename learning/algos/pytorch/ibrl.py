@@ -1,7 +1,7 @@
 import copy
 import math
-from dataclasses import dataclass
-from typing import Dict, Sequence
+from dataclasses import dataclass, field
+from typing import Dict, Sequence, Union
 
 import torch
 import torch.nn as nn
@@ -13,7 +13,7 @@ from torch import optim
 # from learning.algos.pytorch.ppo import PPO
 from learning.algos.pytorch.td3 import TD3
 from learning.envs.humanoid_running import HumanoidRunning
-from utils.cfg import Cfg, IBRLCfg, TD3Cfg
+from utils.cfg import Cfg, PPOCfg, TD3Cfg
 
 
 class IBRLAgent(nn.Module):
@@ -207,11 +207,21 @@ if __name__ == "__main__":
     # il_policy = DiffusionPolicy()
 
     @dataclass
+    class IBRLCfg(Cfg):
+        rl_config: Union[TD3Cfg, PPOCfg]
+        il_config: Union[TD3Cfg, PPOCfg]
+        soft_update_beta: float = 0.2
+        policy_delay: int = 2
+        smooth_noise: float = 0.1
+        smooth_clip: float = 0.1
+        polyak: float = 0.005
+
+    @dataclass
     class TestCfg(IBRLCfg):
         env_name: str = "humanoid_running"
 
-        rl_config: Cfg = TD3Cfg()
-        il_config: Cfg = TD3Cfg()
+        rl_config: TD3Cfg = field(default_factory=TD3Cfg)
+        il_config: TD3Cfg = field(default_factory=TD3Cfg)
 
     args = tyro.cli(TestCfg, description=__doc__)
 

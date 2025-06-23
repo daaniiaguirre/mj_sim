@@ -1,6 +1,6 @@
 from abc import ABC
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Callable, Union
 
 from brax.training.agents.ppo import train as ppo
 
@@ -114,6 +114,8 @@ class PPOCfg(Cfg): ...
 
 @dataclass
 class IBRLCfg(Cfg):
+    rl_config: Union[TD3Cfg, PPOCfg]
+    il_config: Union[TD3Cfg, PPOCfg]
     soft_update_beta: float = 0.2
     policy_delay: int = 2
     smooth_noise: float = 0.1
