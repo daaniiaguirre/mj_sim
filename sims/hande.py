@@ -50,7 +50,7 @@ class MjSim(BaseSim):
 
         self.hande = HandE(self._model, self._data)
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def init(self):
         # root

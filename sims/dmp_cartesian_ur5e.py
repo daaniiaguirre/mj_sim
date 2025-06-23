@@ -48,7 +48,7 @@ class MjSim(BaseSim):
 
         self.dmp_poses = [make_tf(p[i], npq2np(q[i])) for i in range(len(p))]
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def df_2_se3(self, df: pd.DataFrame, pose_columns_prefix: str) -> List[sm.SE3]:
         """

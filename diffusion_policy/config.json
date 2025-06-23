@@ -1,5 +1,5 @@
 {
-    "wandb_name": "NEURA_exmanip_demo_0_task2_dt",
+    "wandb_name": "NEURA_exmanip_global_1",
     "device_name": "cuda",
     "dataset_path": "data",
     "save_every_epoch": 10,
@@ -16,7 +16,7 @@
     "pred_horizon": 8,
     "action_horizon": 4,
     "action_dim": 2,
-    "obs_dim": 7,
+    "obs_dim": 12,
     "vision_feature_dim": 512,
     "only_vision": 0,
     "only_states": 1,

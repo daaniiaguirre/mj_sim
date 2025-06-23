@@ -18,7 +18,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.spin, self.log]
+        self.threads = [self.spin, self.log]
 
     def init(self):
         # root

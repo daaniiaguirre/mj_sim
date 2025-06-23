@@ -1,5 +1,8 @@
+import csv
 import datetime
+import os
 import sys
+import time
 from pathlib import Path
 from pprint import pprint
 from typing import List, Tuple
@@ -30,9 +33,6 @@ from utils.mj import (
 )
 from utils.sm import make_tf
 from utils.specs import add_ns
-import csv
-import os
-import time
 
 
 class MjSim(BaseSim):
@@ -41,7 +41,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
         # self.tasks = [self.move_right, self.move_left, self.spin]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
@@ -56,7 +56,7 @@ class MjSim(BaseSim):
         self.FAST = 5
         self.SLOW = 0.25
 
-        self.step = 0.01 # 1 cm
+        self.step = 0.01  # 1 cm
 
         # TODO: load data
         data_file_path = "data/val/recording-traj-2025-05-27-14-13-47/recordings.csv"
@@ -70,14 +70,14 @@ class MjSim(BaseSim):
             # Convert string data to float # TODO: Find a better way to restore arrays from string
             for i in range(len(data)):
                 print("data[i]: ", data[i])
-                for j in range(1, len(data[i])): # skip image
+                for j in range(1, len(data[i])):  # skip image
                     print("elem: ", data[i][j])
 
                     data[i][j] = data[i][j].replace("[", "").replace("]", "")
                     data[i][j] = data[i][j].split(",")
 
                     data[i][j] = [float(x) for x in data[i][j]]
-    
+
             print("data: ", data)
             self.motion_sequence = data
 
@@ -317,7 +317,6 @@ class MjSim(BaseSim):
         # print(scene.to_xml())
         # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
-
 
         mj.mj_resetDataKeyframe(m, d, 0)
         # Step once to compute poses
@@ -563,12 +562,12 @@ class MjSim(BaseSim):
         # self.data.actuator("rh_FF").ctrl = 0.0
         self.data.actuator("rh_MF").ctrl = 1
         self.data.actuator("rh_RF").ctrl = 0
-        self.data.actuator("rh_TH_clamp").ctrl = 0.5 #0.45
+        self.data.actuator("rh_TH_clamp").ctrl = 0.5  # 0.45
         print(get_names(self.model, ObjType.GEOM))
-        
+
         while True:
             # b, css = get_contact_states(self.data, self.model, ["le_box_1","le_box_2","le_box_3","le_box_4"])
-            # if b: 
+            # if b:
             #     print(css[0].w_wrench)
             ss.step()
             # input()
@@ -591,12 +590,24 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             img_name, step, obs, action, action_dt = self.motion_sequence[self.timestep]
             print("action: ", action)
-            
+
             if action[0] != 0:
-                set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Ty(action[0]) @ self.mocap_left.T_world_base )
+                set_pose(
+                    self.model,
+                    self.data,
+                    "mocap_left",
+                    ObjType.BODY,
+                    sm.SE3.Ty(action[0]) @ self.mocap_left.T_world_base,
+                )
             if action[1] != 0:
-                set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(action[1]) @ self.mocap_left.T_world_base )
-                
+                set_pose(
+                    self.model,
+                    self.data,
+                    "mocap_left",
+                    ObjType.BODY,
+                    sm.SE3.Tz(action[1]) @ self.mocap_left.T_world_base,
+                )
+
             self.timestep += 1
 
         if key is glfw.KEY_PERIOD:

@@ -18,7 +18,7 @@ class MjSim(BaseSim):
         # self.cam = Camera(self._model, self._data, "gelsight_mini/gelsight_mini")
         self.gs = GelSightMini(self._model, self._data)
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def init(self):
         # root

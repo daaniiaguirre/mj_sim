@@ -64,7 +64,7 @@ class MjSim(BaseSim):
         self.posture_task.set_target_from_configuration(self.ik_conf)
 
         self.solver = "daqp"
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def get_prop_traj(self) -> list[sm.SE3]:
         x = self.dataset["prop_x"].to_numpy()

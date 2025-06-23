@@ -20,7 +20,7 @@ class MjSim(BaseSim):
         self.mocap = Mocap(self.model, self.data)
 
         # self.tasks = []
-        self.tasks = [self.script]
+        self.threads = [self.script]
 
         self.begin = False
 

@@ -44,7 +44,7 @@ class MjSim(BaseSim):
         self.i = 0
         self.step = False
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def fill_db(self, path: str = "data/nrc/finger_tip_cali_data.csv") -> None:
         db = pd.read_csv(path)

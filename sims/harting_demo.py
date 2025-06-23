@@ -36,7 +36,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.move_right, self.move_left]
+        self.threads = [self.move_right, self.move_left]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
         self.mocap_right = Mocap(self.model, self.data, "mocap_right")

@@ -27,6 +27,10 @@ test_data.csv
 tmp/
 venv*
 sandbox/
+dp_venv/
+*.pkl
+model/
+models_old/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

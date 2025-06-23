@@ -71,7 +71,7 @@ class MjSim(BaseSim):
 
         self.mocap = Mocap(self.model, self.data)
 
-        self.tasks = []
+        self.threads = []
         # self.tasks = [self.spin]
 
         self.begin = False

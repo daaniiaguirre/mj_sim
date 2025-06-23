@@ -73,7 +73,7 @@ class MjSim(BaseSim):
 
         self.i = 0
 
-        self.tasks = [self.spin2]
+        self.threads = [self.spin2]
 
     def get_prop_traj(self) -> list[sm.SE3]:
         x = self.dataset["prop_x"].to_numpy()

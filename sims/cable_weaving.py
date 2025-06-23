@@ -35,7 +35,7 @@ class MjSim(BaseSim):
             "o2": {"name": "task_board/wire_washer_1", "dir": "ccw"},
         }
 
-        self.tasks = [self.spin, self.weaving]
+        self.threads = [self.spin, self.weaving]
 
         load_keyframe(self.model, self.data, "unnamed_model/s0", self.keyframe_path)
 

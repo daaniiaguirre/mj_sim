@@ -49,7 +49,7 @@ class BaseSim(ABC):
     def __init__(self) -> None:
         self._control_loop_warning_issued = False
         self._keyboard_callback_warning_issued = False
-        self.tasks: List[Callable] = []
+        self.threads: List[Callable] = []
 
     @property
     @abstractmethod
@@ -168,14 +168,14 @@ class BaseSim(ABC):
         """
 
         # create SimSync objects for each task
-        sim_syncs = [SimSync() for _ in range(len(self.tasks))]
+        sim_syncs = [SimSync() for _ in range(len(self.threads))]
 
         threads = [
             Thread(
                 target=tgt,
                 args=(ss,),
             )
-            for tgt, ss in zip(self.tasks, sim_syncs)
+            for tgt, ss in zip(self.threads, sim_syncs)
         ]
 
         for i, t in enumerate(threads):

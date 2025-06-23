@@ -71,7 +71,7 @@ class MjSim(BaseSim):
         self.sh = ShadowHand(self.model, self.data)
 
         # self.tasks = []
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
         self.begin = False
 

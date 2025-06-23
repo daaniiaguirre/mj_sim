@@ -1,5 +1,8 @@
+import csv
 import datetime
+import os
 import sys
+import time
 from pathlib import Path
 from pprint import pprint
 from typing import List, Tuple
@@ -30,9 +33,6 @@ from utils.mj import (
 )
 from utils.sm import make_tf
 from utils.specs import add_ns
-import csv
-import os
-import time
 
 
 class MjSim(BaseSim):
@@ -41,7 +41,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
         # self.tasks = [self.move_right, self.move_left, self.spin]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
@@ -56,10 +56,10 @@ class MjSim(BaseSim):
         self.FAST = 5
         self.SLOW = 0.25
 
-        self.step = 0.01 # 1 cm
+        self.step = 0.01  # 1 cm
 
         # TODO: Record data
-        self.recorded_data = [] # obj 2D pos (e.g. x,y) + pusher 2D pos (e.g. x,y)
+        self.recorded_data = []  # obj 2D pos (e.g. x,y) + pusher 2D pos (e.g. x,y)
         self.timestep = 0
 
     def init(self):
@@ -240,8 +240,9 @@ class MjSim(BaseSim):
 
         f_han: mj.MjsBody = han_eco_mod_6_frame
 
-
-        target_pose: sm.SE3 = sm.SE3.Trans(0.55828316,-0.4087142,1.34976008) @ sm.SE3.RPY(-0.52054314, -0.3402656, 0.13143808) 
+        target_pose: sm.SE3 = sm.SE3.Trans(
+            0.55828316, -0.4087142, 1.34976008
+        ) @ sm.SE3.RPY(-0.52054314, -0.3402656, 0.13143808)
 
         # offset = sm.SE3.Rx(np.pi/8)
         # offset = sm.SE3.Ty(0.02)
@@ -251,14 +252,14 @@ class MjSim(BaseSim):
 
         # target box
         scene.worldbody.add_geom(
-            name="target", 
-            type=mj.mjtGeom.mjGEOM_BOX, 
-            size=[0.025,0.05,0.025], 
-            contype=0, 
-            conaffinity=0, 
-            rgba=[1,0,0,0.3],
-            pos=target_pose.t, 
-            euler=target_pose.rpy("xyz")
+            name="target",
+            type=mj.mjtGeom.mjGEOM_BOX,
+            size=[0.025, 0.05, 0.025],
+            contype=0,
+            conaffinity=0,
+            rgba=[1, 0, 0, 0.3],
+            pos=target_pose.t,
+            euler=target_pose.rpy("xyz"),
             # euler=[0.05558604, -0.24368817, -0.5164441]
         )
 
@@ -318,7 +319,6 @@ class MjSim(BaseSim):
         # print(scene.to_xml())
         # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
-
 
         mj.mj_resetDataKeyframe(m, d, 0)
         # Step once to compute poses
@@ -564,28 +564,33 @@ class MjSim(BaseSim):
         # self.data.actuator("rh_FF").ctrl = 0.0
         self.data.actuator("rh_MF").ctrl = 1
         self.data.actuator("rh_RF").ctrl = 0
-        self.data.actuator("rh_TH_clamp").ctrl = 0.5 #0.45
+        self.data.actuator("rh_TH_clamp").ctrl = 0.5  # 0.45
         print(get_names(self.model, ObjType.GEOM))
-        
+
         while True:
             # b, css = get_contact_states(self.data, self.model, ["le_box_1","le_box_2","le_box_3","le_box_4"])
-            # if b: 
+            # if b:
             #     print(css[0].w_wrench)
             ss.step()
             # input()
-    
+
     def get_obs(self):
-        pusher_pose = get_pose(model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE)
-        obj_pose = get_pose(model=self.model, data=self.data, identifier="le_box",obj_type=ObjType.SITE)
+        pusher_pose = get_pose(
+            model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE
+        )
+        obj_pose = get_pose(
+            model=self.model, data=self.data, identifier="le_box", obj_type=ObjType.SITE
+        )
 
         # pusher_pose = np.concatenate((np.array(pusher_pose.t[1:]), np.array(pusher_pose.rpy())))
         pusher_pose = np.array(pusher_pose.t[1:])
-        obj_pose = np.concatenate((np.array(obj_pose.t[1:]), np.array(obj_pose.rpy()))) # 2 (y, z), 3 (r,p,y)
+        obj_pose = np.concatenate(
+            (np.array(obj_pose.t[1:]), np.array(obj_pose.rpy()))
+        )  # 2 (y, z), 3 (r,p,y)
         print("pusher_pose (y,z): ", pusher_pose)
         print("obj_pose 2 (y, z), 3 (r,p,y): ", obj_pose)
 
         return obj_pose, pusher_pose
-
 
     @property
     def data(self) -> mj.MjData:
@@ -616,7 +621,11 @@ class MjSim(BaseSim):
             # Ensure "data" folder otherwise create
             # Ensure "train" folder otherwise create
             # Ensure "eval" folder otherwise create
-            for directory in ["data", "data/train", "data/val"]: # I guess this isn't necessary
+            for directory in [
+                "data",
+                "data/train",
+                "data/val",
+            ]:  # I guess this isn't necessary
                 if not os.path.exists(directory):
                     os.makedirs(directory)
 
@@ -624,28 +633,29 @@ class MjSim(BaseSim):
             time_stamp = time.strftime("%Y-%m-%d-%H-%M-%S")
 
             split_folder = input("train/val folder: ")
-            folder_name = f"data/{split_folder}/recording-traj-"+ time_stamp 
-            # folder_name = "data/val/recording-traj-"+ time_stamp 
+            folder_name = f"data/{split_folder}/recording-traj-" + time_stamp
+            # folder_name = "data/val/recording-traj-"+ time_stamp
             # create folder if it doesn't exist
             if not os.path.exists(folder_name):
                 os.makedirs(folder_name)
             if not os.path.exists(folder_name + "/images"):
                 os.makedirs(folder_name + "/images")
-            
-            filename = folder_name + "/" + "recordings.csv"
 
+            filename = folder_name + "/" + "recordings.csv"
 
             # TODO: Save recording with correct name
             # save array into csv file
-            with open(filename, 'w', newline="") as f:
-                 writer = csv.writer(f)
-                 writer.writerow(["image_filename", "step", "current_state", "action", "action_dt"])
-                 
-                 for data_line in self.recorded_data:
-                     writer.writerow(data_line)
-            
+            with open(filename, "w", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow(
+                    ["image_filename", "step", "current_state", "action", "action_dt"]
+                )
+
+                for data_line in self.recorded_data:
+                    writer.writerow(data_line)
+
         # TODO: Add recording
-        action = [0, 0] # y-axis, z-axis
+        action = [0, 0]  # y-axis, z-axis
         # pusher_pose = get_pose(model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE)
         # obj_pose = get_pose(model=self.model, data=self.data, identifier="le_box",obj_type=ObjType.SITE)
         # img_file_name = "no_img"
@@ -663,44 +673,70 @@ class MjSim(BaseSim):
             action = [0, 0]
         if key == glfw.KEY_UP:
             print("↑")
-            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(self.step) @ self.mocap_left.T_world_base )
+            set_pose(
+                self.model,
+                self.data,
+                "mocap_left",
+                ObjType.BODY,
+                sm.SE3.Tz(self.step) @ self.mocap_left.T_world_base,
+            )
             action[1] = self.step
         if key == glfw.KEY_DOWN:
             print("↓")
-            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(-self.step) @ self.mocap_left.T_world_base )
+            set_pose(
+                self.model,
+                self.data,
+                "mocap_left",
+                ObjType.BODY,
+                sm.SE3.Tz(-self.step) @ self.mocap_left.T_world_base,
+            )
             action[1] = -self.step
         if key == glfw.KEY_LEFT:
             print("←")
-            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Ty(-self.step) @ self.mocap_left.T_world_base )
+            set_pose(
+                self.model,
+                self.data,
+                "mocap_left",
+                ObjType.BODY,
+                sm.SE3.Ty(-self.step) @ self.mocap_left.T_world_base,
+            )
             action[0] = -self.step
         if key == glfw.KEY_RIGHT:
             print("→")
-            set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Ty(self.step) @ self.mocap_left.T_world_base )
+            set_pose(
+                self.model,
+                self.data,
+                "mocap_left",
+                ObjType.BODY,
+                sm.SE3.Ty(self.step) @ self.mocap_left.T_world_base,
+            )
             action[0] = self.step
 
         # Convert array to string to fit any n-dim array into one cell in csv
-        current_state = np.concatenate((obj_pose, pusher_pose)) # 2 (y, z), 3 (r,p,y) + 2 (y, z)
-        current_state = '[{:s}]'.format(', '.join(['{:.2f}'.format(x) for x in current_state]))
+        current_state = np.concatenate(
+            (obj_pose, pusher_pose)
+        )  # 2 (y, z), 3 (r,p,y) + 2 (y, z)
+        current_state = "[{:s}]".format(
+            ", ".join(["{:.2f}".format(x) for x in current_state])
+        )
 
         # Convert array to string to fit any n-dim array into one cell in csv
         action_dt = np.array(action)
-        action_dt = '[{:s}]'.format(', '.join(['{:.2f}'.format(x) for x in action_dt]))
+        action_dt = "[{:s}]".format(", ".join(["{:.2f}".format(x) for x in action_dt]))
 
         action = np.array(action) + pusher_pose
-        action = '[{:s}]'.format(', '.join(['{:.2f}'.format(x) for x in action]))
-       
+        action = "[{:s}]".format(", ".join(["{:.2f}".format(x) for x in action]))
 
         img_file_name = "no_img"
 
         # Collecting all data for one data line in the csv file
-                                # "image_filename", "step", "current_state", "action", "action_dt"
+        # "image_filename", "step", "current_state", "action", "action_dt"
         data_entry = [img_file_name, self.timestep, current_state, action, action_dt]
         print("data_entry: ", data_entry)
         self.recorded_data.append(data_entry)
 
         # Increment timestep, not really used in our case
         self.timestep += 1
-
 
         if key is glfw.KEY_PERIOD:
             pass

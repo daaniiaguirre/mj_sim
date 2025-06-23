@@ -1,14 +1,18 @@
 import copy
 import math
+from dataclasses import dataclass
 from typing import Dict, Sequence
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import tyro
+from brax import envs
 from torch import optim
 
-from learning.algos.pytorch.ppo import PPO
+# from learning.algos.pytorch.ppo import PPO
 from learning.algos.pytorch.td3 import TD3
+from learning.envs.humanoid_running import HumanoidRunning
 from utils.cfg import Cfg, IBRLCfg, TD3Cfg
 
 
@@ -202,9 +206,24 @@ if __name__ == "__main__":
 
     # il_policy = DiffusionPolicy()
 
+    @dataclass
+    class TestCfg(IBRLCfg):
+        env_name: str = "humanoid_running"
+
+        rl_config: Cfg = TD3Cfg()
+        il_config: Cfg = TD3Cfg()
+
+    args = tyro.cli(TestCfg, description=__doc__)
+
+    envs.register_environment(args.env_name, HumanoidRunning)
+    env: HumanoidRunning = envs.get_environment(
+        args.env_name,
+        backend=args.backend,
+    )
+
     cfg_ibrl = IBRLCfg()
     cfg_td3 = TD3Cfg()
 
-    rl_policy = TD3()
-    il_policy = TD3()
+    rl_policy = TD3(cfg=cfg_td3)
+    il_policy = TD3(cfg=cfg_td3)
     ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg_ibrl)

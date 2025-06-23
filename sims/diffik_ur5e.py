@@ -33,7 +33,7 @@ class MjSim(BaseSim):
         # give the robot the diffik controller
         self.ur5e.controller = DiffIk(self.ur5e)
 
-        self.tasks = [self.move]
+        self.threads = [self.move]
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root

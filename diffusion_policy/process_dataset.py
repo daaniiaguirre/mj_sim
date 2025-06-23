@@ -72,8 +72,8 @@ def load_data_files(folder_path):
     end_pointer = 0
     folders = os.listdir(folder_path)
     for folder in folders:
-        print(f"{folder_path}/{folder}/recordings.csv")
-        curr_data = read_data_from_csv(f"{folder_path}/{folder}/recordings.csv")
+        print(f"{folder_path}/{folder}/recordings_test.csv")
+        curr_data = read_data_from_csv(f"{folder_path}/{folder}/recordings_test.csv")
         print("curr_data: ", curr_data)
         num_data = len(curr_data)
         end_pointer += num_data
@@ -146,9 +146,11 @@ def get_data_stats(data):
     data = data.reshape(-1, data.shape[-1])
     stats = {
         #'min': np.min(data, axis=0), #-0.001,
-        "min": np.min(data - 0.00000001, axis=0),  # -0.001,
+        # "min": np.min(data - 0.00000001, axis=0),  # -0.001,
+        "min": np.min(data - 0.0001, axis=0),  # -0.001,
         #'max': np.max(data, axis=0)  #+0.001
-        "max": np.max(data + 0.00000001, axis=0),  # +0.001
+        # "max": np.max(data + 0.00000001, axis=0),  # +0.001
+        "max": np.max(data + 0.0001, axis=0),  # +0.001
     }
     return stats
 
@@ -205,7 +207,6 @@ class ImageDataset(Dataset):
         print("dataset_path: ", dataset_path)
         self.data, self.episode_indices = load_data_files(dataset_path)
         print("self.data: ", self.data)
-
 
         # Get images
         if not config["only_states"]:

@@ -138,7 +138,7 @@ class MjSim(BaseSim):
 
         self.mocap = Mocap(self.model, self.data)
 
-        self.tasks = []
+        self.threads = []
         # self.tasks = [self.script, self.log]
 
         ff = ShadowFinger(self.sh, ShadowFinger.FingerType.FF)

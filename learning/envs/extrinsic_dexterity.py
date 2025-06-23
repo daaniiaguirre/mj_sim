@@ -15,31 +15,18 @@ from jax import numpy as jp
 from utils.mj import get_pose
 
 
-class HumanoidRunning(PipelineEnv):
+class ExtrinsicDexterity(PipelineEnv):
     def __init__(
         self,
         **kwargs,
     ):
-        """
-        HumanoidRunning is a simulation environment for a humanoid robot running task.
-
-        Attributes:
-            _forward_reward_weight (float): Weight for the forward reward.
-            _ctrl_cost_weight (float): Weight for the control cost penalty.
-            _healthy_reward (float): Reward given when the humanoid is in a healthy state.
-            _terminate_when_unhealthy (bool): Whether to terminate the episode when unhealthy.
-            _healthy_z_range (tuple[float, float]): Range of z-axis values considered healthy.
-            _reset_noise_scale (float): Magnitude of random noise added during reset.
-            _exclude_current_positions_from_observation (bool): Whether to exclude current positions
-                                                                from observations.
-        """
-        forward_reward_weight = 1.25
-        ctrl_cost_weight = 0.1
-        healthy_reward = 5.0
-        terminate_when_unhealthy = True
-        healthy_z_range = (1.0, 2.0)
+        # forward_reward_weight = 1.25
+        # ctrl_cost_weight = 0.1
+        # healthy_reward = 5.0
+        # terminate_when_unhealthy = True
+        # healthy_z_range = (1.0, 2.0)
         reset_noise_scale = 1e-2
-        exclude_current_positions_from_observation = True
+        # exclude_current_positions_from_observation = True
 
         path = epath.Path(epath.resource_path("mujoco")) / ("mjx/test_data/humanoid")
         self.mj_model = mujoco.MjModel.from_xml_path((path / "humanoid.xml").as_posix())
@@ -47,7 +34,7 @@ class HumanoidRunning(PipelineEnv):
         self.mj_model.opt.iterations = 6
         self.mj_model.opt.ls_iterations = 6
 
-        sys = mjcf.load_model(self.mj_model)
+        sys: mj.MjModel = mjcf.load_model(self.mj_model)
 
         # the number of times to step the physics pipeline for each environment step
         physics_steps_per_control_step = 5
@@ -56,15 +43,15 @@ class HumanoidRunning(PipelineEnv):
 
         super().__init__(sys, **kwargs)
 
-        self._forward_reward_weight = forward_reward_weight
-        self._ctrl_cost_weight = ctrl_cost_weight
-        self._healthy_reward = healthy_reward
-        self._terminate_when_unhealthy = terminate_when_unhealthy
-        self._healthy_z_range = healthy_z_range
-        self._reset_noise_scale = reset_noise_scale
-        self._exclude_current_positions_from_observation = (
-            exclude_current_positions_from_observation
-        )
+        # self._forward_reward_weight = forward_reward_weight
+        # self._ctrl_cost_weight = ctrl_cost_weight
+        # self._healthy_reward = healthy_reward
+        # self._terminate_when_unhealthy = terminate_when_unhealthy
+        # self._healthy_z_range = healthy_z_range
+        # self._reset_noise_scale = reset_noise_scale
+        # self._exclude_current_positions_from_observation = (
+        #     exclude_current_positions_from_observation
+        # )
 
     def reset(self, rng: jp.ndarray) -> State:
         """
@@ -238,7 +225,7 @@ class HumanoidRunning(PipelineEnv):
         self,
         make_inference_fn: Callable,
         params: tuple,
-        eval_env: "HumanoidRunning",
+        eval_env: "ExtrinsicDexterity",
         n_steps: int = 500,
         render_every: int = 2,
     ) -> np.ndarray:

@@ -116,7 +116,7 @@ if __name__ == "__main__":
 
             print(self.neura.info)
 
-            self.tasks = [self.spin]
+            self.threads = [self.spin]
 
         def init(self) -> Tuple[mj.MjModel, mj.MjData]:
             # root
