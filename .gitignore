@@ -19,7 +19,7 @@ runs/
 learning/tmp/*.png
 humanoid_running_single_sim_dataset.npz
 mujoco_venv/
-models/
+# models/
 data_task1/
 data_global_task2/
 stats.pkl
@@ -29,7 +29,6 @@ venv*
 sandbox/
 dp_venv/
 *.pkl
-model/
 models_old/
 
 # Byte-compiled / optimized / DLL files

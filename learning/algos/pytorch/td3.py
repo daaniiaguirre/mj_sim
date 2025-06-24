@@ -5,58 +5,69 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from utils.cfg import Cfg, TD3Cfg
+
 
 class TD3(nn.Module):
     """
     Twin Delayed Deep Deterministic Policy Gradient (TD3) implementation.
-    This serves as the RL policy for the IBRL agent.
     """
 
     def __init__(
         self,
         obs_dim: int,
         action_dim: int,
-        hidden_sizes: Tuple[int, ...] = (256, 256),
-        device: str = "cpu",
-        actor_lr: float = 3e-4,
-        critic_lr: float = 3e-4,
-        gamma: float = 0.99,
-        tau: float = 0.005,
-        policy_noise: float = 0.2,
-        noise_clip: float = 0.5,
-        policy_delay: int = 2,
+        cfg: TD3Cfg,
+        # hidden_sizes: Tuple[int, ...] = (256, 256),
+        # device: str = "cpu",
+        # actor_lr: float = 3e-4,
+        # critic_lr: float = 3e-4,
+        # gamma: float = 0.99,
+        # tau: float = 0.005,
+        # policy_noise: float = 0.2,
+        # noise_clip: float = 0.5,
+        # policy_delay: int = 2,
     ):
         super(TD3, self).__init__()
 
         self.obs_dim = obs_dim
         self.action_dim = action_dim
-        self.hidden_sizes = hidden_sizes
-        self.device = device
-        self.gamma = gamma
-        self.tau = tau
-        self.policy_noise = policy_noise
-        self.noise_clip = noise_clip
-        self.policy_delay = policy_delay
+        # self.hidden_sizes = cfg.policy_hidden_layer_sizes
+        self.device = cfg.device
+        self.gamma = cfg.discounting
+        self.tau = cfg.tau
+        self.policy_noise = cfg.policy_noise
+        self.noise_clip = cfg.noise_clip
+        self.policy_delay = cfg.policy_delay
 
         # Actor network
         self.actor = self._build_network(
-            obs_dim, action_dim, hidden_sizes, output_activation=nn.Tanh()
+            obs_dim,
+            action_dim,
+            cfg.policy_hidden_layer_sizes,
+            output_activation=nn.Tanh(),
         )
         self.actor_target = copy.deepcopy(self.actor)
 
         # Twin critics
-        self.critic1 = self._build_network(obs_dim + action_dim, 1, hidden_sizes)
-        self.critic2 = self._build_network(obs_dim + action_dim, 1, hidden_sizes)
+        self.critic1 = self._build_network(
+            obs_dim + action_dim, 1, cfg.value_hidden_layer_sizes
+        )
+        self.critic2 = self._build_network(
+            obs_dim + action_dim, 1, cfg.value_hidden_layer_sizes
+        )
         self.critic1_target = copy.deepcopy(self.critic1)
         self.critic2_target = copy.deepcopy(self.critic2)
 
         # Optimizers
-        self.actor_optimizer = torch.optim.Adam(self.actor.parameters(), lr=actor_lr)
+        self.actor_optimizer = torch.optim.Adam(
+            self.actor.parameters(), lr=cfg.actor_lr
+        )
         self.critic1_optimizer = torch.optim.Adam(
-            self.critic1.parameters(), lr=critic_lr
+            self.critic1.parameters(), lr=cfg.critic_lr
         )
         self.critic2_optimizer = torch.optim.Adam(
-            self.critic2.parameters(), lr=critic_lr
+            self.critic2.parameters(), lr=cfg.critic_lr
         )
 
         # Freeze target networks
@@ -67,7 +78,7 @@ class TD3(nn.Module):
         for param in self.critic2_target.parameters():
             param.requires_grad = False
 
-        self.to(device)
+        self.to(self.device)
         self.total_it = 0
 
     def _build_network(

@@ -90,7 +90,8 @@ class MjSim(BaseSim):
 
         # Load in the trained diffusion model
         # self.agent.load_model(ckpt_path="models/best/neuraDP_v1.ckpt")
-        self.agent.load_model(ckpt_path="models/neuraDP_v1.ckpt")
+        self.agent.load_model(ckpt_path="models/best/neura_dp_v2.ckpt")
+        # self.agent.load_model(ckpt_path="models/neuraDP_v1.ckpt")
 
         # Get the config file
         self.config = get_config()

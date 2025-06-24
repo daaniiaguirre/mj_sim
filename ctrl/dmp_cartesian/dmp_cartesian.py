@@ -176,7 +176,6 @@ class DMPCartesian:
         self.tau = (len(positions)) * self.dt
         self.ts = np.arange(0, self.tau, self.dt)
         self.ts = self.ts[: len(positions)]
-        print(positions.shape, quaternions.shape, self.ts.shape)
         self.train(positions, quaternions, self.ts, self.tau)
         self.reset()
 

@@ -13,7 +13,7 @@ from torch import optim
 # from learning.algos.pytorch.ppo import PPO
 from learning.algos.pytorch.td3 import TD3
 from learning.envs.humanoid_running import HumanoidRunning
-from utils.cfg import Cfg, PPOCfg, TD3Cfg
+from utils.cfg import Cfg, IBRLCfg, PPOCfg, TD3Cfg
 
 
 class IBRLAgent(nn.Module):
@@ -202,38 +202,22 @@ class IBRLAgent(nn.Module):
 
 
 if __name__ == "__main__":
-    # env =
-
-    # il_policy = DiffusionPolicy()
-
-    @dataclass
-    class IBRLCfg(Cfg):
-        rl_config: Union[TD3Cfg, PPOCfg]
-        il_config: Union[TD3Cfg, PPOCfg]
-        soft_update_beta: float = 0.2
-        policy_delay: int = 2
-        smooth_noise: float = 0.1
-        smooth_clip: float = 0.1
-        polyak: float = 0.005
-
-    @dataclass
-    class TestCfg(IBRLCfg):
-        env_name: str = "humanoid_running"
-
-        rl_config: TD3Cfg = field(default_factory=TD3Cfg)
-        il_config: TD3Cfg = field(default_factory=TD3Cfg)
-
-    args = tyro.cli(TestCfg, description=__doc__)
-
-    envs.register_environment(args.env_name, HumanoidRunning)
-    env: HumanoidRunning = envs.get_environment(
-        args.env_name,
-        backend=args.backend,
+    cfg = IBRLCfg(
+        env_name="humanoid_running",
+        rl_config=TD3Cfg(env_name="humanoid_running"),
+        il_config=TD3Cfg(env_name="humanoid_running"),
     )
 
-    cfg_ibrl = IBRLCfg()
-    cfg_td3 = TD3Cfg()
+    envs.register_environment(cfg.env_name, HumanoidRunning)
+    env: HumanoidRunning = envs.get_environment(
+        cfg.env_name,
+        backend=cfg.backend,
+    )
 
-    rl_policy = TD3(cfg=cfg_td3)
-    il_policy = TD3(cfg=cfg_td3)
-    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg_ibrl)
+    rl_policy = TD3(
+        obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg.rl_config
+    )
+    il_policy = TD3(
+        obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg.il_config
+    )
+    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg)
