@@ -154,7 +154,7 @@ class DMPCartesian:
         self.quaternion_dmp.train(quaternions, ts, tau)
         self.trained = True
 
-    def load(self, Traj: sm.SE3, dt: float = 0.05) -> None:
+    def load(self, Traj: list[sm.SE3], dt: float = 0.05) -> None:
         """
         Load and train the DMP with a trajectory.
 

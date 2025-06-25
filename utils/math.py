@@ -287,23 +287,6 @@ def calculate_rotation_between_vectors(
     return r.as_matrix()
 
 
-def npq2np(npq: quaternion.quaternion) -> np.ndarray:
-    """
-    Convert a numpy quaternion to a numpy array.
-
-    Parameters
-    ----------
-    npq : np.quaternion
-        A quaternion from the numpy.quaternion library.
-
-    Returns
-    -------
-    np.ndarray
-        A numpy array with 4 elements representing the quaternion (w, x, y, z).
-    """
-    return np.array([npq.w, npq.x, npq.y, npq.z])
-
-
 def rotate_vector_2d(vector: Tuple[float, float], angle: float) -> np.ndarray:
     """
     Rotate a 2D vector by a given angle in radians.

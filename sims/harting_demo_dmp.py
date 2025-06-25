@@ -1,4 +1,5 @@
 import datetime
+import json
 import sys
 from pathlib import Path
 from pprint import pprint
@@ -8,7 +9,9 @@ import cv2
 import glfw
 import mujoco as mj
 import numpy as np
+import pandas as pd
 import spatialmath as sm
+import spatialmath.base as smb
 from dm_control import mjcf
 from scipy.spatial.transform import Rotation
 
@@ -19,6 +22,7 @@ from robots.mocap import Mocap
 from sensors.camera.camera import Camera
 from sims import BaseSim
 from sims.base_sim import SimSync, sleep
+from utils.math import npq2np
 from utils.mj import (
     ContactState,
     ObjType,
@@ -49,22 +53,104 @@ class MjSim(BaseSim):
             self.model, self.data, type=InspireHand.Type.RIGHT, name="RH56DFTP_2R"
         )
         # self.FAST = 0.25
-        self.FAST = 0.5
-        # self.FAST = 5
+        # self.FAST = 0.5
+        self.FAST = 5
         self.SLOW = 0.2
         self.ready = False
         self._pick_up_cable_done = False
         self._insert_cable_done = False
         self.begin = True
 
+        self.segment_name = "string:G5"
+
         self.photo = Camera(self.model, self.data, "photo", width=1920, height=1080)
 
-        self.dmp = DMPCartesian()
+        cable_path = (
+            Path(__file__).parent.parent
+            / "data/demo/marker_data_20250609_160536-part-1.csv"
+        )
 
-        self.dmp.load()
+        demo_path = Path(__file__).parent.parent / "data/demo/dmp_demo_data.csv"
 
-    def get_traj(self, path: Union[str, Path]) -> list[sm.SE3]:
-        pass
+        self.Traj = self.get_traj(demo_path, normalize=True)
+        self.Traj = self.Traj[: int(len(self.Traj) / 2)]
+
+        self.dmp = DMPCartesian(n_bfs=50, alpha=50)
+
+        do_dmp = True
+
+        data = {"p": [], "q": [], "pd": [], "qd": []}
+
+        if do_dmp:
+            p, q = [], []
+            for T in self.Traj:
+                p.append(T.t)
+                q.append(smb.r2q(T.R))
+
+            self.dt = 1 / 5
+            self.tau = (len(p)) * self.dt
+            print("tau = ", self.tau)
+            self.ts = np.arange(0, self.tau, self.dt)
+
+            self.dmp.train(
+                positions=np.array(p), quaternions=np.array(q), ts=self.ts, tau=self.tau
+            )
+
+            self.dmp.reset()
+
+            for T in self.Traj:
+                data["pd"].append(T.t.tolist())
+                data["qd"].append(smb.r2q(T.R).tolist())
+
+            self.Traj = []
+            for i, t in enumerate(self.ts):
+                x = self.dmp.cs.step(self.dt, self.tau)
+                p, v, a, q, w, dw = self.dmp.step(x, self.dt, self.tau)
+                data["p"].append(p.tolist())
+                data["q"].append(q.tolist())
+                self.Traj.append(make_tf(p, q))
+                # print(p)
+
+            # with open("data/tmp/dmp2.json", "w") as f:
+            #     json.dump(data, f)
+            # quit()
+
+    def get_traj(self, path: Union[str, Path], normalize: bool = True) -> list[sm.SE3]:
+        data = pd.read_csv(path)
+
+        positions = np.array(
+            [
+                data["rh_wrist_x"].to_numpy(),
+                data["rh_wrist_y"].to_numpy(),
+                data["rh_wrist_z"].to_numpy(),
+            ]
+        ).T
+
+        quaternions = np.array(
+            [
+                data["rh_wrist_qw"].to_numpy(),
+                data["rh_wrist_qx"].to_numpy(),
+                data["rh_wrist_qy"].to_numpy(),
+                data["rh_wrist_qz"].to_numpy(),
+            ]
+        ).T
+
+        T = []
+
+        if normalize:
+            T0 = make_tf(pos=positions[0])
+        else:
+            T0 = make_tf()
+
+        for p, q in zip(positions, quaternions):
+            T.append(
+                T0.inv()
+                @ make_tf(pos=p, ori=q)
+                @ sm.SE3.Ry(-np.pi / 2)
+                @ sm.SE3.Rz(-np.pi / 2)
+            )
+
+        return T
 
     def init(self):
         # Root path
@@ -77,12 +163,12 @@ class MjSim(BaseSim):
             str(_MJ_SIM / "assets/props/string_scene_stiff.xml")
         )
 
-        string: mj.MjsBody = scene.body("string")
+        string: mj.MjsBody = scene.body("string:B_first")
 
-        string.pos = [0.4, 0.3, 1.2]
+        string.pos = [0.6, 0, 1.2]
         # string.pos = [0.4, 0.6, 1.2]
         # string.pos = [0.6, 0.6, 1.2]
-        rot = Rotation.from_euler("xyz", [0, 0, 0], degrees=False)
+        rot = Rotation.from_euler("xyz", [90, 0, 0], degrees=True)
         # rot = Rotation.from_euler("xyz", [0, 0, np.pi], degrees=False)
         string.quat = rot.as_quat()
 
@@ -138,8 +224,8 @@ class MjSim(BaseSim):
             # b_left = left.body("link_left_wrist_x")
             # b_left.pos = [0.00588826, 0.24076581, 0.88430518]
 
-            b_right.add_freejoint()
-            b_left.add_freejoint()
+            b_right.add_freejoint(name="RH56DFTP_2R/")
+            b_left.add_freejoint(name="RH56DFTP_2L/")
 
             right_frame = scene.worldbody.add_frame(
                 name="right_hand", pos=[0.00588826, -0.24076581, 0.88430518]
@@ -212,6 +298,7 @@ class MjSim(BaseSim):
                 type=mj.mjtGeom.mjGEOM_BOX,
                 size=[0.5, 1, 0.5],
                 solref=[0.000001, 1],
+                friction=[0.2, 0.2, 0.2],
             )
 
             han_eco_mod_6 = mj.MjSpec().from_file(
@@ -339,6 +426,8 @@ class MjSim(BaseSim):
             velocity=self.SLOW * 2,
             # sm.SE3.Ty(-0.5) @ self.mocap_left.T_world_base, ss, velocity=self.SLOW
         )
+
+        print(f"{self._pick_up_cable_done=}")
 
         self._pick_up_cable_done = True
 
@@ -475,11 +564,20 @@ class MjSim(BaseSim):
         )
         self._insert_cable_done = True
 
+    def pinch(self, hand: InspireHand) -> None:
+        hand_type = "lh" if hand._type == "left" else "rh"
+
+        self.data.actuator(f"{hand_type}_FF").ctrl = 1.7
+        self.data.actuator(f"{hand_type}_TH_clamp").ctrl = 0.8
+
     def move_left(self, ss: SimSync) -> None:
+        # input()
         sleep(1, ss, self.model)
 
         while not self.begin:
             sleep(0.01, ss, self.model)
+
+        print("has begun")
 
         self.open("lh")
 
@@ -494,46 +592,45 @@ class MjSim(BaseSim):
             ss,
             velocity=self.FAST,
         )
-        T_w_s = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
-        new_pose = (
-            T_w_s @ sm.SE3.Rx(-np.pi / 2) @ T_w_s.inv() @ self.mocap_left.T_world_base
-            # T_w_s @ sm.SE3.Rx(np.pi / 6) @ T_w_s.inv() @ self.mocap_left.T_world_base
-        )
-        self.mocap_left.move_l(new_pose, ss, velocity=self.FAST)
 
-        self._pick_up_cable(ss)
+        T_w_segment = get_pose(self.model, self.data, self.segment_name, ObjType.GEOM)
 
-        while not self._insert_cable_done:
-            sleep(0.01, ss, self.model)
-        print("start moving left")
+        # Get current poses
+        T_w_s = get_pose(
+            self.model, self.data, "pinch_left", ObjType.SITE
+        )  # Gripper site in world frame
 
-        self.mocap_left.move_l(
-            sm.SE3.Tx(0.03) @ self.mocap_left.T_world_base,
-            ss,
-            velocity=self.SLOW,
-        )
-        # sleep(0.05, ss, self.model)
-        for qi in np.linspace(self.data.actuator("lh_FF").ctrl, 0.0, 5):
-            # for qi in np.linspace(self.data.actuator("lh_FF").ctrl, 0.0, 10):
-            self.data.actuator("lh_FF").ctrl = qi
-            ss.step()
-        # self.open("lh")
+        T_w_m = self.mocap_left.T_world_base  # Mocap in world frame
 
-        # self.mocap_left.move_l(
-        #     sm.SE3.Tx(0.05) @ self.mocap_left.T_world_base,
-        #     ss,
-        #     velocity=self.SLOW,
-        # )
+        # Calculate the offset between the site and mocap (in mocap frame)
+        T_m_s = T_w_m.inv() @ T_w_s
 
-        self.mocap_left.move_l(
-            sm.SE3.Ty(0.3) @ self.mocap_left.T_world_base,
-            # sm.SE3.Ty(0.3) @ sm.SE3.Tz(0.05) @ self.mocap_left.T_world_base,
-            ss,
-            velocity=self.SLOW,
-        )
+        # Desired position: object position + small z offset (just above)
+        desired_pos = T_w_segment.t + np.array(
+            [0.13, 0, 0.445]
+        )  # Adjust z-offset as needed
+
+        new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
+
+        # Move to the new position
+        # self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.SLOW)
+        self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.FAST)
+
+        T0 = sm.SE3.Trans(*self.mocap_left.T_world_base.t)
+
+        traj = [T0 @ T @ sm.SE3.Rx(-10, unit="deg") for T in self.Traj]
+
+        for T in traj:
+            self.mocap_left.move_l(T, ss)
+
+        self.pinch(self.rh56dftp_2l)
 
         while True:
             ss.step()
+
+    def move_to(self, hand: InspireHand, mocap: Mocap, T: sm.SE3):
+        set_pose(self.model, self.data, hand.name + "/", ObjType.JOINT, T)
+        set_pose(self.model, self.data, mocap.name, ObjType.BODY, T)
 
     def move_right(self, ss: SimSync) -> None:
         # while not self.begin:
@@ -562,6 +659,8 @@ class MjSim(BaseSim):
         #     sleep(0.01, ss, self.model)
 
         # # self._insert_cable_done = True
+
+        self._insert_cable_done = True
 
         # self._insert_cable(ss)
 
@@ -597,7 +696,7 @@ class MjSim(BaseSim):
     def keyboard_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
-            self.photo.save()
+            # self.photo.save()
 
         if key is glfw.KEY_PERIOD:
             self.begin = True
