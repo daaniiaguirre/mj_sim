@@ -145,6 +145,12 @@ class DMPCartesian:
          - ts (np.ndarray): Time steps.
          - tau (float): Temporal scaling factor.
         """
+        for i in range(1, len(quaternions)):
+            quaternions[i] = (
+                -quaternions[i]
+                if np.dot(quaternions[i][1:], quaternions[i - 1][1:]) < 0
+                else quaternions[i]
+            )
 
         if T is not None:
             positions = np.array([Ti.t for Ti in T])
@@ -185,3 +191,15 @@ class DMPCartesian:
         #     return False
         # else:
         #     return True
+
+    @property
+    def g(self) -> tuple[np.ndarray, np.ndarray]:
+        return (self.position_dmp.gp, self.quaternion_dmp.go)
+
+    @g.setter
+    def g(self, new_goal_pose: tuple[np.ndarray, np.ndarray]) -> None:
+        goal_position = new_goal_pose[0]
+        goal_quaternion = new_goal_pose[1]
+
+        self.position_dmp.gp = goal_position
+        self.quaternion_dmp.go = goal_quaternion

@@ -579,3 +579,56 @@ def jtraj(q0: np.ndarray, qf: np.ndarray, t_array: np.ndarray) -> np.ndarray:
         traj[i, :] = cubic_interpolation(t, t_array[0], t_array[-1], q0, qf)
 
     return traj
+
+
+def axis_to_R(z_axis: np.ndarray) -> np.ndarray:
+    """
+    Generate a valid rotation matrix from a given z-axis vector.
+
+    This function constructs a right-handed orthonormal rotation matrix where the
+    z-axis aligns with the input vector. The remaining x and y axes are computed
+    such that they are perpendicular to z and to each other, forming a valid 3D
+    rotation matrix.
+
+    Parameters
+    ----------
+    z_axis : np.ndarray
+        The desired z-axis direction as a 1D array of shape (3,).
+        Does not need to be normalized (zero-length vectors are invalid).
+
+    Returns
+    -------
+    np.ndarray
+        A 3x3 rotation matrix where the third column is the normalized `z_axis`,
+        and the first two columns form an orthonormal basis with it.
+
+    Notes
+    -----
+    - The input `z_axis` must be a non-zero vector.
+    - If `z_axis` is parallel to the world-up vector `[0, 1, 0]`, the function
+      automatically switches to `[1, 0, 0]` for robustness.
+    - The rotation around the z-axis is not uniquely constrained; the choice of
+      x and y axes depends on the cross-product with the world-up vector.
+
+    Examples
+    --------
+    >>> z_axis = np.array([1, 0, 0])
+    >>> R = rotation_from_z_axis(z_axis)
+    >>> R[:, 2]  # Third column matches normalized z_axis
+    array([1., 0., 0.])
+    """
+    z = z_axis / np.linalg.norm(z_axis)  # Normalize z
+
+    # Choose a temporary up vector (world-up [0,1,0] unless z is parallel)
+    up = np.array([0, 1, 0])
+    if np.allclose(np.abs(np.dot(z, up)), 1.0):  # If z is parallel to up
+        up = np.array([1, 0, 0])  # Use another axis
+
+    x = np.cross(up, z)
+    x = x / np.linalg.norm(x)  # Normalize x
+
+    y = np.cross(z, x)  # y is already normalized (since z and x are orthonormal)
+
+    # Construct the rotation matrix
+    R = np.column_stack((x, y, z))
+    return R

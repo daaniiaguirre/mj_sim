@@ -29,9 +29,10 @@ from utils.mj import (
     get_contact_states,
     get_names,
     get_pose,
+    save_keyframe,
     set_pose,
 )
-from utils.sm import make_tf
+from utils.sm import axis_to_R, make_tf
 from utils.specs import add_ns
 
 
@@ -41,7 +42,9 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.threads = [self.move_right, self.move_left]
+        # self.threads = []
+        self.threads = [self.move_left]
+        # self.threads = [self.move_right, self.move_left]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
         self.mocap_right = Mocap(self.model, self.data, "mocap_right")
@@ -70,10 +73,43 @@ class MjSim(BaseSim):
             / "data/demo/marker_data_20250609_160536-part-1.csv"
         )
 
-        demo_path = Path(__file__).parent.parent / "data/demo/dmp_demo_data.csv"
+        demo_path = Path(__file__).parent.parent / "data/tmp/dmp_demo_data.csv"
 
-        self.Traj = self.get_traj(demo_path, normalize=True)
-        self.Traj = self.Traj[: int(len(self.Traj) / 2)]
+        # trajectory of wrist normalized
+        Traj = self.get_traj(demo_path, normalize=True)
+        Traj = Traj[: int(len(Traj) / 2)]
+
+        # current wrist pose in world frame
+        T_w_wrist = self.mocap_left.T_world_base
+
+        # current site pose in world frame
+        self.T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+
+        # transform trajectory into current hand pose
+        Traj = [T_w_wrist @ T for T in Traj]
+
+        # transform from wrist to site
+        self.T_wrist_site = self.T_w_site.inv() @ T_w_wrist
+
+        # trajectory of site in world frame
+        Traj = [self.T_wrist_site.inv() @ T for T in Traj]
+
+        # dt
+        T_d_s = Traj[0].inv() @ self.T_w_site
+        Traj = [T @ T_d_s for T in Traj]
+
+        T0 = Traj[0]
+
+        Traj = [T0 @ sm.SE3.Rx(-np.pi / 2) @ T0.inv() @ T for T in Traj]
+
+        # lift up and rotate
+        Traj = [sm.SE3.Tz(0.15) @ T @ sm.SE3.Rx(np.pi / 3) for T in Traj]
+
+        # plot start and end of trajectory
+
+        # self.Traj = [T @ T_wrist_site for T in Traj]
+
+        self.Traj = Traj
 
         self.dmp = DMPCartesian(n_bfs=50, alpha=50)
 
@@ -81,7 +117,12 @@ class MjSim(BaseSim):
 
         data = {"p": [], "q": [], "pd": [], "qd": []}
 
+        T_w_cable_segment = self.get_cable_segment_pose(5)
+
         if do_dmp:
+            new_goal = T_w_cable_segment
+            # new_goal = sm.SE3.Ty(0.3) @ self.Traj[-1]
+
             p, q = [], []
             for T in self.Traj:
                 p.append(T.t)
@@ -89,12 +130,15 @@ class MjSim(BaseSim):
 
             self.dt = 1 / 5
             self.tau = (len(p)) * self.dt
-            print("tau = ", self.tau)
             self.ts = np.arange(0, self.tau, self.dt)
 
             self.dmp.train(
                 positions=np.array(p), quaternions=np.array(q), ts=self.ts, tau=self.tau
             )
+
+            print(new_goal.t, smb.r2q(new_goal.R))
+
+            self.dmp.g = (new_goal.t, np.quaternion(*smb.r2q(new_goal.R)))
 
             self.dmp.reset()
 
@@ -111,9 +155,41 @@ class MjSim(BaseSim):
                 self.Traj.append(make_tf(p, q))
                 # print(p)
 
-            # with open("data/tmp/dmp2.json", "w") as f:
-            #     json.dump(data, f)
+            with open("data/tmp/data.json", "w") as f:
+                json.dump(data, f)
+
+            set_pose(self.model, self.data, "debug_1", ObjType.BODY, Traj[0])
+            set_pose(
+                self.model,
+                self.data,
+                "debug_2",
+                ObjType.BODY,
+                make_tf(pos=new_goal.t, ori=smb.r2q(new_goal.R)),
+            )
+
             # quit()
+
+            # TODO: change goal pose
+
+            # current T is from site to end pose
+            # print(self.dmp.g)
+            # T_w_cable_segment = self.get_cable_segment_pose(5)
+
+            # self.dmp.g = (T_w_cable_segment.t, smb.r2q(T_w_cable_segment.R))
+
+            # new should be from site to cable segment
+            # quit()
+        # self.Traj[-1] = T_w_cable_segment
+
+    def get_cable_segment_pose(self, i: int) -> sm.SE3:
+        name1, name2 = f"string:J_{i}", f"string:J_{i + 1}"
+        T_w_j1 = get_pose(self.model, self.data, name1, ObjType.JOINT)
+        T_w_j2 = get_pose(self.model, self.data, name2, ObjType.JOINT)
+        t = np.mean([T_w_j1.t, T_w_j2.t], axis=0)
+        z_axis = T_w_j2.t - T_w_j1.t
+        R = axis_to_R(z_axis)
+        T_w_cable_segment = make_tf(pos=t, ori=R)
+        return T_w_cable_segment
 
     def get_traj(self, path: Union[str, Path], normalize: bool = True) -> list[sm.SE3]:
         data = pd.read_csv(path)
@@ -319,22 +395,17 @@ class MjSim(BaseSim):
 
         f_han: mj.MjsBody = han_eco_mod_6_frame
 
-        scene.worldbody.add_body(name="debug_1", mocap=True).add_geom(
-            name="debug_1",
-            size=[0.01, 0.01, 0.01],
-            pos=[0, 0, 0],
-            contype=0,
-            conaffinity=0,
-            rgba=[0, 1, 0, 1],
-        )
-        scene.worldbody.add_body(name="debug_2", mocap=True).add_geom(
-            name="debug_2",
-            size=[0.01, 0.01, 0.01],
-            pos=[0, 0, 0],
-            contype=0,
-            conaffinity=0,
-            rgba=[1, 0, 0, 1],
-        )
+        for i in range(1, 3):
+            debug = scene.worldbody.add_body(name=f"debug_{i}", mocap=True)
+            debug.add_geom(
+                name=f"debug_{i}",
+                size=[0.01, 0.01, 0.01],
+                pos=[0, 0, 0],
+                contype=0,
+                conaffinity=0,
+                rgba=[0, 0.01 * i, 0, 1],
+            )
+            debug.add_site(name=f"debug_{i}")
 
         # <camera pos="1.533 -0.095 1.352" xyaxes="-0.010 1.000 -0.000 -0.081 -0.001 0.997"/>
         scene.worldbody.add_camera(
@@ -347,12 +418,28 @@ class MjSim(BaseSim):
         scene.visual.global_.offheight = 2000
         scene.visual.global_.offwidth = 2000
 
+        keyframes = mj.MjSpec().from_file(str(_MJ_SIM / "keyframes/dmp"))
+
+        key: mj.MjsKey = keyframes.keys[0]
+
+        scene.add_key(
+            name=key.name,
+            qpos=key.qpos,
+            qvel=key.qvel,
+            ctrl=key.ctrl,
+            mpos=key.mpos,
+            mquat=key.mquat,
+        )
+
         # Create model and data
         m = scene.compile()
 
         # print(scene.to_xml())
         # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
+
+        # set key
+        mj.mj_resetDataKeyframe(m, d, 0)
 
         # Step once to compute poses
         mj.mj_step(m, d)
@@ -567,61 +654,47 @@ class MjSim(BaseSim):
     def pinch(self, hand: InspireHand) -> None:
         hand_type = "lh" if hand._type == "left" else "rh"
 
-        self.data.actuator(f"{hand_type}_FF").ctrl = 1.7
-        self.data.actuator(f"{hand_type}_TH_clamp").ctrl = 0.8
+        self.data.actuator(f"{hand_type}_FF").ctrl = 1.75
+        self.data.actuator(f"{hand_type}_TH_clamp").ctrl = 0.85
 
     def move_left(self, ss: SimSync) -> None:
-        # input()
-        sleep(1, ss, self.model)
+        input()
+        # T_w_segment = get_pose(self.model, self.data, self.segment_name, ObjType.GEOM)
 
-        while not self.begin:
-            sleep(0.01, ss, self.model)
+        # # Get current poses
+        # T_w_s = get_pose(
+        #     self.model, self.data, "pinch_left", ObjType.SITE
+        # )  # Gripper site in world frame
 
-        print("has begun")
+        # T_w_m = self.mocap_left.T_world_base  # Mocap in world frame
 
-        self.open("lh")
+        # # Calculate the offset between the site and mocap (in mocap frame)
+        # T_m_s = T_w_m.inv() @ T_w_s
 
-        # move to init
-        self.mocap_left.move_l(
-            sm.SE3.Tz(0.4) @ self.mocap_left.T_world_base @ sm.SE3.Ry(-np.pi / 2),
-            ss,
-            velocity=self.FAST,
-        )
-        self.mocap_left.move_l(
-            self.mocap_left.T_world_base @ sm.SE3.Tz(-0.3) @ sm.SE3.Rz(-np.pi / 2),
-            ss,
-            velocity=self.FAST,
-        )
+        # # Desired position: object position + small z offset (just above)
+        # desired_pos = T_w_segment.t + np.array(
+        #     [0.13, 0, 0.45]
+        # )  # Adjust z-offset as needed
 
-        T_w_segment = get_pose(self.model, self.data, self.segment_name, ObjType.GEOM)
+        # new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
 
-        # Get current poses
-        T_w_s = get_pose(
-            self.model, self.data, "pinch_left", ObjType.SITE
-        )  # Gripper site in world frame
+        # # Move to the new position
+        # # self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.SLOW)
+        # self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.FAST)
+        # self.T_wrist_site = self.T_w_left_pinch.inv() @ self.T_w_wrist
 
-        T_w_m = self.mocap_left.T_world_base  # Mocap in world frame
+        # T0 = sm.SE3.Trans(*self.mocap_left.T_world_base.t)
+        # traj = [T @ self.T_wrist_site.inv() for T in self.Traj]
 
-        # Calculate the offset between the site and mocap (in mocap frame)
-        T_m_s = T_w_m.inv() @ T_w_s
+        # for T in traj:
+        #     self.mocap_left.move_l(T, ss, velocity=1)
 
-        # Desired position: object position + small z offset (just above)
-        desired_pos = T_w_segment.t + np.array(
-            [0.13, 0, 0.445]
-        )  # Adjust z-offset as needed
+        for i, T in enumerate(self.Traj):
+            print(f"{i}/{len(self.Traj)}")
+            # execute the site poses using the mocap
+            self.mocap_left.move_l(T @ self.T_wrist_site, ss, velocity=1)
 
-        new_mocap_pose = sm.SE3.Rt(R=T_w_m.R, t=desired_pos - (T_w_m.R @ T_m_s.t))
-
-        # Move to the new position
-        # self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.SLOW)
-        self.mocap_left.move_l(new_mocap_pose, ss, velocity=self.FAST)
-
-        T0 = sm.SE3.Trans(*self.mocap_left.T_world_base.t)
-
-        traj = [T0 @ T @ sm.SE3.Rx(-10, unit="deg") for T in self.Traj]
-
-        for T in traj:
-            self.mocap_left.move_l(T, ss)
+        # traj = [T @ self.T_wrist_site.inv() for T in self.Traj]
 
         self.pinch(self.rh56dftp_2l)
 
@@ -697,6 +770,7 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
+            save_keyframe(self.model, self.data, "x0", "keyframes/dmp")
 
         if key is glfw.KEY_PERIOD:
             self.begin = True
@@ -704,4 +778,4 @@ class MjSim(BaseSim):
 
 if __name__ == "__main__":
     sim = MjSim()
-    sim.run()
+    sim.run(show_left_ui=False, show_right_ui=False)
