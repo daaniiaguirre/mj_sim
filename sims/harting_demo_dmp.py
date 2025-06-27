@@ -119,7 +119,7 @@ class MjSim(BaseSim):
 
         # nodes: 5, 10, 20
 
-        self.node_id = 20
+        self.node_id = 10
 
         self.T_w_c = self.get_cable_segment_pose(self.node_id)
 
@@ -425,7 +425,7 @@ class MjSim(BaseSim):
         scene.visual.global_.offheight = 2000
         scene.visual.global_.offwidth = 2000
 
-        keyframes = mj.MjSpec().from_file(str(_MJ_SIM / "keyframes/dmp"))
+        keyframes = mj.MjSpec().from_file(str(_MJ_SIM / "keyframes/dmp2"))
 
         key: mj.MjsKey = keyframes.keys[0]
 
@@ -673,10 +673,59 @@ class MjSim(BaseSim):
         self.data.actuator(f"{hand_type}_TH_clamp").ctrl = 0.8
         self.data.actuator(f"{hand_type}_TH_radial").ctrl = 1
 
+    def get_cable_traj(
+        self, path: Union[str, Path], normalize: bool = True
+    ) -> list[sm.SE3]:
+        data = pd.read_csv(path)
+
+        markers = [col for col in data.columns if "marker_" in col]
+        markers = [col for col in markers if "_pos_x" in col]
+        ids = [int(s.split("_")[1]) for s in markers]
+        n_markers = max(ids)
+
+        positions = np.array(
+            [
+                data[f"marker_{n_markers}_pos_x"].to_numpy(),
+                data[f"marker_{n_markers}_pos_y"].to_numpy(),
+                data[f"marker_{n_markers}_pos_z"].to_numpy(),
+            ]
+        ).T
+
+        # build frames from
+
+        quaternions = np.array(
+            [
+                data["rh_wrist_qw"].to_numpy(),
+                data["rh_wrist_qx"].to_numpy(),
+                data["rh_wrist_qy"].to_numpy(),
+                data["rh_wrist_qz"].to_numpy(),
+            ]
+        ).T
+
+        T = []
+
+        if normalize:
+            T0 = make_tf(pos=positions[0])
+        else:
+            T0 = make_tf()
+
+        for p, q in zip(positions, quaternions):
+            T.append(
+                T0.inv()
+                @ make_tf(pos=p, ori=q)
+                @ sm.SE3.Ry(-np.pi / 2)
+                @ sm.SE3.Rz(-np.pi / 2)
+            )
+
+        return T
+
+    def transform_merged_data(self): ...
+
     def move_left(self, ss: SimSync) -> None:
         # input()
         sleep(0.2, ss, self.model)
         input()
+        # -------------------- get to init state
         # T_w_segment = get_pose(self.model, self.data, self.segment_name, ObjType.GEOM)
 
         # # Get current poses
@@ -707,23 +756,38 @@ class MjSim(BaseSim):
         # for T in traj:
         #     self.mocap_left.move_l(T, ss, velocity=1)
 
-        for i, T in enumerate(self.Traj):
-            print(f"{i}/{len(self.Traj)}")
-            # execute the site poses using the mocap
-            self.mocap_left.move_l(T @ self.T_wrist_site, ss, velocity=1)
+        # -------------------- pick up from keyframes/dmp
 
-        # traj = [T @ self.T_wrist_site.inv() for T in self.Traj]
+        # for i, T in enumerate(self.Traj):
+        #     print(f"{i}/{len(self.Traj)}")
+        #     # execute the site poses using the mocap
+        #     self.mocap_left.move_l(T @ self.T_wrist_site, ss, velocity=1)
 
-        self.pinch(self.rh56dftp_2l)
+        # # traj = [T @ self.T_wrist_site.inv() for T in self.Traj]
 
-        sleep(1, ss, self.model)
+        # self.pinch(self.rh56dftp_2l)
 
-        self.mocap_left.move_l(
-            sm.SE3.Tz(0.1) @ self.mocap_left.T_world_base, ss, velocity=1
-        )
+        # sleep(1, ss, self.model)
+
+        # self.mocap_left.move_l(
+        #     sm.SE3.Tz(0.1) @ self.mocap_left.T_world_base, ss, velocity=1
+        # )
+
+        self.perform_insertion()
 
         while True:
             ss.step()
+
+    def T_wrist_tip(self) -> sm.SE3:
+        T_w_wrist = self.mocap_left.T_world_base
+        T_w_tip = get_pose(self.model, self.data, "string:B_first", ObjType.BODY)
+        return T_w_wrist.inv() @ T_w_tip
+
+    def perform_insertion(self):
+        # pre insertion pose
+        T_w_hole = get_pose(self.model, self.data, "hole", ObjType.SITE)
+
+        pass
 
     def move_to(self, hand: InspireHand, mocap: Mocap, T: sm.SE3):
         set_pose(self.model, self.data, hand.name + "/", ObjType.JOINT, T)
@@ -805,7 +869,7 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
-            save_keyframe(self.model, self.data, "x0", "keyframes/dmp")
+            save_keyframe(self.model, self.data, "x0", "keyframes/dmp3")
 
         if key is glfw.KEY_PERIOD:
             self.begin = True
