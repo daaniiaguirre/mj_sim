@@ -119,6 +119,11 @@ class DMPQuaternion:
             psi = np.exp(-self.h * (xj - self.c) ** 2)
             return self.Do.dot(self.w.dot(psi) / psi.sum() * xj)
 
+        print(f"{self.q=}")
+        print(f"{self.go=}")
+        print(f"{self._go=}")
+        print(f"{self._go_train=}")
+
         # DMP system acceleration
         self.d_omega = (
             self.alpha
@@ -136,6 +141,7 @@ class DMPQuaternion:
         # Integrate rotational velocity (to obtain quaternion)
         self.q = np.exp(dt / 2 * np.quaternion(0, *self.omega)) * self.q
 
+        # return self.q, self.omega, self.d_omega
         return npq2np(self.q), self.omega, self.d_omega
 
     def rollout(
