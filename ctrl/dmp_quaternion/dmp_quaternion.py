@@ -119,11 +119,6 @@ class DMPQuaternion:
             psi = np.exp(-self.h * (xj - self.c) ** 2)
             return self.Do.dot(self.w.dot(psi) / psi.sum() * xj)
 
-        print(f"{self.q=}")
-        print(f"{self.go=}")
-        print(f"{self._go=}")
-        print(f"{self._go_train=}")
-
         # DMP system acceleration
         self.d_omega = (
             self.alpha

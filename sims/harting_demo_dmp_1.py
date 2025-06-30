@@ -119,7 +119,7 @@ class MjSim(BaseSim):
 
         # nodes: 5, 10, 20
 
-        self.node_id = 10
+        self.node_id = 20
 
         self.T_w_c = self.get_cable_segment_pose(self.node_id)
 
@@ -807,7 +807,7 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
-            save_keyframe(self.model, self.data, "x0", "keyframes/dmp")
+            save_keyframe(self.model, self.data, "x0", "keyframes/dmp_20")
 
         if key is glfw.KEY_PERIOD:
             self.begin = True

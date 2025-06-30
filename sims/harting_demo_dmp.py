@@ -23,7 +23,7 @@ from robots.mocap import Mocap
 from sensors.camera.camera import Camera
 from sims import BaseSim
 from sims.base_sim import SimSync, sleep
-from utils.math import npq2np
+from utils.math import npq2np, rotation_from_z_axis
 from utils.mj import (
     ContactState,
     ObjType,
@@ -693,15 +693,6 @@ class MjSim(BaseSim):
 
         # build frames from
 
-        quaternions = np.array(
-            [
-                data["rh_wrist_qw"].to_numpy(),
-                data["rh_wrist_qx"].to_numpy(),
-                data["rh_wrist_qy"].to_numpy(),
-                data["rh_wrist_qz"].to_numpy(),
-            ]
-        ).T
-
         T = []
 
         if normalize:
@@ -709,17 +700,27 @@ class MjSim(BaseSim):
         else:
             T0 = make_tf()
 
-        for p, q in zip(positions, quaternions):
+        for i in range(1, len(positions)):
+            p1 = positions[i - 1]
+            p0 = positions[i]
+            t = p0
+
+            z = p0 - p1
+            z = z / np.linalg.norm(z)
+
+            R = rotation_from_z_axis(z)
+
+            T_w_tip = make_tf(pos=t, ori=R)
+
             T.append(
                 T0.inv()
-                @ make_tf(pos=p, ori=q)
+                @ T_w_tip
+                # @ make_tf(pos=p, ori=q)
                 @ sm.SE3.Ry(-np.pi / 2)
                 @ sm.SE3.Rz(-np.pi / 2)
             )
 
         return T
-
-    def transform_merged_data(self): ...
 
     def move_left(self, ss: SimSync) -> None:
         # input()

@@ -156,7 +156,7 @@ class DMPCartesian:
             positions = np.array([Ti.t for Ti in T])
             quaternions = np.array([smb.r2q(Ti.R) for Ti in T])
 
-        log = {"qw": [], "qx": [], "qy": [], "qz": []}
+        # log = {"qw": [], "qx": [], "qy": [], "qz": []}
 
         for i in range(1, len(quaternions)):
             quaternions[i] = (
@@ -164,15 +164,14 @@ class DMPCartesian:
                 if np.dot(quaternions[i][1:], quaternions[i - 1][1:]) < 0
                 else quaternions[i]
             )
-            if i == 1:
-                print(f"{quaternions[0]=} -----------------------------")
-            log["qw"].append(quaternions[i][0])
-            log["qx"].append(quaternions[i][1])
-            log["qy"].append(quaternions[i][2])
-            log["qz"].append(quaternions[i][3])
 
-        with open("data/tmp/data2.json", "w") as f:
-            json.dump(log, f)
+        #     log["qw"].append(quaternions[i][0])
+        #     log["qx"].append(quaternions[i][1])
+        #     log["qy"].append(quaternions[i][2])
+        #     log["qz"].append(quaternions[i][3])
+
+        # with open("data/tmp/data2.json", "w") as f:
+        #     json.dump(log, f)
 
         self.position_dmp.train(positions, ts, tau)
         self.quaternion_dmp.train(quaternions, ts, tau)
