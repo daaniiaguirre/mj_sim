@@ -23,6 +23,7 @@ from robots.mocap import Mocap
 from sensors.camera.camera import Camera
 from sims import BaseSim
 from sims.base_sim import SimSync, sleep
+from utils import draw
 from utils.math import npq2np, rotation_from_z_axis
 from utils.mj import (
     ContactState,
@@ -79,63 +80,71 @@ class MjSim(BaseSim):
             Path(__file__).parent.parent / "data/tmp/merged_data.csv"
         )
 
+        T_w_wrist = self.mocap_right.T_world_base
+        T_w_site = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
+        self.T_wrist_site = T_w_wrist.inv() @ T_w_site
+
         # pick up traj for housing with right hand
-        self.pick_up_traj = self.get_housing_pick_up_traj(
-            pick_up_demo_path, normalize=True
+        self.housing_pick_up_traj_down = self.get_housing_pick_up_traj(
+            pick_up_demo_path, normalize=True, up=False
+        )
+
+        self.housing_pick_up_traj_up = self.get_housing_pick_up_traj(
+            pick_up_demo_path, normalize=True, up=True
         )
 
         # trajectory of wrist normalized for left hand to pick up cable
-        self.cable_pick_up_traj = self.get_cable_pick_up_traj(
-            cable_pick_up_demo_path, normalize=True
-        )
+        # self.cable_pick_up_traj = self.get_cable_pick_up_traj(
+        #     cable_pick_up_demo_path, normalize=True
+        # )
 
         # pose of housing
         T_w_housing = self.get_T_w_housing()
 
         # pick up dmp etc.
         (
+            self.dmp_housing_pick_down,
+            self.traj_housing_pick_down,
+            self.info_housing_pick_down,
+        ) = self._dmp(
+            self.housing_pick_up_traj_down,
+            new_start=sm.SE3.Tz(0.2) @ self.housing_pick_up_traj_down[0],
+            new_goal=make_tf(
+                pos=(sm.SE3.Tz(0.03) @ T_w_housing).t,
+                ori=self.housing_pick_up_traj_down[-1].R,
+            ),
+        )
+
+        (
             self.dmp_housing_pick_up,
             self.traj_housing_pick_up,
             self.info_housing_pick_up,
         ) = self._dmp(
-            self.pick_up_traj,
-            new_start=self.pick_up_traj[-1],
-            new_goal=make_tf(pos=T_w_housing.t, ori=self.pick_up_traj[-1]),
+            self.housing_pick_up_traj_up,
+            new_start=sm.SE3.Tz(0.4) @ self.housing_pick_up_traj_up[0],
+            new_goal=make_tf(
+                pos=T_w_housing.t,
+                ori=self.housing_pick_up_traj_up[-1].R,
+            ),
         )
 
-        # current wrist pose in world frame
-        # T_w_wrist = self.mocap_left.T_world_base
+        with open("data/tmp/dmp_tmp.json", "w") as f:
+            json.dump(self.info_housing_pick_up, f)
 
-        # # transform trajectory into current hand pose
-        # cable_pick_up_traj = [T_w_wrist @ T for T in cable_pick_up_traj]
-
-        # # transform from wrist to cable tip
-        # self.T_wrist_tip = self.get_T_w_tip().inv() @ T_w_wrist
-
-        # # trajectory of site in world frame
-        # cable_pick_up_traj = [self.T_wrist_tip.inv() @ T for T in cable_pick_up_traj]
-
-        # dt
-        # T_d_s = Traj[0].inv() @ self.T_w_site
-        # Traj = [T @ T_d_s for T in Traj]
-
-        # T0 = Traj[0]
-
-        # Traj = [T0 @ sm.SE3.Rx(-np.pi / 2) @ T0.inv() @ T for T in Traj]
-
-        # # lift up and rotate
-        # Traj = [sm.SE3.Tz(0.15) @ T @ sm.SE3.Rx(np.pi / 2.5) for T in Traj]
-        # Traj = [sm.SE3.Tz(0.15) @ T @ sm.SE3.Rx(np.pi / 3) for T in Traj]
-
-        # plot start and end of trajectory
-
-        # self.Traj = copy.deepcopy(cable_pick_up_traj)
+        # self.traj_housing_pick_up = [
+        #     sm.SE3.Tz(0.3) @ T for T in self.traj_housing_pick_up
+        # ]
 
     def _dmp(
-        self, Traj: List[sm.SE3], new_start: sm.SE3 = None, new_goal: sm.SE3 = None
+        self,
+        Traj: List[sm.SE3],
+        new_start: sm.SE3 = None,
+        new_goal: sm.SE3 = None,
     ):
         # define dmp
-        dmp = DMPCartesian(n_bfs=50, alpha=50, roto_dilatation=True)
+        dmp = DMPCartesian(n_bfs=50, alpha=30, roto_dilatation=True)
+        # dmp = DMPCartesian(n_bfs=50, alpha=50, roto_dilatation=True)
+        # Traj = Traj[: int(len(Traj) * cut)]
 
         n_dp = len(Traj)
 
@@ -147,13 +156,15 @@ class MjSim(BaseSim):
         }
         for T in Traj:
             pi = T.t
-            qi = smb.r2q(T.R).tolist()
-            info["p"].append(pi)
-            info["q"].append(qi)
+            qi = smb.r2q(T.R)
+            info["p"].append(pi.tolist())
+            info["q"].append(qi.tolist())
 
-        dt = 1 / 5
+        dt = 1 / 10
+        # dt = 1 / n_dp
         tau = n_dp * dt
         ts = np.arange(0, tau, dt)
+        # ts = ts / ts[-1]
 
         dmp.train(
             positions=np.array(info["p"]),
@@ -162,13 +173,29 @@ class MjSim(BaseSim):
             tau=tau,
         )
 
-        if new_goal is not None:
-            dmp.position_dmp.gp = copy.deepcopy(new_goal.t)
-            dmp.quaternion_dmp.go = -copy.deepcopy(np.quaternion(*smb.r2q(new_goal.R)))
-
         if new_start is not None:
             dmp.position_dmp.p0 = new_start.t
-            dmp.quaternion_dmp.go = -copy.deepcopy(np.quaternion(*smb.r2q(new_goal.R)))
+            q_start = -copy.deepcopy(np.quaternion(*smb.r2q(new_start.R)))
+
+            dmp.quaternion_dmp.q0 = (
+                -q_start
+                if np.dot(np.array(info["q"][0]), npq2np(q_start)) < 0
+                else q_start
+            )
+
+        if new_goal is not None:
+            dmp.position_dmp.gp = copy.deepcopy(new_goal.t)
+            q_goal = -copy.deepcopy(np.quaternion(*smb.r2q(new_goal.R)))
+            dmp.quaternion_dmp.q0 = (
+                -q_goal
+                if np.dot(np.array(info["q"][-1]), npq2np(q_goal)) < 0
+                else q_goal
+            )
+            # dmp.quaternion_dmp.go = (
+            #     -q_goal if np.dot(info["q"][-1], q_goal) < 0 else q_goal
+            # )
+
+            # dmp.quaternion_dmp.go = -copy.deepcopy(np.quaternion(*smb.r2q(new_goal.R)))
 
         dmp.reset()
 
@@ -179,6 +206,7 @@ class MjSim(BaseSim):
             info["dmp_p"].append(p.tolist())
             info["dmp_q"].append(q.tolist())
             Traj.append(make_tf(p, q))
+            # Traj.append(make_tf(p, q) @ self.T_wrist_site)
             # print(p)
 
         dmp.reset()
@@ -407,7 +435,7 @@ class MjSim(BaseSim):
                 pos=[0, 0, 0],
                 contype=0,
                 conaffinity=0,
-                rgba=[0, 1, 0, 1],
+                rgba=[0, 1, 0, 1] if i == 1 else [1, 0, 0, 1],
             )
             debug.add_site(name=f"debug_{i}")
 
@@ -467,6 +495,12 @@ class MjSim(BaseSim):
         self.data.actuator(f"{hand}_FF").ctrl = 1.2
         self.data.actuator(f"{hand}_TH_radial").ctrl = 1.3
         self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.45
+
+    def close_mf(self, hand: str = "rh") -> None:
+        self.data.actuator(f"{hand}_FF").ctrl = 0
+        self.data.actuator(f"{hand}_MF").ctrl = 1.57
+        self.data.actuator(f"{hand}_RF").ctrl = 0
+        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.55
 
     def _pick_up_cable(self, ss: SimSync) -> None:
         # ---------------------------------------------------------------------------
@@ -727,22 +761,30 @@ class MjSim(BaseSim):
         return T
 
     def get_housing_pick_up_traj(
-        self, path: Union[str, Path], normalize: bool = True
+        self, path: Union[str, Path], normalize: bool = True, up: bool = False
     ) -> list[sm.SE3]:
+        # get normalized traj
         housing_pick_up_traj = self.get_traj(path, normalize=normalize)
+
+        if not up:
+            housing_pick_up_traj = housing_pick_up_traj[
+                : int(len(housing_pick_up_traj) / 2)
+            ]
+        else:
+            housing_pick_up_traj = housing_pick_up_traj[
+                int(len(housing_pick_up_traj) / 2) : int(len(housing_pick_up_traj) / 2)
+                + int(len(housing_pick_up_traj) / 4)
+            ]
 
         # current wrist pose in world frame
         T_w_wrist = self.mocap_right.T_world_base
 
-        z_offset = np.linalg.norm(
-            housing_pick_up_traj[int(len(housing_pick_up_traj) / 2)].t
-        )
+        T_w_site = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
 
         # transform trajectory into current hand pose
         housing_pick_up_traj = [T_w_wrist @ T for T in housing_pick_up_traj]
 
-        T_w_site = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
-
+        # return housing_pick_up_traj
         # transform from wrist to pick up site
         T_wrist_site = T_w_site.inv() @ T_w_wrist
 
@@ -755,16 +797,13 @@ class MjSim(BaseSim):
         T0 = housing_pick_up_traj[0]
 
         housing_pick_up_traj = [
-            sm.SE3.Tz(z_offset) @ T
-            # T0 @ T0.inv() @ T
-            for T in housing_pick_up_traj
-            # T0 @ sm.SE3.Rx(-np.pi / 2) @ T0.inv() @ T for T in housing_pick_up_traj
+            T0 @ sm.SE3.Rx(-np.pi / 2) @ T0.inv() @ T for T in housing_pick_up_traj
         ]
 
         # lift up and rotate
-        # housing_pick_up_traj = [
-        # sm.SE3.Tz(0.15) @ T @ sm.SE3.Rx(np.pi / 2.5) for T in housing_pick_up_traj
-        # ]
+        housing_pick_up_traj = [
+            sm.SE3.Tz(0.15) @ T @ sm.SE3.Rx(np.pi / 2.5) for T in housing_pick_up_traj
+        ]
 
         return housing_pick_up_traj
 
@@ -797,39 +836,56 @@ class MjSim(BaseSim):
             ss.step()
 
     def move_right(self, ss: SimSync) -> None:
-        self.open("rh")
+        sleep(0.01, ss, self.model)
+        # for T in self.pick_up_traj:
+        #     draw.frame(self.scene, T)
+        # for T in self.traj_housing_pick_up:
+        #     draw.frame(self.scene, T)
 
-        sleep(0.1, ss, self.model)
+        # print(f"{len(self.traj_housing_pick_up)=}")
 
-        T_w_wrist = self.mocap_right.T_world_base
-        T_w_site = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
+        # if we assume that self.traj_housing_pick_up is the pose of the grasp site
 
-        T_wrist_site = T_w_wrist.inv() @ T_w_site
-
-        self.traj_housing_pick_up = self.traj_housing_pick_up[
-            : int(len(self.traj_housing_pick_up) / 2)
-        ]
         set_pose(
             self.model,
             self.data,
             "debug_1",
             ObjType.BODY,
-            # self.traj_housing_pick_up[0],
-            self.traj_housing_pick_up[0] @ T_wrist_site,
+            self.traj_housing_pick_up[0],
         )
-        set_pose(
-            self.model,
-            self.data,
-            "debug_2",
-            ObjType.BODY,
-            # self.traj_housing_pick_up[-1],
-            self.traj_housing_pick_up[-1] @ T_wrist_site,
-        )
+        # set_pose(
+        #     self.model,
+        #     self.data,
+        #     "debug_2",
+        #     ObjType.BODY,
+        #     self.traj_housing_pick_up[-1],
+        # )
+
+        # self.traj_housing_pick_up = [self.traj_housing_pick_up[0]]
+
+        for i, T in enumerate(self.traj_housing_pick_down):
+            draw.frame(self.scene, T, name=f"1_{i}")
+
+        for i, T in enumerate(self.traj_housing_pick_down):
+            print(f"{i}/{len(self.traj_housing_pick_down)}")
+            # execute the site poses using the mocap
+            self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
+            # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
+
+        # grasp housing
+
+        self.close_mf("rh")
+
+        sleep(0.5, ss, self.model)
 
         for i, T in enumerate(self.traj_housing_pick_up):
-            print(f"{i}/{len(self.traj_housing_pick_up)}")
+            draw.frame(self.scene, T, name=f"2_{i}")
+
+        for i, T in enumerate(self.traj_housing_pick_down):
+            print(f"{i}/{len(self.traj_housing_pick_down)}")
             # execute the site poses using the mocap
-            self.mocap_right.move_l(T @ T_wrist_site, ss, velocity=1)
+            self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
+            # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
 
         while True:
             ss.step()

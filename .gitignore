@@ -30,6 +30,7 @@ sandbox/
 dp_venv/
 *.pkl
 models_old/
+assets/neura_3
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

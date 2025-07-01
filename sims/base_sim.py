@@ -50,6 +50,7 @@ class BaseSim(ABC):
         self._control_loop_warning_issued = False
         self._keyboard_callback_warning_issued = False
         self.threads: List[Callable] = []
+        self._scene = None
 
     @property
     @abstractmethod
@@ -86,6 +87,14 @@ class BaseSim(ABC):
             An object representing the static model of the system and overall MuJoCo simulation.
         """
         raise NotImplementedError("property 'model' must be implemented in robot.")
+
+    @property
+    def scene(self) -> mj.MjvScene:
+        assert self._scene is not None, (
+            "scene attribute is None, likely due to no scene being defined in viewer loop. "
+            "Ensure this attribute is not accessed before viewer."
+        )
+        return self._scene
 
     def control_loop(self) -> None:
         """
@@ -225,13 +234,9 @@ class BaseSim(ABC):
             viewer.cam.lookat = self.model.stat.center
             viewer.cam.distance = self.model.stat.extent
 
-            # pos="1.237 -0.308 1.343" xyaxes="-0.057 0.998 -0.000 0.022 0.001 1.000"
+            self._scene = viewer.user_scn
 
-            # viewer.opt.frame = mj.mjtFrame.mjFRAME_BODY
-            # print(self.model.vis.scale.framelength)
-            # self.model.vis.scale.framelength = 2
-            # self.model.vis.scale.framewidth = 0.1
-            # print(self.model.vis.scale.framelength)
+            print(f"{self._scene=}")
 
             while viewer.is_running():
                 step_start = time.time()
