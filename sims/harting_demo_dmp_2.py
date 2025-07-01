@@ -116,11 +116,11 @@ class MjSim(BaseSim):
         )
 
         (
-            self.dmp_housing_pick_up,
-            self.traj_housing_pick_up,
-            self.info_housing_pick_up,
+            self.dmp_cable_insert,
+            self.traj_cable_insert,
+            self.info_cable_insert,
         ) = self._dmp(
-            self.housing_pick_up_traj_up,
+            self.cable_insert_traj_up,
             new_start=get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
             new_goal=sm.SE3.Tz(0.1)
             @ get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
@@ -128,10 +128,6 @@ class MjSim(BaseSim):
 
         with open("data/tmp/dmp_tmp.json", "w") as f:
             json.dump(self.info_housing_pick_up, f)
-
-        # self.traj_housing_pick_up = [
-        #     sm.SE3.Tz(0.3) @ T for T in self.traj_housing_pick_up
-        # ]
 
     def _dmp(
         self,
@@ -829,6 +825,8 @@ class MjSim(BaseSim):
         #     # execute the site poses using the mocap
         #     self.T_wrist_tip = self.get_T_wrist_tip()
         #     self.mocap_left.move_l(T @ self.T_wrist_tip, ss, velocity=1)
+        while not self.ready:
+            ss.step()
 
         while True:
             ss.step()
@@ -885,6 +883,8 @@ class MjSim(BaseSim):
             # execute the site poses using the mocap
             self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
             # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
+
+        self.ready = True
 
         while True:
             ss.step()
