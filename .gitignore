@@ -19,7 +19,7 @@ runs/
 learning/tmp/*.png
 humanoid_running_single_sim_dataset.npz
 mujoco_venv/
-models/
+# models/
 data_task1/
 data_global_task2/
 stats.pkl
@@ -27,6 +27,10 @@ test_data.csv
 tmp/
 venv*
 sandbox/
+dp_venv/
+*.pkl
+models_old/
+assets/neura_3
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

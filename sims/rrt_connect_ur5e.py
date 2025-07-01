@@ -67,7 +67,7 @@ class MjSim(BaseSim):
         plt.legend()
         plt.show()
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def is_free(self, state: State):
         # convert into q for simplicity

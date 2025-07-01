@@ -1,5 +1,9 @@
+import csv
 import datetime
+import os
 import sys
+import time
+from collections import deque
 from pathlib import Path
 from pprint import pprint
 from typing import List, Tuple
@@ -12,6 +16,8 @@ import spatialmath as sm
 from dm_control import mjcf
 from scipy.spatial.transform import Rotation
 
+from diffusion_policy.agent import diffusion_agent
+from diffusion_policy.config_manager import get_config
 from robots import ShadowHand
 from robots.inspire_hand import InspireHand
 from robots.mocap import Mocap
@@ -30,13 +36,6 @@ from utils.mj import (
 )
 from utils.sm import make_tf
 from utils.specs import add_ns
-import csv
-import os
-import time
-
-from diffusion_policy.agent import diffusion_agent
-from diffusion_policy.config_manager import get_config
-from collections import deque
 
 
 class MjSim(BaseSim):
@@ -45,7 +44,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
         # self.tasks = [self.move_right, self.move_left, self.spin]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
@@ -60,7 +59,7 @@ class MjSim(BaseSim):
         self.FAST = 5
         self.SLOW = 0.25
 
-        self.step = 0.01 # 1 cm
+        self.step = 0.01  # 1 cm
 
         # TODO: LOAD diffusion model
         self.agent = diffusion_agent()
@@ -73,8 +72,10 @@ class MjSim(BaseSim):
         # pusher_pose = np.concatenate((np.array(pusher_pose.t[1:]), np.array(pusher_pose.rpy()))) # 2 (y, z), 3 (r,p,y)
         # obj_pose = np.array(obj_pose.t[1:])  # 2 (y, z)
         obj_pose, pusher_pose = self.get_obs()
-        current_state = np.concatenate((obj_pose, pusher_pose)) # 2 (y, z), 3 (r,p,y) + 2 (y, z)
-        
+        current_state = np.concatenate(
+            (obj_pose, pusher_pose)
+        )  # 2 (y, z), 3 (r,p,y) + 2 (y, z)
+
         init_obs = {"image": "no image", "agent_pos": current_state}
 
         self.obs_deque = deque(
@@ -89,13 +90,19 @@ class MjSim(BaseSim):
         self.timestep = 0
 
     def get_obs(self):
-        pusher_pose = get_pose(model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE)
-        obj_pose = get_pose(model=self.model, data=self.data, identifier="le_box",obj_type=ObjType.SITE)
+        pusher_pose = get_pose(
+            model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE
+        )
+        obj_pose = get_pose(
+            model=self.model, data=self.data, identifier="le_box", obj_type=ObjType.SITE
+        )
         img_file_name = "no_img"
 
         # pusher_pose = np.concatenate((np.array(pusher_pose.t[1:]), np.array(pusher_pose.rpy())))
         pusher_pose = np.array(pusher_pose.t[1:])
-        obj_pose = np.concatenate((np.array(obj_pose.t[1:]), np.array(obj_pose.rpy()))) # 2 (y, z), 3 (r,p,y)
+        obj_pose = np.concatenate(
+            (np.array(obj_pose.t[1:]), np.array(obj_pose.rpy()))
+        )  # 2 (y, z), 3 (r,p,y)
         # print("pusher_pose (y,z): ", pusher_pose)
         # print("obj_pose 2 (y, z), 3 (r,p,y): ", obj_pose)
 
@@ -335,7 +342,6 @@ class MjSim(BaseSim):
         # print(scene.to_xml())
         # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
-
 
         mj.mj_resetDataKeyframe(m, d, 0)
         # Step once to compute poses
@@ -581,19 +587,21 @@ class MjSim(BaseSim):
         # self.data.actuator("rh_FF").ctrl = 0.0
         self.data.actuator("rh_MF").ctrl = 1
         self.data.actuator("rh_RF").ctrl = 0
-        self.data.actuator("rh_TH_clamp").ctrl = 0.5 #0.45
+        self.data.actuator("rh_TH_clamp").ctrl = 0.5  # 0.45
         print(get_names(self.model, ObjType.GEOM))
         step_count = 0
 
         # init
         obj_pose, pusher_pose = self.get_obs()
-        current_state = np.concatenate((obj_pose, pusher_pose)) # 2 (y, z), 3 (r,p,y) + 2 (y, z)
+        current_state = np.concatenate(
+            (obj_pose, pusher_pose)
+        )  # 2 (y, z), 3 (r,p,y) + 2 (y, z)
         obs = {"image": "no image", "agent_pos": current_state}
         input("start")
         while True:
             # TODO: predict and run action in here, maybe....
             if step_count % 100 == 0:
-            # if step_count % 1000 == 0:
+                # if step_count % 1000 == 0:
                 if len(self.action_queue):
                     action, self.action_queue = (
                         self.action_queue[0],
@@ -608,7 +616,15 @@ class MjSim(BaseSim):
                     # action_dt = action-pusher_pose
 
                     # print(get_pose(self.model, self.data, "mocap_left", ObjType.BODY))
-                    set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(action[1]) @ sm.SE3.Ty(action[0]) @ self.mocap_left.T_world_base )
+                    set_pose(
+                        self.model,
+                        self.data,
+                        "mocap_left",
+                        ObjType.BODY,
+                        sm.SE3.Tz(action[1])
+                        @ sm.SE3.Ty(action[0])
+                        @ self.mocap_left.T_world_base,
+                    )
                     # set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(action_dt[1]) @ sm.SE3.Ty(action_dt[0]) @ self.mocap_left.T_world_base )
                     # set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(action[1]) @ self.mocap_left.T_world_base )
                     # set_pose(self.model, self.data, "mocap_left", ObjType.BODY, sm.SE3.Tz(action[1]) @ self.mocap_left.T_world_base )
@@ -618,7 +634,9 @@ class MjSim(BaseSim):
 
                     # obj_pose = np.array(obj_pose.t[1:])  # 2 (y, z)
                     obj_pose, pusher_pose = self.get_obs()
-                    current_state = np.concatenate((obj_pose, pusher_pose)) # 2 (y, z), 3 (r,p,y) + 2 (y, z)
+                    current_state = np.concatenate(
+                        (obj_pose, pusher_pose)
+                    )  # 2 (y, z), 3 (r,p,y) + 2 (y, z)
                     obs = {"image": "no image", "agent_pos": current_state}
                     self.obs_deque.append(obs)
 
@@ -629,16 +647,11 @@ class MjSim(BaseSim):
             ss.step()
 
             step_count += 1
-            
 
             # Get observation
             # pusher_pose = get_pose(model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE)
             # obj_pose = get_pose(model=self.model, data=self.data, identifier="le_box",obj_type=ObjType.SITE)
             # pusher_pose = np.concatenate((np.array(pusher_pose.t[1:]), np.array(pusher_pose.rpy()))) # 2 (y, z), 3 (r,p,y)
-            
-            
-
-            
 
     @property
     def data(self) -> mj.MjData:

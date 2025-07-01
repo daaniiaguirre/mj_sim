@@ -42,7 +42,7 @@ class MjSim(BaseSim):
         self.ur5e.controller = OpSpace(self.ur5e)
 
         # self.tasks = [self.move]
-        self.tasks = [self.move, self.spin]
+        self.threads = [self.move, self.spin]
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root

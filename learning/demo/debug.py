@@ -22,7 +22,7 @@ from tqdm import tqdm
 from learning.algos.pytorch.bc import BC, BC_DEFAULT_CONFIG, BCmodel
 
 # from learning.envs.humanoid_running import HumanoidRunning
-from learning.algos.pytorch.td3 import get_td3
+from learning.algos.pytorch.skrl_td3 import get_td3
 from utils.cfg import Cfg
 from utils.learning import generate_demo_video, generate_demo_video_skrl
 

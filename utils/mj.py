@@ -306,8 +306,8 @@ def name2id(model: mj.MjModel, name: str, obj_type: ObjType) -> int:
     int
         The ID of the object if it exists.
     """
-    id = mj.mj_name2id(model, obj_type.value, name)
     assert does_exist(model, name, obj_type)
+    id = mj.mj_name2id(model, obj_type.value, name)
     return id
 
 
@@ -1375,44 +1375,36 @@ def get_geom_distance(
     geom1: Union[int, str],
     geom2: Union[int, str],
     distmax: float = 10.0,
-) -> Tuple[float, np.ndarray]:
+) -> Tuple[float, np.ndarray, np.ndarray]:
     """
-    Calculate the smallest signed distance between two geometries (geoms) and the segment from one geom to the other.
+    Calculate the smallest signed distance between two geometries (geoms) and their closest points.
 
-    This function computes the distance between two specified geoms and provides the segment vector between them.
+    This function computes the distance between two specified geoms and provides their closest points.
     The distance is computed within a specified maximum distance, `distmax`. If the distance is greater than
     `distmax`, the function will return `distmax`.
 
     Args:
-    ----------
-    data : mj.MjData
-        The MuJoCo data object containing the current state of the simulation.
-    model : mj.MjModel
-        The MuJoCo model object containing the simulation model.
-    geom1 : Union[int, str]
-        The ID or name of the first geometry.
-    geom2 : Union[int, str]
-        The ID or name of the second geometry.
-    distmax : float, optional
-        The maximum distance for the distance calculation. Defaults to 10.0.
+        data: The MuJoCo data object containing the current state of the simulation.
+        model: The MuJoCo model object containing the simulation model.
+        geom1: The ID or name of the first geometry.
+        geom2: The ID or name of the second geometry.
+        distmax: The maximum distance for the distance calculation. Defaults to 10.0.
 
     Returns:
-    ----------
-    Tuple[float, np.ndarray]
-        A tuple where the first element is the smallest signed distance between the two geoms, and the second
-        element is the segment vector from `geom1` to `geom2`.
+        A tuple containing:
+        - The smallest signed distance between the two geoms (negative for penetration)
+        - The closest point on `geom1` (3D position vector)
+        - The closest point on `geom2` (3D position vector)
 
     Raises:
-    ----------
-    ValueError
-        If `geom1` or `geom2` is not a valid geometry ID or name, or if `distmax` is not a positive number.
+        ValueError: If `geom1` or `geom2` is not a valid geometry ID or name, or if `distmax` is not positive.
 
     Notes:
-    ----------
-    - Ensure that both `geom1` and `geom2` are valid geometry IDs or names within the MuJoCo model.
-    - The distance calculation is sensitive to the model and simulation state. Ensure that the simulation is updated
-      if necessary before calling this function.
-    - OBS: Be aware that this method does not work on mesh geoms (last checked 18/03/2025)
+        - The distance is signed: negative values indicate penetration between geometries.
+        - Ensure both geometries exist in the model before calling this function.
+        - The calculation is based on the current simulation state in `data`.
+        - Does not work with mesh geometries (as of 18/03/2025).
+        - For non-penetrating geometries, the distance equals the norm of (_to - _from).
     """
 
     if not isinstance(distmax, (int, float)) or distmax <= 0:
@@ -1670,12 +1662,12 @@ class RobotInfo:
 
         # Convert remaining function calls into list comprehensions
         self._joint_indxs = [
-            model.joint(i).qposadr
+            int(model.joint(i).qposadr[0])
             for i in range(model.njnt)
             if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
         self._dof_indxs = [
-            model.joint(i).dofadr
+            int(model.joint(i).dofadr[0])
             for i in range(model.njnt)
             if is_robot_entity(model.joint(i).name.lower(), self.name)
         ]
@@ -2025,7 +2017,7 @@ def get_contact_states(
     contact_states: List[ContactState] = []
     for i in range(data.ncon):
         if len(data.contact) < 1:
-            return False , []
+            return False, []
         contact = data.contact[i]
         cs = ContactState.from_mjcontact(contact, data, model, i)
         contact_states.append(cs)
@@ -2049,3 +2041,44 @@ def get_contact_states(
     in_contact = len(contact_states) != 0
 
     return in_contact, contact_states
+
+
+def jnt2act(model: mj.MjModel, identifier: Union[int, str]) -> Union[int, None]:
+    """
+    Gets the actuator controlling a specified joint in the MuJoCo simulation.
+
+    Parameters
+    ----------
+    model : mj.MjModel
+        The MuJoCo model object containing the simulation model.
+    identifier : Union[int, str]
+        The name or ID of the joint whose actuator is being queried.
+
+    Returns
+    -------
+    Union[int, None]
+        The ID of the actuator controlling the joint, or None if no direct actuator is found.
+
+    Notes
+    -----
+    - Returns only the first actuator found that directly controls the joint
+    - Returns None if the joint has no direct actuator (may be controlled via tendons or passive)
+    - For complex transmissions, additional processing may be needed
+    """
+    # print(identifier)
+    joint_id = (
+        identifier
+        if isinstance(identifier, int)
+        else name2id(model, identifier, ObjType.JOINT)
+    )
+
+    if joint_id == -1:
+        return None
+
+    # Search through all actuators
+    for act_id in range(model.nu):
+        # Check if actuator directly targets this joint
+        if model.actuator_trnid[act_id, 0] == joint_id:
+            return act_id
+
+    return None

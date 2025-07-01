@@ -1,5 +1,8 @@
+import csv
 import datetime
+import os
 import sys
+import time
 from pathlib import Path
 from pprint import pprint
 from typing import List, Tuple
@@ -9,9 +12,9 @@ import glfw
 import mujoco as mj
 import numpy as np
 import spatialmath as sm
-from spatialmath.base import r2q
 from dm_control import mjcf
 from scipy.spatial.transform import Rotation
+from spatialmath.base import r2q
 
 from robots import ShadowHand
 from robots.inspire_hand import InspireHand
@@ -31,9 +34,6 @@ from utils.mj import (
 )
 from utils.sm import make_tf
 from utils.specs import add_ns
-import csv
-import os
-import time
 
 """
 Script modified by Casper for data collection with the Inspire Hand pushing the Han Eco Mod 6 toward the red target.
@@ -48,11 +48,9 @@ class MjSim(BaseSim):
         self.obj_name = "han_eco_mod_6"
 
         self._model, self._data = self.init()
-        self.tasks = [self.log_data] #
+        self.threads = [self.log_data]  #
         # self.tasks = [self.move_right, self.move_left, self.spin]
 
-
-        
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
         self.mocap_right = Mocap(self.model, self.data, "mocap_right")
 
@@ -65,17 +63,18 @@ class MjSim(BaseSim):
         self.FAST = 5
         self.SLOW = 0.25
 
-        self.step = 0.01 # 1 cm
+        self.step = 0.01  # 1 cm
 
         # TODO: Record data
-        self.recorded_data = [] # obj 2D pos (e.g. x,y) + pusher 2D pos (e.g. x,y)
+        self.recorded_data = []  # obj 2D pos (e.g. x,y) + pusher 2D pos (e.g. x,y)
         self.timestep = 0
 
-        self.mocap_left_initial_T = self.mocap_left.T_world_base.copy()  # Store initial pose of left mocap
+        self.mocap_left_initial_T = (
+            self.mocap_left.T_world_base.copy()
+        )  # Store initial pose of left mocap
         self.record = False  # Flag to indicate if recording is active
 
         print(self.mocap_left_initial_T.t)
-
 
     def init(self):
         # Root path
@@ -148,8 +147,8 @@ class MjSim(BaseSim):
             # b_left = left.body("link_left_wrist_x")
             # b_left.pos = [0.00588826, 0.24076581, 0.88430518]
 
-            b_right.add_freejoint()
-            b_left.add_freejoint()
+            b_right.add_freejoint(name="RH56DFTP_2R/")
+            b_left.add_freejoint(name="RH56DFTP_2L/")
 
             right_frame = scene.worldbody.add_frame(
                 name="right_hand", pos=[0.00588826, -0.24076581, 0.88430518]
@@ -236,8 +235,7 @@ class MjSim(BaseSim):
                 pos=[0.5, -0.4, 1.4],
             )
 
-            
-            b_han_eco_mod_6.add_freejoint()
+            b_han_eco_mod_6.add_freejoint(name="han_eco_mod_6/")
             han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
 
         scene.worldbody.add_body(name="test", mocap=True).add_geom(
@@ -249,37 +247,37 @@ class MjSim(BaseSim):
             type=mj.mjtGeom.mjGEOM_SPHERE,
             size=[0.01, 0.01, 0.01],  # Radius of the sphere
             rgba=[0, 0, 1, 1],  # Blue color with full opacity
-            pos=[ 0.305, -0.273892,  1.24515 ],
+            pos=[0.305, -0.273892, 1.24515],
         )
 
-
-        target_pose: sm.SE3 = sm.SE3.Trans(0.55828316,-0.4087142,1.34976008) @ sm.SE3.RPY(0,0,0) 
+        target_pose: sm.SE3 = sm.SE3.Trans(
+            0.55828316, -0.4087142, 1.34976008
+        ) @ sm.SE3.RPY(0, 0, 0)
         # target_pose: sm.SE3 = sm.SE3.Trans(0.55828316,-0.4087142,1.34976008) @ sm.SE3.RPY(-0.52054314, -0.3402656, 0.13143808)
-
 
         # --------------------------------- RED PART --------------------------------- #
         if self.obj_name == "han_eco_mod_6":
             scene.worldbody.add_geom(
-                name="target", 
-                type=mj.mjtGeom.mjGEOM_MESH, 
+                name="target",
+                type=mj.mjtGeom.mjGEOM_MESH,
                 meshname="han_eco_mod_6",
-                contype=0, 
-                conaffinity=0, 
-                rgba=[1,0,0,0.3],
-                pos=target_pose.t, 
-                euler=target_pose.rpy("xyz")
+                contype=0,
+                conaffinity=0,
+                rgba=[1, 0, 0, 0.3],
+                pos=target_pose.t,
+                euler=target_pose.rpy("xyz"),
             )
         else:
             # target mesh
             scene.worldbody.add_geom(
-                name="target", 
-                type=mj.mjtGeom.mjGEOM_BOX, 
-                size=[0.025,0.05,0.025], 
-                contype=0, 
-                conaffinity=0, 
-                rgba=[1,0,0,0.3],
-                pos=target_pose.t, 
-                euler=target_pose.rpy("xyz")
+                name="target",
+                type=mj.mjtGeom.mjGEOM_BOX,
+                size=[0.025, 0.05, 0.025],
+                contype=0,
+                conaffinity=0,
+                rgba=[1, 0, 0, 0.3],
+                pos=target_pose.t,
+                euler=target_pose.rpy("xyz"),
                 # euler=[0.05558604, -0.24368817, -0.5164441]
             )
 
@@ -304,12 +302,10 @@ class MjSim(BaseSim):
         # Create model and data
         m = scene.compile()
 
-
         self.set_camera_from_named(m, cam_name="look")
         # print(scene.to_xml())
         # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
-
 
         mj.mj_resetDataKeyframe(m, d, 0)
         # Step once to compute poses
@@ -318,7 +314,7 @@ class MjSim(BaseSim):
         # mj.mj_step(self.model, self.data)
 
         return m, d
-    
+
     def set_camera_from_named(self, model: mj.MjModel, cam_name: str = "look"):
         """
         <camera pos="1.237 -0.308 1.343" xyaxes="-0.057 0.998 -0.000 0.022 0.001 1.000"/>
@@ -332,7 +328,7 @@ class MjSim(BaseSim):
 
         cam = model.cam_pos[cam_id]
         forward = model.cam_mat0[cam_id].reshape(3, 3)[:, 2]  # x-axis
-        up = model.cam_mat0[cam_id].reshape(3, 3)[:, 2]        # z-axis
+        up = model.cam_mat0[cam_id].reshape(3, 3)[:, 2]  # z-axis
 
         # Compute lookat = position + forward * distance
         distance = model.stat.extent  # or use your own value
@@ -371,19 +367,18 @@ class MjSim(BaseSim):
         # self.data.actuator("rh_FF").ctrl = 0.0
         self.data.actuator("rh_MF").ctrl = 1
         self.data.actuator("rh_RF").ctrl = 0
-        self.data.actuator("rh_TH_clamp").ctrl = 0.5 #0.45
+        self.data.actuator("rh_TH_clamp").ctrl = 0.5  # 0.45
         # print(get_names(self.model, ObjType.GEOM))
-        
-        while True:
 
+        while True:
             ss.step()
-    
-    def log_data(self, ss:SimSync) -> None:
+
+    def log_data(self, ss: SimSync) -> None:
         self.data.actuator("rh_FF").ctrl = 0
         # self.data.actuator("rh_FF").ctrl = 0.0
         self.data.actuator("rh_MF").ctrl = 1
         self.data.actuator("rh_RF").ctrl = 0
-        self.data.actuator("rh_TH_clamp").ctrl = 0.5 #0.45
+        self.data.actuator("rh_TH_clamp").ctrl = 0.5  # 0.45
 
         _, action_prev, _ = self.get_obs()
         hz = 5
@@ -391,9 +386,13 @@ class MjSim(BaseSim):
 
         goal_latch = True
 
-        while True: 
+        while True:
             ss.step()
-
+            print(
+                self.data.joint("han_eco_mod_6/").qpos,
+                # self.data.joint("RH56DFTP_2R/").qpos,
+                # self.data.joint("RH56DFTP_2L/").qpos,
+            )
 
             if self.record:
                 if time.time() - t < 1 / hz:
@@ -401,55 +400,66 @@ class MjSim(BaseSim):
                 t = time.time()
                 obj_pose, pusher_pose, target_pose = self.get_obs()
                 # Convert array to string to fit any n-dim array into one cell in csv
-                current_state = np.concatenate((obj_pose, pusher_pose, target_pose)) # 2 (y, z), 3 (r,p,y) + 2 (y, z) + 2 (y, z), 3 (r,p,y)
-                current_state = '[{:s}]'.format(', '.join(['{:.2f}'.format(x) for x in current_state]))
+                current_state = np.concatenate(
+                    (obj_pose, pusher_pose, target_pose)
+                )  # 2 (y, z), 3 (r,p,y) + 2 (y, z) + 2 (y, z), 3 (r,p,y)
+                current_state = "[{:s}]".format(
+                    ", ".join(["{:.2f}".format(x) for x in current_state])
+                )
 
                 action = pusher_pose
                 action_dt = action - action_prev
                 action_prev = action
 
                 img_file_name = "no_img"
-                data_entry = [img_file_name, self.timestep, current_state, action, action_dt]
+                data_entry = [
+                    img_file_name,
+                    self.timestep,
+                    current_state,
+                    action,
+                    action_dt,
+                ]
                 # print("data_entry: ", data_entry)
                 self.recorded_data.append(data_entry)
 
                 # Increment timestep, not really used in our case
                 self.timestep += 1
-                
-                
+
                 if self.check_goal():
                     if goal_latch:
-                        print("-----------------------------------------------------\n" \
-                        "-------------------- GOAL REACHED --------------------\n" \
-                        "-----------------------------------------------------")
+                        print(
+                            "-----------------------------------------------------\n"
+                            "-------------------- GOAL REACHED --------------------\n"
+                            "-----------------------------------------------------"
+                        )
                         # print("Goal reached!")
                         # time.sleep(1)  # Wait a bit before saving
                         goal_latch = False
-                
 
                 # print(goal_latch)
                 if goal_latch == False:
-                    if (self.check_start_pos()):
-                            print("resetting")
-                            time.sleep(1)
-                            if len(self.recorded_data) > 3:
-                                self.save_data()
-                            else:
-                                print("Length too short. Discarding")
-                            self.reset_sim()
-                            self.record = False
-                            goal_latch = True
+                    if self.check_start_pos():
+                        print("resetting")
+                        time.sleep(1)
+                        if len(self.recorded_data) > 3:
+                            self.save_data()
+                        else:
+                            print("Length too short. Discarding")
+                        self.reset_sim()
+                        self.record = False
+                        goal_latch = True
 
-                            self.keyboard_callback(glfw.KEY_KP_1)
+                        self.keyboard_callback(glfw.KEY_KP_1)
 
-                            folder_path = "data/train/"
-                            num_folders = len([name for name in os.listdir(folder_path) if os.path.isdir(os.path.join(folder_path, name))])
-                            print(f"Collected samples: {num_folders}")
-                    
-                
-
-            
-
+                        folder_path = "data/train/"
+                        num_folders = len(
+                            [
+                                name
+                                for name in os.listdir(folder_path)
+                                if os.path.isdir(os.path.join(folder_path, name))
+                            ]
+                        )
+                        print(f"Collected samples: {num_folders}")
 
     def check_goal(self, eps1: float = 0.005, eps2: float = 0.10) -> bool:
         T1 = get_pose(self.model, self.data, self.obj_name, ObjType.GEOM)
@@ -471,55 +481,82 @@ class MjSim(BaseSim):
         if np.linalg.norm(pos_diff) < eps1 and abs(rx1 - rx2) < eps2:
             # print("Position difference is within the threshold.")
             return True
-        
+
         return False
-    
+
     def check_start_pos(self, eps: float = 0.05) -> bool:
-        return np.linalg.norm(self.mocap_left.T_world_base.t - self.mocap_left_initial_T.t) < eps
-
-
-
+        return (
+            np.linalg.norm(self.mocap_left.T_world_base.t - self.mocap_left_initial_T.t)
+            < eps
+        )
 
     def reset_sim(self):
         self.rand_y, self.rand_z = np.random.uniform(-0.012, 0.012, size=2)
         # rand_y, rand_z = 0,0
-        self.rand_theta = np.random.uniform(-np.pi*3/8, -np.pi*5/8)
+        self.rand_theta = np.random.uniform(-np.pi * 3 / 8, -np.pi * 5 / 8)
         rand_quat = sm.SE3.Rz(self.rand_theta).A[:3, :3]
         rand_quat = Rotation.from_matrix(rand_quat).as_quat()
-        self.model.geom("target").pos =np.array([0.558,-0.41,1.355])- np.array([0, self.rand_y, self.rand_z])
+        self.model.geom("target").pos = np.array([0.558, -0.41, 1.355]) - np.array(
+            [0, self.rand_y, self.rand_z]
+        )
         self.model.geom("target").quat = rand_quat
 
         # print(get_names(self.model,ObjType.GEOM))
         # print(get_names(self.model,ObjType.BODY))
         # -------------------------------- RESET HAND -------------------------------- #
-        set_pose(self.model, self.data, "mocap_left", ObjType.BODY, self.mocap_left_initial_T )
+        set_pose(
+            self.model, self.data, "mocap_left", ObjType.BODY, self.mocap_left_initial_T
+        )
 
         # -------------------------------- RESET PART -------------------------------- #
-        
-        set_pose(self.model, self.data, "han_eco_mod_6", ObjType.BODY, sm.SE3.Trans([0.558,-0.41,1.355]) @ sm.SE3.RPY(0,-np.pi/2,0) )
-    
+
+        set_pose(
+            self.model,
+            self.data,
+            "han_eco_mod_6",
+            ObjType.BODY,
+            sm.SE3.Trans([0.558, -0.41, 1.355]) @ sm.SE3.RPY(0, -np.pi / 2, 0),
+        )
+
     def get_obs(self):
-        pusher_pose = get_pose(model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE)
-        obj_pose = get_pose(model=self.model, data=self.data, identifier=self.obj_name,obj_type=ObjType.GEOM)
+        pusher_pose = get_pose(
+            model=self.model, data=self.data, identifier="ff_tcp", obj_type=ObjType.SITE
+        )
+        obj_pose = get_pose(
+            model=self.model,
+            data=self.data,
+            identifier=self.obj_name,
+            obj_type=ObjType.GEOM,
+        )
         # obj_pose = get_pose(model=self.model, data=self.data, identifier=self.obj_name,obj_type=ObjType.SITE)
         # obj_pose = get_pose(model=self.model, data=self.data, identifier="le_box",obj_type=ObjType.SITE)
 
         # pusher_pose = np.concatenate((np.array(pusher_pose.t[1:]), np.array(pusher_pose.rpy())))
         pusher_pose = np.array(pusher_pose.t[1:])
-        obj_pose = np.concatenate((np.array(obj_pose.t[1:]), np.array(obj_pose.rpy()))) # 2 (y, z), 3 (r,p,y)
+        obj_pose = np.concatenate(
+            (np.array(obj_pose.t[1:]), np.array(obj_pose.rpy()))
+        )  # 2 (y, z), 3 (r,p,y)
         # print("pusher_pose (y,z): ", pusher_pose)
         # print("obj_pose 2 (y, z), 3 (r,p,y): ", obj_pose)
 
-        target_pose = get_pose(model=self.model, data=self.data, identifier="target",obj_type=ObjType.GEOM)
-        target_pose = np.concatenate((np.array(target_pose.t[1:]), np.array(target_pose.rpy()))) # 2 (y, z), 3 (r,p,y)
+        target_pose = get_pose(
+            model=self.model, data=self.data, identifier="target", obj_type=ObjType.GEOM
+        )
+        target_pose = np.concatenate(
+            (np.array(target_pose.t[1:]), np.array(target_pose.rpy()))
+        )  # 2 (y, z), 3 (r,p,y)
 
         return obj_pose, pusher_pose, target_pose
-    
+
     def save_data(self):
         print("Saving recorded data")
         self.record = False  # Stop recording
 
-        for directory in ["data", "data/train", "data/val"]: # I guess this isn't necessary
+        for directory in [
+            "data",
+            "data/train",
+            "data/val",
+        ]:  # I guess this isn't necessary
             if not os.path.exists(directory):
                 os.makedirs(directory)
 
@@ -528,16 +565,15 @@ class MjSim(BaseSim):
 
         split_folder = "train"
         # split_folder = input("train/val folder: ")
-        folder_name = f"data/{split_folder}/recording-traj-"+ time_stamp 
-        # folder_name = "data/val/recording-traj-"+ time_stamp 
+        folder_name = f"data/{split_folder}/recording-traj-" + time_stamp
+        # folder_name = "data/val/recording-traj-"+ time_stamp
         # create folder if it doesn't exist
         if not os.path.exists(folder_name):
             os.makedirs(folder_name)
         if not os.path.exists(folder_name + "/images"):
             os.makedirs(folder_name + "/images")
-        
 
-        #Target pose save
+        # Target pose save
         # target_pose = get_pose(self.model, self.data, "target", ObjType.GEOM)
         # target_pose_str = f"{target_pose.t[0]:.2f}, {target_pose.t[1]:.2f}, {target_pose.t[2]:.2f}, {target_pose.rpy()[0]:.2f}, {target_pose.rpy()[1]:.2f}, {target_pose.rpy()[2]:.2f}"
         # print(f"Target pose: {target_pose_str}")
@@ -545,18 +581,18 @@ class MjSim(BaseSim):
         #     f.write("x, y, z, roll, pitch, yaw\n")  # Header
         #     f.write(target_pose_str)
 
-
-
         filename = folder_name + "/" + "recordings.csv"
         # TODO: Save recording with correct name
         # save array into csv file
-        with open(filename, 'w', newline="") as f:
-                writer = csv.writer(f)
-                # writer.writerow(["image_filename", "step", "current_state", "action", "action_dt"])
-                writer.writerow(["image_filename", "step", "current_state", "action", "action_dt"])
-                
-                for data_line in self.recorded_data:
-                    writer.writerow(data_line)
+        with open(filename, "w", newline="") as f:
+            writer = csv.writer(f)
+            # writer.writerow(["image_filename", "step", "current_state", "action", "action_dt"])
+            writer.writerow(
+                ["image_filename", "step", "current_state", "action", "action_dt"]
+            )
+
+            for data_line in self.recorded_data:
+                writer.writerow(data_line)
 
     @property
     def data(self) -> mj.MjData:
@@ -567,7 +603,6 @@ class MjSim(BaseSim):
         return self._model
 
     def keyboard_callback(self, key: int):
-
         if key is glfw.KEY_COMMA:
             T1 = get_pose(self.model, self.data, self.obj_name, ObjType.GEOM)
             q1 = sm.UnitQuaternion.SE3(T1)
@@ -586,7 +621,6 @@ class MjSim(BaseSim):
             return
             pass
 
-        
         # ------------------------------- RESET TARGET ------------------------------- #
         if key == glfw.KEY_KP_0:
             self.reset_sim()
@@ -610,10 +644,9 @@ class MjSim(BaseSim):
             self.record = False
 
 
-
 # <camera pos="1.237 -0.308 1.343" xyaxes="-0.057 0.998 -0.000 0.022 0.001 1.000"/>
 
 
 if __name__ == "__main__":
     sim = MjSim()
-    sim.run(show_left_ui = False, show_right_ui = False)
+    sim.run(show_left_ui=False, show_right_ui=False)

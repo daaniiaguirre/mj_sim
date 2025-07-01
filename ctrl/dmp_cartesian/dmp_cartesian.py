@@ -1,3 +1,4 @@
+import json
 from typing import List, Optional, Tuple
 
 import numpy as np
@@ -43,7 +44,12 @@ class DMPCartesian:
             n_bfs, alpha, beta, cs=self.cs, roto_dilatation=roto_dilatation
         )
         self.quaternion_dmp = DMPQuaternion(
-            n_bfs, alpha, beta, cs=self.cs, roto_dilatation=roto_dilatation
+            n_bfs,
+            alpha,
+            beta,
+            cs=self.cs,
+            roto_dilatation=False,
+            # n_bfs, alpha, beta, cs=self.cs, roto_dilatation=roto_dilatation
         )
 
         self.dt = None
@@ -150,11 +156,28 @@ class DMPCartesian:
             positions = np.array([Ti.t for Ti in T])
             quaternions = np.array([smb.r2q(Ti.R) for Ti in T])
 
+        # log = {"qw": [], "qx": [], "qy": [], "qz": []}
+
+        for i in range(1, len(quaternions)):
+            quaternions[i] = (
+                -quaternions[i]
+                if np.dot(quaternions[i][1:], quaternions[i - 1][1:]) < 0
+                else quaternions[i]
+            )
+
+        #     log["qw"].append(quaternions[i][0])
+        #     log["qx"].append(quaternions[i][1])
+        #     log["qy"].append(quaternions[i][2])
+        #     log["qz"].append(quaternions[i][3])
+
+        # with open("data/tmp/data2.json", "w") as f:
+        #     json.dump(log, f)
+
         self.position_dmp.train(positions, ts, tau)
         self.quaternion_dmp.train(quaternions, ts, tau)
         self.trained = True
 
-    def load(self, Traj: sm.SE3, dt: float = 0.05) -> None:
+    def load(self, Traj: list[sm.SE3], dt: float = 0.05) -> None:
         """
         Load and train the DMP with a trajectory.
 
@@ -176,7 +199,6 @@ class DMPCartesian:
         self.tau = (len(positions)) * self.dt
         self.ts = np.arange(0, self.tau, self.dt)
         self.ts = self.ts[: len(positions)]
-        print(positions.shape, quaternions.shape, self.ts.shape)
         self.train(positions, quaternions, self.ts, self.tau)
         self.reset()
 
@@ -186,3 +208,15 @@ class DMPCartesian:
         #     return False
         # else:
         #     return True
+
+    @property
+    def g(self) -> tuple[np.ndarray, np.ndarray]:
+        return (self.position_dmp.gp, self.quaternion_dmp.go)
+
+    @g.setter
+    def g(self, new_goal_pose: tuple[np.ndarray, np.ndarray]) -> None:
+        goal_position = new_goal_pose[0]
+        goal_quaternion = new_goal_pose[1]
+
+        self.position_dmp.gp = goal_position
+        self.quaternion_dmp.go = goal_quaternion

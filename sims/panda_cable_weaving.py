@@ -65,7 +65,7 @@ class MjSim(BaseSim):
             "o2": {"name": "task_board/wire_washer_1", "dir": "ccw"},
         }
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
         # self.tasks = [self.spin, self.weaving]
 
         load_keyframe(self.model, self.data, "unnamed_model/s0_1", self.keyframe_path)
@@ -224,7 +224,7 @@ class MjSim(BaseSim):
             T = self.opp4(z_height, T_init=T)
             traj[f"opp4_{i}"] = T
             if i <= N_SPEC - 2:
-                o_next_name = self.spec[f"o{i+1}"]["name"]
+                o_next_name = self.spec[f"o{i + 1}"]["name"]
                 phi = self.angle_to_next_alignment(i, o_name, o_next_name, T_init=T)
                 T = self.rotate_about(o_name, o_dir, phi, T_init=T)
                 for j, Ti in enumerate(T):
@@ -272,7 +272,7 @@ class MjSim(BaseSim):
 
             if i <= N_SPEC - 2:
                 # rotate about the obstacle until the gripper is aligned with the new
-                o_next_name = self.spec[f"o{i+1}"]["name"]
+                o_next_name = self.spec[f"o{i + 1}"]["name"]
                 phi = self.angle_to_next_alignment(i, o_name, o_next_name, T_init=T)
                 T = self.rotate_about(o_name, o_dir, phi, T_init=T)
                 for Ti in T:

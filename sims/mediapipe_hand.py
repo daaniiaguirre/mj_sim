@@ -34,7 +34,7 @@ class MjSim(BaseSim):
 
         # self.tasks = []
         # self.tasks = [self.spin]
-        self.tasks = [self.stop]
+        self.threads = [self.stop]
 
         self.begin = False
 

@@ -19,7 +19,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def build_body(self, spec: mj.MjSpec) -> mj.MjSpec:
         body = spec.worldbody.add_body(name="testing", pos=[0, 0, 0.5])

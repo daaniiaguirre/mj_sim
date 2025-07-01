@@ -34,7 +34,7 @@ class MjSim(BaseSim):
         self.sh_l = ShadowHand(self.model, self.data, type=ShadowHand.Type.LEFT)
         # self.cam = Camera(self.model, self.data)
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
     def init(self):
         # Root path

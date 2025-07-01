@@ -19,7 +19,7 @@ class MjSim(BaseSim):
 
         self._model, self._data = self.init()
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
 
         print(self.data.joint(0))
 

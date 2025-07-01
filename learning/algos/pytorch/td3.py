@@ -1,159 +1,180 @@
 import copy
-import itertools
-from typing import Tuple
+from typing import Dict, Tuple
 
-import gym
-import gymnasium
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from skrl.agents.torch.ddpg import DDPG, DDPG_DEFAULT_CONFIG
-from skrl.agents.torch.ppo import PPO, PPO_DEFAULT_CONFIG
-from skrl.agents.torch.td3 import TD3, TD3_DEFAULT_CONFIG
-from skrl.envs.torch import load_isaacgym_env_preview4, wrap_env
-from skrl.memories.torch import RandomMemory
 
-# Import the skrl components to build the RL system
-from skrl.models.torch import DeterministicMixin, GaussianMixin, Model
-from skrl.resources.noises.torch import GaussianNoise, OrnsteinUhlenbeckNoise
-from skrl.resources.preprocessors.torch import RunningStandardScaler
-from skrl.resources.schedulers.torch import KLAdaptiveRL
-from skrl.trainers.torch import SequentialTrainer
-from skrl.utils import postprocessing, set_seed
-
-from learning.algos.pytorch.IBRL import IBRL
+from utils.cfg import Cfg, TD3Cfg
 
 
-class DeterministicActor(DeterministicMixin, Model):
+class TD3(nn.Module):
+    """
+    Twin Delayed Deep Deterministic Policy Gradient (TD3) implementation.
+    """
+
     def __init__(
         self,
-        observation_space,
-        action_space,
-        device,
-        clip_actions=False,
-        dropout_rate=0.3,
+        obs_dim: int,
+        action_dim: int,
+        cfg: TD3Cfg,
+        # hidden_sizes: Tuple[int, ...] = (256, 256),
+        # device: str = "cpu",
+        # actor_lr: float = 3e-4,
+        # critic_lr: float = 3e-4,
+        # gamma: float = 0.99,
+        # tau: float = 0.005,
+        # policy_noise: float = 0.2,
+        # noise_clip: float = 0.5,
+        # policy_delay: int = 2,
     ):
-        Model.__init__(self, observation_space, action_space, device)
-        DeterministicMixin.__init__(self, clip_actions)
+        super(TD3, self).__init__()
 
-        self.net = nn.Sequential(
-            nn.Linear(self.num_observations, 256),
-            nn.ELU(),
-            nn.Linear(256, 256),
-            nn.ELU(),
-            nn.Linear(256, 256),
-            nn.Dropout(dropout_rate),
-            nn.ELU(),
-            nn.Linear(256, 256),
-            nn.ELU(),
-            nn.Dropout(dropout_rate),
-            nn.Linear(256, self.num_actions),
+        self.obs_dim = obs_dim
+        self.action_dim = action_dim
+        # self.hidden_sizes = cfg.policy_hidden_layer_sizes
+        self.device = cfg.device
+        self.gamma = cfg.discounting
+        self.tau = cfg.tau
+        self.policy_noise = cfg.policy_noise
+        self.noise_clip = cfg.noise_clip
+        self.policy_delay = cfg.policy_delay
+
+        # Actor network
+        self.actor = self._build_network(
+            obs_dim,
+            action_dim,
+            cfg.policy_hidden_layer_sizes,
+            output_activation=nn.Tanh(),
         )
-        # self.net = nn.Sequential(
-        #     nn.Linear(self.num_observations, 64),
-        #     nn.Dropout(dropout_rate),
-        #     # nn.ReLU(),
-        #     nn.ELU(),
-        #     nn.Linear(64, 32),
-        #     nn.Dropout(dropout_rate),
-        #     # nn.ReLU(),
-        #     nn.ELU(),
-        #     nn.Linear(32, self.num_actions),
-        # )
+        self.actor_target = copy.deepcopy(self.actor)
 
-    def compute(self, inputs, role):
-        return self.net(inputs["states"]), {}
+        # Twin critics
+        self.critic1 = self._build_network(
+            obs_dim + action_dim, 1, cfg.value_hidden_layer_sizes
+        )
+        self.critic2 = self._build_network(
+            obs_dim + action_dim, 1, cfg.value_hidden_layer_sizes
+        )
+        self.critic1_target = copy.deepcopy(self.critic1)
+        self.critic2_target = copy.deepcopy(self.critic2)
 
+        # Optimizers
+        self.actor_optimizer = torch.optim.Adam(
+            self.actor.parameters(), lr=cfg.actor_lr
+        )
+        self.critic1_optimizer = torch.optim.Adam(
+            self.critic1.parameters(), lr=cfg.critic_lr
+        )
+        self.critic2_optimizer = torch.optim.Adam(
+            self.critic2.parameters(), lr=cfg.critic_lr
+        )
 
-class Critic(DeterministicMixin, Model):
-    def __init__(
+        # Freeze target networks
+        for param in self.actor_target.parameters():
+            param.requires_grad = False
+        for param in self.critic1_target.parameters():
+            param.requires_grad = False
+        for param in self.critic2_target.parameters():
+            param.requires_grad = False
+
+        self.to(self.device)
+        self.total_it = 0
+
+    def _build_network(
         self,
-        observation_space,
-        action_space,
-        device,
-        clip_actions=False,
-        dropout_rate=0.3,
-    ):
-        Model.__init__(self, observation_space, action_space, device)
-        DeterministicMixin.__init__(self, clip_actions)
+        input_dim: int,
+        output_dim: int,
+        hidden_sizes: Tuple[int, ...],
+        output_activation: nn.Module = None,
+    ) -> nn.Sequential:
+        layers = []
+        prev_size = input_dim
+        for size in hidden_sizes:
+            layers.append(nn.Linear(prev_size, size))
+            layers.append(nn.ReLU())
+            prev_size = size
+        layers.append(nn.Linear(prev_size, output_dim))
+        if output_activation is not None:
+            layers.append(output_activation)
+        return nn.Sequential(*layers)
 
-        self.net = nn.Sequential(
-            nn.Linear(self.num_observations + self.num_actions, 256),
-            nn.ELU(),
-            nn.Linear(256, 256),
-            nn.ELU(),
-            nn.Linear(256, 256),
-            nn.Dropout(dropout_rate),
-            nn.ELU(),
-            nn.Linear(256, 256),
-            nn.ELU(),
-            nn.Dropout(dropout_rate),
-            nn.Linear(256, 1),
-        )
-        # self.net = nn.Sequential(
-        #     nn.Linear(self.num_observations + self.num_actions, 64),
-        #     nn.Dropout(dropout_rate),
-        #     # nn.ReLU(),
-        #     nn.ELU(),
-        #     nn.Linear(64, 32),
-        #     nn.Dropout(dropout_rate),
-        #     # nn.ReLU(),
-        #     nn.ELU(),
-        #     nn.Linear(32, 1),
-        # )
+    def forward(self, obs: torch.Tensor) -> torch.Tensor:
+        """Forward pass for actor network."""
+        return self.actor(obs)
 
-    def compute(self, inputs, role):
-        return self.net(
-            torch.cat([inputs["states"], inputs["taken_actions"]], dim=1)
-        ), {}
+    def get_action(
+        self, obs: torch.Tensor, deterministic: bool = False
+    ) -> torch.Tensor:
+        """Get action from policy with optional exploration noise."""
+        with torch.no_grad():
+            action = self.actor(obs)
+            if not deterministic:
+                action += torch.randn_like(action) * self.policy_noise
+                action = torch.clamp(action, -1.0, 1.0)
+            return action
 
+    def update(self, batch: Dict[str, torch.Tensor]) -> Dict[str, float]:
+        """Update TD3 networks using a batch of transitions."""
+        obs = batch["observation"]
+        actions = batch["action"]
+        next_obs = batch["next_observation"]
+        rewards = batch["reward"]
+        dones = batch["done"]
 
-def get_td3(
-    env,
-    env_name,
-    device,
-    checkpoint_interval: int = 10_000,
-    save_dir: str = "learning/data/td3/",
-    exp_name: str = "test",
-) -> Tuple[dict, dict]:
-    # TD3 requires 6 models, visit its documentation for more details
-    # https://skrl.readthedocs.io/en/latest/modules/skrl.agents.td3.html#spaces-and-models
-    models_td3 = {}
-    models_td3["policy"] = DeterministicActor(
-        env.observation_space, env.action_space, device, clip_actions=True
-    )
-    models_td3["target_policy"] = DeterministicActor(
-        env.observation_space, env.action_space, device, clip_actions=True
-    )
-    models_td3["critic_1"] = Critic(env.observation_space, env.action_space, device)
-    models_td3["critic_2"] = Critic(env.observation_space, env.action_space, device)
-    models_td3["target_critic_1"] = Critic(
-        env.observation_space, env.action_space, device
-    )
-    models_td3["target_critic_2"] = Critic(
-        env.observation_space, env.action_space, device
-    )
+        self.total_it += 1
 
-    # Initialize the models' parameters (weights and biases) using a Gaussian distribution
-    for model in models_td3.values():
-        model.init_parameters(method_name="normal_", mean=0.0, std=0.1)
+        with torch.no_grad():
+            # Target policy smoothing
+            noise = (torch.randn_like(actions) * self.policy_noise).clamp(
+                -self.noise_clip, self.noise_clip
+            )
+            next_actions = (self.actor_target(next_obs) + noise).clamp(-1.0, 1.0)
 
-    # Configure and instantiate the agent.
-    # https://skrl.readthedocs.io/en/latest/modules/skrl.agents.td3.html#configuration-and-hyperparameters
-    cfg_td3 = TD3_DEFAULT_CONFIG.copy()
-    cfg_td3["exploration"]["noise"] = GaussianNoise(0, 0.1, device=device)
-    cfg_td3["smooth_regularization_noise"] = GaussianNoise(0, 0.1, device=device)
-    cfg_td3["smooth_regularization_clip"] = 0.1
-    cfg_td3["gradient_steps"] = 1
-    cfg_td3["batch_size"] = 256  # 512
-    cfg_td3["random_timesteps"] = 0
-    cfg_td3["learning_starts"] = 5000  # 30000
-    # logging to TensorBoard and write checkpoints each 25 and 1000 timesteps respectively
-    cfg_td3["experiment"]["write_interval"] = 50
-    cfg_td3["experiment"]["checkpoint_interval"] = checkpoint_interval
-    cfg_td3["experiment"]["wandb"] = True
-    cfg_td3["experiment"]["wandb_kwargs"]["project"] = env_name
-    cfg_td3["experiment"]["directory"] = save_dir
-    cfg_td3["experiment"]["experiment_name"] = exp_name
-    return models_td3, cfg_td3
+            # Compute target Q values
+            target_q1 = self.critic1_target(torch.cat([next_obs, next_actions], dim=1))
+            target_q2 = self.critic2_target(torch.cat([next_obs, next_actions], dim=1))
+            target_q = torch.min(target_q1, target_q2)
+            target_q = rewards + (1 - dones) * self.gamma * target_q
+
+        # Update critics
+        current_q1 = self.critic1(torch.cat([obs, actions], dim=1))
+        current_q2 = self.critic2(torch.cat([obs, actions], dim=1))
+        critic1_loss = F.mse_loss(current_q1, target_q)
+        critic2_loss = F.mse_loss(current_q2, target_q)
+
+        self.critic1_optimizer.zero_grad()
+        critic1_loss.backward()
+        self.critic1_optimizer.step()
+
+        self.critic2_optimizer.zero_grad()
+        critic2_loss.backward()
+        self.critic2_optimizer.step()
+
+        # Delayed policy updates
+        actor_loss = None
+        if self.total_it % self.policy_delay == 0:
+            # Update actor
+            actor_loss = -self.critic1(torch.cat([obs, self.actor(obs)], dim=1)).mean()
+
+            self.actor_optimizer.zero_grad()
+            actor_loss.backward()
+            self.actor_optimizer.step()
+
+            # Update target networks
+            self._soft_update(self.actor_target, self.actor)
+            self._soft_update(self.critic1_target, self.critic1)
+            self._soft_update(self.critic2_target, self.critic2)
+
+        return {
+            "critic1_loss": critic1_loss.item(),
+            "critic2_loss": critic2_loss.item(),
+            "actor_loss": actor_loss.item() if actor_loss is not None else 0.0,
+        }
+
+    def _soft_update(self, target: nn.Module, source: nn.Module):
+        """Soft update target network parameters."""
+        for target_param, source_param in zip(target.parameters(), source.parameters()):
+            target_param.data.copy_(
+                self.tau * source_param.data + (1.0 - self.tau) * target_param.data
+            )

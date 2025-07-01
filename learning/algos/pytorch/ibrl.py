@@ -1,21 +1,25 @@
 import copy
 import math
-from typing import Dict, Sequence
+from dataclasses import dataclass, field
+from typing import Dict, Sequence, Union
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import tyro
+from brax import envs
 from torch import optim
 
-from learning.algos.pytorch.ppo import PPO
-from diffusion_policy.
-from utils.cfg import Cfg
+# from learning.algos.pytorch.ppo import PPO
+from learning.algos.pytorch.td3 import TD3
+from learning.envs.humanoid_running import HumanoidRunning
+from utils.cfg import Cfg, IBRLCfg, PPOCfg, TD3Cfg
 
 
 class IBRLAgent(nn.Module):
     """IBRL Agent with similar structure to PPO but with IBRL-specific components."""
 
-    def __init__(self, rl_policy: nn.Module, il_policy: nn.Module, cfg: Cfg):
+    def __init__(self, rl_policy: nn.Module, il_policy: nn.Module, cfg: IBRLCfg):
         super(IBRLAgent, self).__init__()
 
         self.rl_policy = rl_policy
@@ -48,18 +52,11 @@ class IBRLAgent(nn.Module):
             cfg.policy_hidden_layer_sizes[0], device=self.device
         )
 
-        if all(hasattr(self.cfg, attr) for attr in ["name", "date"]):
-            self.soft_update_beta = cfg.soft_update_beta
-            self.policy_delay = cfg.policy_delay
-            self.smooth_noise = cfg.smooth_noise
-            self.smooth_clip = cfg.smooth_clip
-            self.polyak = cfg.polyak
-        else:
-            self.soft_update_beta = 0.2
-            self.policy_delay = 2
-            self.smooth_noise = 0.1
-            self.smooth_clip = 0.1
-            self.polyak = 0.005
+        self.soft_update_beta = self.cfg.soft_update_beta
+        self.policy_delay = self.cfg.policy_delay
+        self.smooth_noise = self.cfg.smooth_noise
+        self.smooth_clip = self.cfg.smooth_clip
+        self.polyak = self.cfg.polyak
 
         # Hyperparameters
         self.entropy_cost = cfg.entropy_cost
@@ -205,9 +202,22 @@ class IBRLAgent(nn.Module):
 
 
 if __name__ == "__main__":
+    cfg = IBRLCfg(
+        env_name="humanoid_running",
+        rl_config=TD3Cfg(env_name="humanoid_running"),
+        il_config=TD3Cfg(env_name="humanoid_running"),
+    )
 
-    rl_policy = PPO()
-    # rl_policy = TD3()
-    il_policy = DP()
+    envs.register_environment(cfg.env_name, HumanoidRunning)
+    env: HumanoidRunning = envs.get_environment(
+        cfg.env_name,
+        backend=cfg.backend,
+    )
 
-    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=, cfg=)
+    rl_policy = TD3(
+        obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg.rl_config
+    )
+    il_policy = TD3(
+        obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg.il_config
+    )
+    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg)

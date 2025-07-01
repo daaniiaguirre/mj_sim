@@ -141,7 +141,7 @@ class MjSim(BaseSim):
             -1.29995739e-05,
         ]
 
-        self.tasks = [self.spin]
+        self.threads = [self.spin]
         self.data.qpos = self.q0
 
         q = [

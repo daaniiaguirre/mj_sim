@@ -287,23 +287,6 @@ def calculate_rotation_between_vectors(
     return r.as_matrix()
 
 
-def npq2np(npq: quaternion.quaternion) -> np.ndarray:
-    """
-    Convert a numpy quaternion to a numpy array.
-
-    Parameters
-    ----------
-    npq : np.quaternion
-        A quaternion from the numpy.quaternion library.
-
-    Returns
-    -------
-    np.ndarray
-        A numpy array with 4 elements representing the quaternion (w, x, y, z).
-    """
-    return np.array([npq.w, npq.x, npq.y, npq.z])
-
-
 def rotate_vector_2d(vector: Tuple[float, float], angle: float) -> np.ndarray:
     """
     Rotate a 2D vector by a given angle in radians.
@@ -1001,3 +984,56 @@ def homotopy_class(F: Callable[[complex], complex], points: np.ndarray):
 
     I, I_e = cint(F, C, dC, t_start, t_end)
     return I, I_e
+
+
+def rotation_from_z_axis(z_axis: np.ndarray) -> np.ndarray:
+    """
+    Generate a valid rotation matrix from a given z-axis vector.
+
+    This function constructs a right-handed orthonormal rotation matrix where the
+    z-axis aligns with the input vector. The remaining x and y axes are computed
+    such that they are perpendicular to z and to each other, forming a valid 3D
+    rotation matrix.
+
+    Parameters
+    ----------
+    z_axis : np.ndarray
+        The desired z-axis direction as a 1D array of shape (3,).
+        Does not need to be normalized (zero-length vectors are invalid).
+
+    Returns
+    -------
+    np.ndarray
+        A 3x3 rotation matrix where the third column is the normalized `z_axis`,
+        and the first two columns form an orthonormal basis with it.
+
+    Notes
+    -----
+    - The input `z_axis` must be a non-zero vector.
+    - If `z_axis` is parallel to the world-up vector `[0, 1, 0]`, the function
+      automatically switches to `[1, 0, 0]` for robustness.
+    - The rotation around the z-axis is not uniquely constrained; the choice of
+      x and y axes depends on the cross-product with the world-up vector.
+
+    Examples
+    --------
+    >>> z_axis = np.array([1, 0, 0])
+    >>> R = rotation_from_z_axis(z_axis)
+    >>> R[:, 2]  # Third column matches normalized z_axis
+    array([1., 0., 0.])
+    """
+    z = z_axis / np.linalg.norm(z_axis)  # Normalize z
+
+    # Choose a temporary up vector (world-up [0,1,0] unless z is parallel)
+    up = np.array([0, 1, 0])
+    if np.allclose(np.abs(np.dot(z, up)), 1.0):  # If z is parallel to up
+        up = np.array([1, 0, 0])  # Use another axis
+
+    x = np.cross(up, z)
+    x = x / np.linalg.norm(x)  # Normalize x
+
+    y = np.cross(z, x)  # y is already normalized (since z and x are orthonormal)
+
+    # Construct the rotation matrix
+    R = np.column_stack((x, y, z))
+    return R

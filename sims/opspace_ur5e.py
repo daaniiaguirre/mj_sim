@@ -33,7 +33,7 @@ class MjSim(BaseSim):
         # give the robot the opspace controller
         self.ur5e.controller = OpSpace(self.ur5e)
 
-        self.tasks = [self.move]
+        self.threads = [self.move]
 
     def init(self) -> Tuple[mj.MjModel, mj.MjData]:
         # root

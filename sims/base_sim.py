@@ -49,7 +49,8 @@ class BaseSim(ABC):
     def __init__(self) -> None:
         self._control_loop_warning_issued = False
         self._keyboard_callback_warning_issued = False
-        self.tasks: List[Callable] = []
+        self.threads: List[Callable] = []
+        self._scene = None
 
     @property
     @abstractmethod
@@ -86,6 +87,14 @@ class BaseSim(ABC):
             An object representing the static model of the system and overall MuJoCo simulation.
         """
         raise NotImplementedError("property 'model' must be implemented in robot.")
+
+    @property
+    def scene(self) -> mj.MjvScene:
+        assert self._scene is not None, (
+            "scene attribute is None, likely due to no scene being defined in viewer loop. "
+            "Ensure this attribute is not accessed before viewer."
+        )
+        return self._scene
 
     def control_loop(self) -> None:
         """
@@ -146,6 +155,7 @@ class BaseSim(ABC):
         limit_cycle_time: bool = True,
         show_left_ui: bool = True,
         show_right_ui: bool = True,
+        dyn: bool = True,
     ) -> None:
         """
         Run the main simulation loop with or without the MuJoCo viewer.
@@ -167,14 +177,14 @@ class BaseSim(ABC):
         """
 
         # create SimSync objects for each task
-        sim_syncs = [SimSync() for _ in range(len(self.tasks))]
+        sim_syncs = [SimSync() for _ in range(len(self.threads))]
 
         threads = [
             Thread(
                 target=tgt,
                 args=(ss,),
             )
-            for tgt, ss in zip(self.tasks, sim_syncs)
+            for tgt, ss in zip(self.threads, sim_syncs)
         ]
 
         for i, t in enumerate(threads):
@@ -224,13 +234,9 @@ class BaseSim(ABC):
             viewer.cam.lookat = self.model.stat.center
             viewer.cam.distance = self.model.stat.extent
 
-            # pos="1.237 -0.308 1.343" xyaxes="-0.057 0.998 -0.000 0.022 0.001 1.000"
+            self._scene = viewer.user_scn
 
-            # viewer.opt.frame = mj.mjtFrame.mjFRAME_BODY
-            # print(self.model.vis.scale.framelength)
-            # self.model.vis.scale.framelength = 2
-            # self.model.vis.scale.framewidth = 0.1
-            # print(self.model.vis.scale.framelength)
+            print(f"{self._scene=}")
 
             while viewer.is_running():
                 step_start = time.time()
@@ -251,8 +257,16 @@ class BaseSim(ABC):
                 for i, ss in enumerate(sim_syncs):
                     ss.can_step.acquire()
 
-                # step simulation one time step
-                mj.mj_step(self.model, self.data)
+                if dyn:
+                    # step simulation one time step
+                    mj.mj_step(self.model, self.data)
+                else:
+                    # The minimal function call required to get updated frame transforms is
+                    # mj_kinematics. An extra call to mj_comPos is required for updated Jacobians.
+                    mj.mj_kinematics(self.model, self.data)
+                    mj.mj_comPos(self.model, self.data)
+                    if self.model.neq > 0:
+                        mj.mj_makeConstraint(self.model, self.data)
 
                 # we now wait for all the threads to reach the point
                 # where they have all stepped and released their
