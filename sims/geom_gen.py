@@ -12,6 +12,7 @@ from dm_control import mjcf
 from robots.base_robot import BaseRobot
 from sims import BaseSim
 from sims.base_sim import SimSync
+from utils import draw
 from utils.mj import (
     ObjType,
     RobotInfo,
@@ -76,48 +77,48 @@ class MjSim(BaseSim):
             point2,
         )
 
-    def frame(
-        self, scene: mj.MjvScene, T: sm.SE3, scale: float = 0.1, name: str = "test"
-    ) -> None:
-        # def add_arrow(scene, from_, to, radius=0.03, rgba=[0.2, 0.2, 0.6, 1]):
-        """Add an arrow to the scene."""
-        red = np.array([1, 0, 0, 1])
-        green = np.array([0, 1, 0, 1])
-        blue = np.array([0, 0, 1, 1])
+    # def frame(
+    #     self, scene: mj.MjvScene, T: sm.SE3, scale: float = 0.1, name: str = "test"
+    # ) -> None:
+    #     # def add_arrow(scene, from_, to, radius=0.03, rgba=[0.2, 0.2, 0.6, 1]):
+    #     """Add an arrow to the scene."""
+    #     red = np.array([1, 0, 0, 1])
+    #     green = np.array([0, 1, 0, 1])
+    #     blue = np.array([0, 0, 1, 1])
 
-        for i, color in enumerate([red, green, blue]):
-            scene.geoms[scene.ngeom].category = mj.mjtCatBit.mjCAT_STATIC
-            mj.mjv_initGeom(
-                geom=scene.geoms[scene.ngeom],
-                type=mj.mjtGeom.mjGEOM_ARROW,
-                size=np.zeros(3),
-                pos=np.zeros(3),
-                mat=np.zeros(9),
-                rgba=np.asarray(color).astype(np.float32),
-            )
-            mj.mjv_connector(
-                geom=scene.geoms[scene.ngeom],
-                type=mj.mjtGeom.mjGEOM_ARROW,
-                width=scale / 20,
-                from_=T.t,
-                to=T.t + T.R[:, i] * scale,
-            )
-            scene.ngeom += 1
+    #     for i, color in enumerate([red, green, blue]):
+    #         scene.geoms[scene.ngeom].category = mj.mjtCatBit.mjCAT_STATIC
+    #         mj.mjv_initGeom(
+    #             geom=scene.geoms[scene.ngeom],
+    #             type=mj.mjtGeom.mjGEOM_ARROW,
+    #             size=np.zeros(3),
+    #             pos=np.zeros(3),
+    #             mat=np.zeros(9),
+    #             rgba=np.asarray(color).astype(np.float32),
+    #         )
+    #         mj.mjv_connector(
+    #             geom=scene.geoms[scene.ngeom],
+    #             type=mj.mjtGeom.mjGEOM_ARROW,
+    #             width=scale / 20,
+    #             from_=T.t,
+    #             to=T.t + T.R[:, i] * scale,
+    #         )
+    #         scene.ngeom += 1
 
-        geom = scene.geoms[scene.ngeom]
-        mujoco.mjv_initGeom(
-            geom,
-            type=mujoco.mjtGeom.mjGEOM_LABEL,
-            size=np.array([0.2, 0.2, 0.2]),  # label_size
-            pos=T.t
-            + np.array(
-                [0.01, 0.01, 0.01]
-            ),  # lebel position, here is 1 meter above the root joint
-            mat=T.R.flatten(),  # label orientation, here is no rotation
-            rgba=np.array([0.1, 0.1, 0.1, 1]),  # invisible
-        )
-        geom.label = name  # receive string input only
-        scene.ngeom += 1
+    #     geom = scene.geoms[scene.ngeom]
+    #     mujoco.mjv_initGeom(
+    #         geom,
+    #         type=mujoco.mjtGeom.mjGEOM_LABEL,
+    #         size=np.array([0.2, 0.2, 0.2]),  # label_size
+    #         pos=T.t
+    #         + np.array(
+    #             [0.01, 0.01, 0.01]
+    #         ),  # lebel position, here is 1 meter above the root joint
+    #         mat=T.R.flatten(),  # label orientation, here is no rotation
+    #         rgba=np.array([0.1, 0.1, 0.1, 1]),  # invisible
+    #     )
+    #     geom.label = name  # receive string input only
+    #     scene.ngeom += 1
 
     def spin(self, ss: SimSync):
         while True:
@@ -126,7 +127,7 @@ class MjSim(BaseSim):
     def key_callback(self, key: int):
         if key is glfw.KEY_SPACE:
             T_w_ball = get_pose(self.model, self.data, "prop", obj_type=ObjType.BODY)
-            self.frame(
+            draw.frame(
                 self.scene,
                 T=T_w_ball,
                 # point1=T_w_ball.t,
