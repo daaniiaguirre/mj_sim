@@ -99,7 +99,7 @@ class MjSim(BaseSim):
         # )
 
         # pose of housing
-        T_w_housing = self.get_T_w_housing()
+        T_w_housing = self.get_T_w_housing() @ sm.SE3.Tx(0.02)
 
         # pick up dmp etc.
         (
@@ -108,7 +108,7 @@ class MjSim(BaseSim):
             self.info_housing_pick_down,
         ) = self._dmp(
             self.housing_pick_up_traj_down,
-            new_start=sm.SE3.Tz(0.2) @ self.housing_pick_up_traj_down[0],
+            new_start=sm.SE3.Tz(0.1) @ self.housing_pick_up_traj_down[0],
             new_goal=make_tf(
                 pos=(sm.SE3.Tz(0.03) @ T_w_housing).t,
                 ori=self.housing_pick_up_traj_down[-1].R,
@@ -121,11 +121,9 @@ class MjSim(BaseSim):
             self.info_housing_pick_up,
         ) = self._dmp(
             self.housing_pick_up_traj_up,
-            new_start=sm.SE3.Tz(0.4) @ self.housing_pick_up_traj_up[0],
-            new_goal=make_tf(
-                pos=T_w_housing.t,
-                ori=self.housing_pick_up_traj_up[-1].R,
-            ),
+            new_start=get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
+            new_goal=sm.SE3.Tz(0.1)
+            @ get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
         )
 
         with open("data/tmp/dmp_tmp.json", "w") as f:
@@ -863,8 +861,8 @@ class MjSim(BaseSim):
 
         # self.traj_housing_pick_up = [self.traj_housing_pick_up[0]]
 
-        for i, T in enumerate(self.traj_housing_pick_down):
-            draw.frame(self.scene, T, name=f"1_{i}")
+        # for i, T in enumerate(self.traj_housing_pick_down):
+        #     draw.frame(self.scene, T, name=f"1_{i}")
 
         for i, T in enumerate(self.traj_housing_pick_down):
             print(f"{i}/{len(self.traj_housing_pick_down)}")
@@ -878,11 +876,12 @@ class MjSim(BaseSim):
 
         sleep(0.5, ss, self.model)
 
-        for i, T in enumerate(self.traj_housing_pick_up):
+        for i, T in enumerate(self.traj_housing_pick_down[::-1]):
             draw.frame(self.scene, T, name=f"2_{i}")
 
-        for i, T in enumerate(self.traj_housing_pick_down):
-            print(f"{i}/{len(self.traj_housing_pick_down)}")
+        for i, T in enumerate(self.traj_housing_pick_down[::-1]):
+            # for i, T in enumerate(self.traj_housing_pick_up):
+            print(f"{i}/{len(self.traj_housing_pick_up)}")
             # execute the site poses using the mocap
             self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
             # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
