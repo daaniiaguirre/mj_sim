@@ -101,7 +101,8 @@ class MjSim(BaseSim):
         )
 
         # pose of housing
-        T_w_housing = self.get_T_w_housing() @ sm.SE3.Tx(0.02)
+        T_w_housing = self.get_T_w_housing() @ sm.SE3.Tx(0)
+        # T_w_housing = self.get_T_w_housing() @ sm.SE3.Tx(0.02)
 
         # pick up dmp etc.
         (
@@ -499,9 +500,9 @@ class MjSim(BaseSim):
 
     def close_mf(self, hand: str = "rh") -> None:
         self.data.actuator(f"{hand}_FF").ctrl = 0
-        self.data.actuator(f"{hand}_MF").ctrl = 1.5
+        self.data.actuator(f"{hand}_MF").ctrl = 1.57
         self.data.actuator(f"{hand}_RF").ctrl = 0
-        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.5
+        self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.55
 
     def _pick_up_cable(self, ss: SimSync) -> None:
         # ---------------------------------------------------------------------------
@@ -998,11 +999,11 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
-            # save_keyframe(self.model, self.data, "x0", "keyframes/dmp_th_2_5")
             self.start = True
 
         if key is glfw.KEY_PERIOD:
-            self.begin = True
+            save_keyframe(self.model, self.data, "x0", "keyframes/dmp_th_3_10")
+            # self.begin = True
 
 
 if __name__ == "__main__":

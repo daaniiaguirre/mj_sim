@@ -102,36 +102,44 @@ class MjSim(BaseSim):
 
         # pose of housing
         T_w_housing = self.get_T_w_housing() @ sm.SE3.Tx(0.02)
+        T_w_module = self.get_T_w_module() @ sm.SE3.Tx(0.02)
+        T_w_tip = self.get_cable_segment_pose(5)
 
         # pick up dmp etc.
         (
-            self.dmp_housing_pick_down,
-            self.traj_housing_pick_down,
-            self.info_housing_pick_down,
+            self.dmp_module_hold,
+            self.traj_module_hold,
+            self.info_module_hold,
         ) = self._dmp(
             self.housing_pick_up_traj_down,
-            new_start=sm.SE3.Tz(0.1) @ self.housing_pick_up_traj_down[0],
+            new_start=get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
+            # new_start=sm.SE3.Tz(0.1) @ self.housing_pick_up_traj_down[0],
             new_goal=make_tf(
-                pos=(sm.SE3.Tz(0.03) @ T_w_housing).t,
+                pos=(sm.SE3.Tz(0.03) @ T_w_module).t,
                 ori=self.housing_pick_up_traj_down[-1].R,
             ),
         )
 
-        # (
-        #     self.dmp_cable_insert,
-        #     self.traj_cable_insert,
-        #     self.info_cable_insert,
-        # ) = self._dmp(
-        #     self.cable_pick_up_traj,
-        #     new_start=get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
-        #     new_goal=sm.SE3.Tz(0.1)
-        #     @ get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
-        # )
+        (
+            self.dmp_cable_pick_up,
+            self.traj_cable_pick_up,
+            self.info_cable_pick_up,
+        ) = self._dmp(
+            self.housing_pick_up_traj_down,
+            new_start=get_pose(self.model, self.data, "pinch_left", ObjType.SITE),
+            new_goal=make_tf(
+                pos=(sm.SE3.Tz(0.03) @ T_w_tip).t,
+                ori=self.housing_pick_up_traj_down[-1].R,
+                # ori=(self.housing_pick_up_traj_down[-1] @ sm.SE3.Rz(np.pi)).R,
+            ),
+        )
 
         with open("data/tmp/dmp_tmp.json", "w") as f:
-            json.dump(self.info_housing_pick_down, f)
+            json.dump(self.info_cable_pick_up, f)
 
-        set_pose(self.model, self.data, "debug_2", ObjType.BODY, make_tf())
+        # set_pose(self.model, self.data, "debug_2", ObjType.BODY, make_tf())
+
+        # set_pose(self.model, self.data, "han_200A_crimp_module/", ObjType.JOINT, )
 
     def _dmp(
         self,
@@ -448,7 +456,7 @@ class MjSim(BaseSim):
         scene.visual.global_.offheight = 2000
         scene.visual.global_.offwidth = 2000
 
-        keyframes = mj.MjSpec().from_file(str(_MJ_SIM / f"keyframes/{self.key_name}"))
+        keyframes = mj.MjSpec().from_file(str(_MJ_SIM / "keyframes/dmp_th_3_10"))
 
         key: mj.MjsKey = keyframes.keys[0]
 
@@ -482,7 +490,7 @@ class MjSim(BaseSim):
         # load in connector
 
         obj = mj.MjSpec().from_file(
-            str(_MJ_SIM / "assets/HARTING/han_200A_crimp_module.xml")
+            str(_MJ_SIM / "assets/HARTING/han_200A_crimp_module_big.xml")
         )
 
         obj_body: mj.MjsBody = obj.worldbody.first_body()
@@ -493,6 +501,15 @@ class MjSim(BaseSim):
         attachment_frame.attach_body(obj_body)
 
         m, d = scene.recompile(m, d)
+
+        # init pose for 200A crimp module:
+        T_w_module = [
+            [-0.9987, -3.598e-05, -0.05185, 0.6051],
+            [0.05185, -2.202e-05, -0.9987, -0.7428],
+            [3.479e-05, -1, 2.386e-05, 1.026],
+            [0, 0, 0, 1],
+        ]
+        set_pose(m, d, "han_200A_crimp_module/", ObjType.JOINT, sm.SE3(T_w_module))
 
         # Step once to compute poses
         mj.mj_step(m, d)
@@ -834,10 +851,32 @@ class MjSim(BaseSim):
     def get_T_w_housing(self) -> sm.SE3:
         return get_pose(self.model, self.data, "han_eco_mod_6/", ObjType.JOINT)
 
+    def get_T_w_module(self) -> sm.SE3:
+        return get_pose(self.model, self.data, "han_200A_crimp_module/", ObjType.JOINT)
+
     def move_left(self, ss: SimSync) -> None:
         # input()
         sleep(0.2, ss, self.model)
         # input()
+
+        # # for i, T in enumerate(self.traj_housing_pick_down[::-1]):
+        # #     draw.frame(self.scene, T, name=f"2_{i}")
+
+        # while not self.ready:
+        #     ss.step()
+
+        # T_w_wrist = self.mocap_left.T_world_base
+        # T_w_tip = self.get_T_w_tip()
+        # T_wrist_tip = T_w_wrist.inv() @ T_w_tip
+
+        T_w_wrist = self.mocap_left.T_world_base
+        T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+        T_wrist_site = T_w_wrist.inv() @ T_w_site
+
+        for T in self.traj_cable_pick_up:
+            draw.frame(self.scene, T)
+            self.mocap_left.move_l(T_wrist_site.inv() @ T, ss, velocity=0.5)
+            # self.mocap_left.move_l(T @ T_wrist_site.inv(), ss, velocity=0.5)
 
         # pre insertion pose
         # T_w_hole = get_pose(self.model, self.data, "hole", ObjType.SITE)
@@ -851,141 +890,121 @@ class MjSim(BaseSim):
         # for i, T in enumerate(self.cable_pick_up_traj):
         #     draw.frame(self.scene, T, name=f"2_{i}")
 
-        self.data.actuator("lh_TH_clamp").ctrl += 0.3
-        self.data.actuator("lh_FF").ctrl += 0.3
-        self.data.actuator("lh_MF").ctrl = self.data.actuator("lh_FF").ctrl - 0.3
-        self.data.actuator("lh_RF").ctrl = self.data.actuator("lh_FF").ctrl - 0.3
-        self.data.actuator("lh_LF").ctrl = self.data.actuator("lh_FF").ctrl - 0.3
+        # self.data.actuator("lh_TH_clamp").ctrl += 0.3
+        # self.data.actuator("lh_FF").ctrl += 0.3
+        # self.data.actuator("lh_MF").ctrl = self.data.actuator("lh_FF").ctrl - 0.3
+        # self.data.actuator("lh_RF").ctrl = self.data.actuator("lh_FF").ctrl - 0.3
+        # self.data.actuator("lh_LF").ctrl = self.data.actuator("lh_FF").ctrl - 0.3
 
-        while not self.ready:
-            ss.step()
+        # # move til completely inserted
+        # T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+        # T_w_hole = get_pose(self.model, self.data, "hole", ObjType.SITE)
+        # # -0.07 as for the hands and connector to not collide
+        # dt = np.abs((T_w_site.t - T_w_hole.t)[1]) - 0.07
 
-        T_w_wrist = self.mocap_left.T_world_base
-        T_w_tip = self.get_T_w_tip()
-        T_wrist_tip = T_w_wrist.inv() @ T_w_tip
-        T_w_hole = get_pose(self.model, self.data, "hole", ObjType.SITE)
+        # # final_dest = sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv())
 
-        T_start = T_w_tip
-        T_goal = make_tf(pos=T_w_hole.t + np.array([0, 0.1, 0]), ori=T_w_tip.R)
+        # # draw.frame(self.scene, final_dest, name="final dest")
 
-        Traj = ctraj(T_start, T_goal, 10)
+        # self.mocap_left.move_l(
+        #     sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv()), ss, velocity=0.5
+        # )
 
-        # print(f"{len(Traj)=}")
-        # print(f"{Traj=}")
+        # self.insert_done = True
 
-        for T in Traj:
-            # draw.frame(self.scene, T)
-            self.mocap_left.move_l(T @ T_wrist_tip.inv(), ss, velocity=0.5)
+        # # self.mocap_left.move_l()
 
-        # move til completely inserted
-        T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
-        T_w_hole = get_pose(self.model, self.data, "hole", ObjType.SITE)
-        # -0.07 as for the hands and connector to not collide
-        dt = np.abs((T_w_site.t - T_w_hole.t)[1]) - 0.07
+        # self.mocap_left.move_l(
+        #     sm.SE3.Tz(-0.3) @ self.mocap_left.T_world_base, ss, velocity=1
+        # )
 
-        # final_dest = sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv())
+        # self.open("lh")
+        # sleep(0.3, ss, self.model)
 
-        # draw.frame(self.scene, final_dest, name="final dest")
-
-        self.mocap_left.move_l(
-            sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv()), ss, velocity=0.5
-        )
-
-        self.insert_done = True
-
-        # self.mocap_left.move_l()
-
-        self.mocap_left.move_l(
-            sm.SE3.Tz(-0.3) @ self.mocap_left.T_world_base, ss, velocity=1
-        )
-
-        self.open("lh")
-        sleep(0.3, ss, self.model)
-
-        self.mocap_left.move_l(
-            sm.SE3.Tz(0.3) @ self.mocap_left.T_world_base, ss, velocity=1
-        )
+        # self.mocap_left.move_l(
+        #     sm.SE3.Tz(0.3) @ self.mocap_left.T_world_base, ss, velocity=1
+        # )
         while True:
             ss.step()
 
     def move_right(self, ss: SimSync) -> None:
         sleep(0.01, ss, self.model)
         # for T in self.pick_up_traj:
-        #     draw.frame(self.scene, T)
-        # for T in self.traj_housing_pick_up:
-        #     draw.frame(self.scene, T)
+        # #     draw.frame(self.scene, T)
+        # # for T in self.traj_housing_pick_up:
+        # #     draw.frame(self.scene, T)
 
-        # print(f"{len(self.traj_housing_pick_up)=}")
+        # # print(f"{len(self.traj_housing_pick_up)=}")
 
-        # if we assume that self.traj_housing_pick_up is the pose of the grasp site
+        # # if we assume that self.traj_housing_pick_up is the pose of the grasp site
 
-        while not self.start:
-            ss.step()
+        # while not self.start:
+        #     ss.step()
 
-        # set_pose(
-        #     self.model,
-        #     self.data,
-        #     "debug_1",
-        #     ObjType.BODY,
-        #     self.traj_housing_pick_down[0],
-        # )
-        # set_pose(
-        #     self.model,
-        #     self.data,
-        #     "debug_2",
-        #     ObjType.BODY,
-        #     self.traj_housing_pick_up[-1],
-        # )
+        # # set_pose(
+        # #     self.model,
+        # #     self.data,
+        # #     "debug_1",
+        # #     ObjType.BODY,
+        # #     self.traj_housing_pick_down[0],
+        # # )
+        # # set_pose(
+        # #     self.model,
+        # #     self.data,
+        # #     "debug_2",
+        # #     ObjType.BODY,
+        # #     self.traj_housing_pick_up[-1],
+        # # )
 
-        # self.traj_housing_pick_up = [self.traj_housing_pick_up[0]]
+        # # self.traj_housing_pick_up = [self.traj_housing_pick_up[0]]
+
+        # # for i, T in enumerate(self.traj_housing_pick_down):
+        # #     draw.frame(self.scene, T, name=f"1_{i}")
 
         # for i, T in enumerate(self.traj_housing_pick_down):
-        #     draw.frame(self.scene, T, name=f"1_{i}")
+        #     print(f"{i}/{len(self.traj_housing_pick_down)}")
+        #     # execute the site poses using the mocap
+        #     self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
+        #     # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
 
-        for i, T in enumerate(self.traj_housing_pick_down):
-            print(f"{i}/{len(self.traj_housing_pick_down)}")
+        # # grasp housing
+
+        # self.close_mf("rh")
+
+        # sleep(0.3, ss, self.model)
+
+        # while not self.insert_done:
+        #     ss.step()
+
+        # self.mocap_right.move_l(
+        #     sm.SE3.Tz(-0.3) @ self.mocap_right.T_world_base, ss, velocity=1
+        # )
+
+        # self.open("rh")
+        # sleep(0.3, ss, self.model)
+
+        # self.mocap_right.move_l(
+        #     sm.SE3.Tz(0.3) @ self.mocap_right.T_world_base, ss, velocity=1
+        # )
+
+        T_w_wrist = self.mocap_right.T_world_base
+        T_w_site = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
+        T_wrist_site = T_w_wrist.inv() @ T_w_site
+
+        for i, T in enumerate(self.traj_module_hold):
+            # for i, T in enumerate(self.traj_housing_pick_up):
+            draw.frame(self.scene, T)
+            print(f"{i}/{len(self.traj_module_hold)}")
             # execute the site poses using the mocap
-            self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
+            self.mocap_right.move_l(T @ T_wrist_site.inv(), ss, velocity=1)
+            # self.mocap_left.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
             # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
-
-        # grasp housing
 
         self.close_mf("rh")
-
-        sleep(0.3, ss, self.model)
-
-        # for i, T in enumerate(self.traj_housing_pick_down[::-1]):
-        #     draw.frame(self.scene, T, name=f"2_{i}")
-
-        for i, T in enumerate(self.traj_housing_pick_down[::-1]):
-            # for i, T in enumerate(self.traj_housing_pick_up):
-            print(f"{i}/{len(self.traj_housing_pick_down)}")
-            # execute the site poses using the mocap
-            self.mocap_right.move_l(T @ self.T_wrist_site.inv(), ss, velocity=1)
-            # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
-
-        # correct han eco mod 6 pose
-        T_w_hole = get_pose(self.model, self.data, "hole", ObjType.SITE)
-        T_w_new_hole = make_tf(pos=T_w_hole.t)
-        T_w_wrist = self.mocap_right.T_world_base
-        T_wrist_hole = T_w_wrist.inv() @ T_w_hole
-        self.mocap_right.move_l(T_w_new_hole @ T_wrist_hole.inv(), ss, velocity=0.5)
+        sleep(0.5, ss, self.model)
 
         self.ready = True
 
-        while not self.insert_done:
-            ss.step()
-
-        self.mocap_right.move_l(
-            sm.SE3.Tz(-0.3) @ self.mocap_right.T_world_base, ss, velocity=1
-        )
-
-        self.open("rh")
-        sleep(0.3, ss, self.model)
-
-        self.mocap_right.move_l(
-            sm.SE3.Tz(0.3) @ self.mocap_right.T_world_base, ss, velocity=1
-        )
         while True:
             ss.step()
 
@@ -1013,11 +1032,13 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
-            # save_keyframe(self.model, self.data, "x0", "keyframes/dmp_th_2_5")
-            self.start = True
+            # save_keyframe(self.model, self.data, "x0", "keyframes/dmp_th_3_10")
+            # self.start = True
 
         if key is glfw.KEY_PERIOD:
-            self.begin = True
+            print(
+                get_pose(self.model, self.data, "han_200A_crimp_module/", ObjType.JOINT)
+            )
 
 
 if __name__ == "__main__":

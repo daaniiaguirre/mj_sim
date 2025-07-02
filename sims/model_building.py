@@ -33,7 +33,7 @@ class MjSim(BaseSim):
         print(_HERE)
 
         obj = mj.MjSpec().from_file(
-            str(_HERE / "assets/HARTING/han_200A_crimp_module.xml")
+            str(_HERE / "assets/HARTING/han_200A_crimp_module_big.xml")
         )
 
         b: mj.MjsBody = obj.worldbody.first_body()
@@ -41,6 +41,17 @@ class MjSim(BaseSim):
         f = scene.worldbody.add_frame(pos=[0, 0, 0.05])
         b.add_freejoint()
         f.attach_body(b)
+
+        scene.worldbody.add_body(name="dummy_cable", pos=[0.03, 0, 0.01]).add_geom(
+            name="dummy_cable",
+            type=mj.mjtGeom.mjGEOM_CAPSULE,
+            size=[0.012, 0.012, 0.012],
+            rgba=[0.2, 0.2, 0.2, 1],
+            mass=0.001,
+            friction=[0.3, 0.3, 0.3],
+            solref=[0.0000001, 1],
+            condim=4,
+        )
 
         m = scene.compile()
         d = mj.MjData(m)
