@@ -44,7 +44,7 @@ class MjSim(BaseSim):
         self._model, self._data = self.init()
 
         # self.threads = []
-        self.threads = [self.move_left, self.spin]
+        self.threads = [self.move_left, self.spin, self.move_right]
         # self.threads = [self.move_right, self.move_left]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
@@ -739,6 +739,8 @@ class MjSim(BaseSim):
 
         self.open("rh")
 
+        return
+
         # move to init
         self.mocap_right.move_l(
             sm.SE3.Tz(0.4) @ self.mocap_right.T_world_base @ sm.SE3.Ry(-np.pi / 2),
@@ -807,7 +809,7 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
-            save_keyframe(self.model, self.data, "x0", "keyframes/dmp_20")
+            save_keyframe(self.model, self.data, "x0", "keyframes/dmp_th_2_20")
 
         if key is glfw.KEY_PERIOD:
             self.begin = True
