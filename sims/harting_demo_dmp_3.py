@@ -967,7 +967,7 @@ class MjSim(BaseSim):
         #     sm.SE3.Tz(-0.3) @ self.mocap_left.T_world_base, ss, velocity=1
         # )
 
-        self.data.actuator("lh_FF").ctrl = 2.0
+        self.data.actuator("lh_FF").ctrl = 1.57
         self.data.actuator("lh_MF").ctrl = 2.0
         self.data.actuator("lh_RF").ctrl = 2.0
         self.data.actuator("lh_TH_clamp").ctrl = 1
@@ -998,7 +998,7 @@ class MjSim(BaseSim):
 
         for T in Traj:
             # draw.frame(self.scene, T)
-            self.mocap_left.move_l(T @ T_wrist_tip.inv(), ss, velocity=0.5)
+            self.mocap_left.move_l(T @ T_wrist_tip.inv(), ss, velocity=0.25)
 
         # move til completely inserted
         T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
@@ -1013,7 +1013,7 @@ class MjSim(BaseSim):
         # draw.frame(self.scene, final_dest, name="final dest")
 
         self.mocap_left.move_l(
-            sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv()), ss, velocity=0.5
+            sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv()), ss, velocity=0.25
         )
 
         # self.open("lh")
@@ -1098,7 +1098,7 @@ class MjSim(BaseSim):
         self.close_mf("rh")
         sleep(1, ss, self.model)
 
-        self.mocap_right.move_l(sm.SE3.Tz(0.2) @ self.mocap_right.T_world_base, ss)
+        self.mocap_right.move_l(sm.SE3.Tz(0.05) @ self.mocap_right.T_world_base, ss)
 
         # correct module pose
         T_w_hole = get_pose(
