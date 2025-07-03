@@ -113,11 +113,21 @@ class MjSim(BaseSim):
         ) = self._dmp(
             self.housing_pick_up_traj_down,
             new_start=get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
-            # new_start=sm.SE3.Tz(0.1) @ self.housing_pick_up_traj_down[0],
             new_goal=make_tf(
                 pos=(sm.SE3.Tz(0.03) @ T_w_module).t,
-                ori=self.housing_pick_up_traj_down[-1].R,
-            ),
+                ori=T_w_site.R,
+            )
+            @ sm.SE3.Rz(45, unit="deg"),
+        )
+
+        self.node_id = 3
+
+        self.T_w_c = self.get_cable_segment_pose(self.node_id)
+
+        # new_goal = T_w_cable_segment
+        new_goal = make_tf(
+            pos=self.T_w_c.t,
+            ori=get_pose(self.model, self.data, "pinch_left", ObjType.SITE).R,
         )
 
         (
@@ -125,13 +135,14 @@ class MjSim(BaseSim):
             self.traj_cable_pick_up,
             self.info_cable_pick_up,
         ) = self._dmp(
-            self.housing_pick_up_traj_down,
-            new_start=get_pose(self.model, self.data, "pinch_left", ObjType.SITE),
-            new_goal=make_tf(
-                pos=(sm.SE3.Tz(0.03) @ T_w_tip).t,
-                ori=self.housing_pick_up_traj_down[-1].R,
-                # ori=(self.housing_pick_up_traj_down[-1] @ sm.SE3.Rz(np.pi)).R,
-            ),
+            self.get_cable_traj(),
+            new_start=get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+            @ sm.SE3.Rz(np.pi / 2),
+            new_goal=sm.SE3.Tz(-0.01) @ new_goal,
+            # new_goal=make_tf(
+            #     pos=(sm.SE3.Tz(0.03) @ T_w_tip).t,
+            #     ori=self.housing_pick_up_traj_down[-1].R,
+            # ori=(self.housing_pick_up_traj_down[-1] @ sm.SE3.Rz(np.pi)).R,
         )
 
         with open("data/tmp/dmp_tmp.json", "w") as f:
@@ -192,7 +203,7 @@ class MjSim(BaseSim):
         if new_goal is not None:
             dmp.position_dmp.gp = copy.deepcopy(new_goal.t)
             q_goal = -copy.deepcopy(np.quaternion(*smb.r2q(new_goal.R)))
-            dmp.quaternion_dmp.q0 = (
+            dmp.quaternion_dmp.go = (
                 -q_goal
                 if np.dot(np.array(info["q"][-1]), npq2np(q_goal)) < 0
                 else q_goal
@@ -848,6 +859,41 @@ class MjSim(BaseSim):
         T_w_tip = get_pose(self.model, self.data, "string:B_last", ObjType.BODY)
         return T_w_wrist.inv() @ T_w_tip
 
+    def get_cable_traj(self) -> list[sm.SE3]:
+        demo_path = Path(__file__).parent.parent / "data/tmp/dmp_demo_data.csv"
+
+        # trajectory of wrist normalized
+        Traj = self.get_traj(demo_path, normalize=True)
+        Traj = Traj[: int(len(Traj) / 2)]
+
+        # current wrist pose in world frame
+        T_w_wrist = self.mocap_left.T_world_base
+
+        # current site pose in world frame
+        self.T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+
+        # transform trajectory into current hand pose
+        Traj = [T_w_wrist @ T for T in Traj]
+
+        # transform from wrist to site
+        self.T_wrist_site = self.T_w_site.inv() @ T_w_wrist
+
+        # trajectory of site in world frame
+        Traj = [self.T_wrist_site.inv() @ T for T in Traj]
+
+        # dt
+        T_d_s = Traj[0].inv() @ self.T_w_site
+        Traj = [T @ T_d_s for T in Traj]
+
+        T0 = Traj[0]
+
+        Traj = [T0 @ sm.SE3.Rx(-np.pi / 2) @ T0.inv() @ T for T in Traj]
+
+        # lift up and rotate
+        Traj = [sm.SE3.Tz(0.15) @ T @ sm.SE3.Rx(np.pi / 2.5) for T in Traj]
+
+        return Traj
+
     def get_T_w_housing(self) -> sm.SE3:
         return get_pose(self.model, self.data, "han_eco_mod_6/", ObjType.JOINT)
 
@@ -855,9 +901,12 @@ class MjSim(BaseSim):
         return get_pose(self.model, self.data, "han_200A_crimp_module/", ObjType.JOINT)
 
     def move_left(self, ss: SimSync) -> None:
-        # input()
+        input()
         sleep(0.2, ss, self.model)
         # input()
+
+        # while True:
+        #     ss.step()
 
         # # for i, T in enumerate(self.traj_housing_pick_down[::-1]):
         # #     draw.frame(self.scene, T, name=f"2_{i}")
@@ -874,8 +923,8 @@ class MjSim(BaseSim):
         T_wrist_site = T_w_wrist.inv() @ T_w_site
 
         for T in self.traj_cable_pick_up:
-            draw.frame(self.scene, T)
-            self.mocap_left.move_l(T_wrist_site.inv() @ T, ss, velocity=0.5)
+            # draw.frame(self.scene, T)
+            self.mocap_left.move_l(T @ T_wrist_site.inv(), ss, velocity=1)
             # self.mocap_left.move_l(T @ T_wrist_site.inv(), ss, velocity=0.5)
 
         # pre insertion pose
@@ -918,17 +967,63 @@ class MjSim(BaseSim):
         #     sm.SE3.Tz(-0.3) @ self.mocap_left.T_world_base, ss, velocity=1
         # )
 
-        # self.open("lh")
-        # sleep(0.3, ss, self.model)
+        self.data.actuator("lh_FF").ctrl = 2.0
+        self.data.actuator("lh_MF").ctrl = 2.0
+        self.data.actuator("lh_RF").ctrl = 2.0
+        self.data.actuator("lh_TH_clamp").ctrl = 1
+        sleep(0.7, ss, self.model)
+
+        # align tip of cable with hole in module and insert
 
         # self.mocap_left.move_l(
-        #     sm.SE3.Tz(0.3) @ self.mocap_left.T_world_base, ss, velocity=1
+        #     sm.SE3.Tz(0.3) @ self.mocap_left.T_world_base, ss, velocity=0.5
         # )
+        while not self.ready:
+            ss.step()
+
+        T_w_wrist = self.mocap_left.T_world_base
+        T_w_tip = self.get_T_w_tip()
+        T_wrist_tip = T_w_wrist.inv() @ T_w_tip
+        T_w_hole = get_pose(
+            self.model, self.data, "han_200A_crimp_module_hole", ObjType.SITE
+        )
+
+        T_start = T_w_tip
+        T_goal = make_tf(pos=T_w_hole.t + np.array([0, 0.1, 0]), ori=T_w_tip.R)
+
+        Traj = ctraj(T_start, T_goal, 10)
+
+        # print(f"{len(Traj)=}")
+        # print(f"{Traj=}")
+
+        for T in Traj:
+            # draw.frame(self.scene, T)
+            self.mocap_left.move_l(T @ T_wrist_tip.inv(), ss, velocity=0.5)
+
+        # move til completely inserted
+        T_w_site = get_pose(self.model, self.data, "pinch_left", ObjType.SITE)
+        T_w_hole = get_pose(
+            self.model, self.data, "han_200A_crimp_module_hole", ObjType.SITE
+        )
+        # -0.07 as for the hands and connector to not collide
+        dt = np.abs((T_w_site.t - T_w_hole.t)[1]) - 0.07
+
+        # final_dest = sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv())
+
+        # draw.frame(self.scene, final_dest, name="final dest")
+
+        self.mocap_left.move_l(
+            sm.SE3.Ty(-dt) @ (Traj[-1] @ T_wrist_tip.inv()), ss, velocity=0.5
+        )
+
+        # self.open("lh")
+
         while True:
             ss.step()
 
     def move_right(self, ss: SimSync) -> None:
         sleep(0.01, ss, self.model)
+        # input()
         # for T in self.pick_up_traj:
         # #     draw.frame(self.scene, T)
         # # for T in self.traj_housing_pick_up:
@@ -993,7 +1088,7 @@ class MjSim(BaseSim):
 
         for i, T in enumerate(self.traj_module_hold):
             # for i, T in enumerate(self.traj_housing_pick_up):
-            draw.frame(self.scene, T)
+            # draw.frame(self.scene, T)
             print(f"{i}/{len(self.traj_module_hold)}")
             # execute the site poses using the mocap
             self.mocap_right.move_l(T @ T_wrist_site.inv(), ss, velocity=1)
@@ -1001,7 +1096,18 @@ class MjSim(BaseSim):
             # self.mocap_right.move_l(self.T_wrist_site.inv() @ T, ss, velocity=1)
 
         self.close_mf("rh")
-        sleep(0.5, ss, self.model)
+        sleep(1, ss, self.model)
+
+        self.mocap_right.move_l(sm.SE3.Tz(0.2) @ self.mocap_right.T_world_base, ss)
+
+        # correct module pose
+        T_w_hole = get_pose(
+            self.model, self.data, "han_200A_crimp_module_hole", ObjType.SITE
+        )
+        T_w_new_hole = make_tf(pos=T_w_hole.t, ori=T_w_hole)
+        T_w_wrist = self.mocap_right.T_world_base
+        T_wrist_hole = T_w_wrist.inv() @ T_w_hole
+        self.mocap_right.move_l(T_w_new_hole @ T_wrist_hole.inv(), ss, velocity=0.5)
 
         self.ready = True
 
