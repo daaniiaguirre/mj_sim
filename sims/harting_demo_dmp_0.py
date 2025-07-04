@@ -239,13 +239,12 @@ class MjSim(BaseSim):
         # Root path
         _MJ_SIM = Path(__file__).parent.parent
 
-        # Scene path
-        # _XML_SCENE = Path(_MJ_SIM / "assets/props/string_scene.xml")
-
+        # scene
         scene = mj.MjSpec().from_file(
             str(_MJ_SIM / "assets/props/string_scene_stiff.xml")
         )
 
+        # place string as intended
         string: mj.MjsBody = scene.body("string:B_first")
 
         string.pos = [0.6, 0, 1.2]
@@ -271,6 +270,7 @@ class MjSim(BaseSim):
             mocap_right.add_site(name=name)
             return spec
 
+        # mocap_objects
         scene = mk_mocap(
             scene, "mocap_right", pos=[0.00588826, -0.24076581, 0.88430518], group=4
         )
@@ -278,6 +278,7 @@ class MjSim(BaseSim):
             scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518], group=4
         )
 
+        # humanoid specs
         humanoid = mj.MjSpec().from_file(
             str(
                 _MJ_SIM
@@ -285,14 +286,33 @@ class MjSim(BaseSim):
             )
         )
 
-        humanoid_frame = scene.worldbody.add_frame(name="humanoid", pos=[0, 0, 0])
+        # right and left hand
+        right_hand = mj.MjSpec().from_file(
+            str(
+                _MJ_SIM
+                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
+            )
+        )
+        left_hand = mj.MjSpec().from_file(
+            str(
+                _MJ_SIM
+                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2L_new.xml"
+            )
+        )
 
-        pelvis = humanoid.worldbody.first_body()
+        # attach hands to wrists of humanoid
+        for b in humanoid.bodies:
+            b: mj.MjsBody = b
+            if b.name == "right_attachment":
+                f = b.add_frame(pos=[-0.02, 0, 0])
+                f.attach_body(right_hand.worldbody.first_body())
+            if b.name == "left_attachment":
+                f = b.add_frame(pos=[-0.02, 0, 0])
+                f.attach_body(left_hand.worldbody.first_body())
 
-        humanoid_frame.attach_body(pelvis)
-
-        for b in scene.bodies:
-            print(b.name)
+        # attach new humanoid model to world
+        world_frame = scene.worldbody.add_frame(name="humanoid", pos=[0, 0, 0])
+        world_frame.attach_body(humanoid.worldbody.first_body())
         # for b in humanoid.bodies:
         #     print(b.name)
 
@@ -318,44 +338,44 @@ class MjSim(BaseSim):
         #     solref=[0.0000001, 1],
         # )
 
-        # table = scene.worldbody.add_body(name="table", pos=[0.8, 0, 0.5])
-        # table.add_geom(
-        #     name="table",
-        #     type=mj.mjtGeom.mjGEOM_BOX,
-        #     size=[0.5, 1, 0.5],
-        #     solref=[0.000001, 1],
-        #     friction=[0.01, 0.01, 0.01],
-        # )
+        table = scene.worldbody.add_body(name="table", pos=[0.8, 0, 0.5])
+        table.add_geom(
+            name="table",
+            type=mj.mjtGeom.mjGEOM_BOX,
+            size=[0.5, 1, 0.5],
+            solref=[0.000001, 1],
+            friction=[0.01, 0.01, 0.01],
+        )
 
-        # han_eco_mod_6 = mj.MjSpec().from_file(
-        #     str(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
-        # )
-        # b_han_eco_mod_6: mj.MjsBody = han_eco_mod_6.body("han_eco_mod_6")
-        # han_eco_mod_6_frame = scene.worldbody.add_frame(
-        #     name="han_eco_mod_6",
-        #     pos=[0.5, -0.4, 1.1],
-        #     # name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
-        # )
-        # b_han_eco_mod_6.add_freejoint()
-        # han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
+        han_eco_mod_6 = mj.MjSpec().from_file(
+            str(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
+        )
+        b_han_eco_mod_6: mj.MjsBody = han_eco_mod_6.body("han_eco_mod_6")
+        han_eco_mod_6_frame = scene.worldbody.add_frame(
+            name="han_eco_mod_6",
+            pos=[0.5, -0.4, 1.1],
+            # name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
+        )
+        b_han_eco_mod_6.add_freejoint()
+        han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
 
-        # width = 0.061
-        # length = 0.07752
-        # depth = 0.057
+        width = 0.061
+        length = 0.07752
+        depth = 0.057
 
-        # f_han: mj.MjsBody = han_eco_mod_6_frame
+        f_han: mj.MjsBody = han_eco_mod_6_frame
 
-        # for i in range(1, 3):
-        #     debug = scene.worldbody.add_body(name=f"debug_{i}", mocap=True)
-        #     debug.add_geom(
-        #         name=f"debug_{i}",
-        #         size=[0.015, 0.015, 0.015],
-        #         pos=[0, 0, 0],
-        #         contype=0,
-        #         conaffinity=0,
-        #         rgba=[0, 1, 0, 1],
-        #     )
-        #     debug.add_site(name=f"debug_{i}")
+        for i in range(1, 3):
+            debug = scene.worldbody.add_body(name=f"debug_{i}", mocap=True)
+            debug.add_geom(
+                name=f"debug_{i}",
+                size=[0.015, 0.015, 0.015],
+                pos=[0, 0, 0],
+                contype=0,
+                conaffinity=0,
+                rgba=[0, 1, 0, 1],
+            )
+            debug.add_site(name=f"debug_{i}")
 
         # # <camera pos="1.533 -0.095 1.352" xyaxes="-0.010 1.000 -0.000 -0.081 -0.001 0.997"/>
         scene.worldbody.add_camera(
