@@ -23,6 +23,7 @@ from robots.mocap import Mocap
 from sensors.camera.camera import Camera
 from sims import BaseSim
 from sims.base_sim import SimSync, sleep
+from utils import draw
 from utils.math import npq2np
 from utils.mj import (
     ContactState,
@@ -44,7 +45,8 @@ class MjSim(BaseSim):
         self._model, self._data = self.init()
 
         # self.threads = []
-        self.threads = [self.move_left, self.spin, self.move_right]
+        self.threads = [self.spin, self._set_x1_left, self._set_x1_right]
+        # self.threads = [self.move_left, self.spin, self.move_right]
         # self.threads = [self.move_right, self.move_left]
 
         self.mocap_left = Mocap(self.model, self.data, "mocap_left")
@@ -270,14 +272,6 @@ class MjSim(BaseSim):
             mocap_right.add_site(name=name)
             return spec
 
-        # mocap_objects
-        scene = mk_mocap(
-            scene, "mocap_right", pos=[0.00588826, -0.24076581, 0.88430518], group=4
-        )
-        scene = mk_mocap(
-            scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518], group=4
-        )
-
         # humanoid specs
         humanoid = mj.MjSpec().from_file(
             str(
@@ -300,6 +294,8 @@ class MjSim(BaseSim):
             )
         )
 
+        pr, pl = None, None
+
         # attach hands to wrists of humanoid
         for b in humanoid.bodies:
             b: mj.MjsBody = b
@@ -313,31 +309,8 @@ class MjSim(BaseSim):
         # attach new humanoid model to world
         world_frame = scene.worldbody.add_frame(name="humanoid", pos=[0, 0, 0])
         world_frame.attach_body(humanoid.worldbody.first_body())
-        # for b in humanoid.bodies:
-        #     print(b.name)
 
-        # scene.add_equality(
-        #     name="weld_left_hand",
-        #     type=mj.mjtEq.mjEQ_WELD,
-        #     objtype=mj.mjtObj.mjOBJ_BODY,
-        #     name1="mocap_left",
-        #     name2="left_wrist_z",
-        #     # name2="RH56DFTP_2L",
-        #     # name2=f"{left.modelname}/link_left_wrist_x",
-        #     data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-        #     solref=[0.0000001, 1],
-        # )
-        # scene.add_equality(
-        #     name="weld_right_hand",
-        #     type=mj.mjtEq.mjEQ_WELD,
-        #     objtype=mj.mjtObj.mjOBJ_BODY,
-        #     name1="mocap_right",
-        #     name2="left_wrist_z",
-        #     # name2="RH56DFTP_2R",
-        #     data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-        #     solref=[0.0000001, 1],
-        # )
-
+        # build table
         table = scene.worldbody.add_body(name="table", pos=[0.8, 0, 0.5])
         table.add_geom(
             name="table",
@@ -347,6 +320,7 @@ class MjSim(BaseSim):
             friction=[0.01, 0.01, 0.01],
         )
 
+        # attach han eco mod 6
         han_eco_mod_6 = mj.MjSpec().from_file(
             str(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
         )
@@ -359,12 +333,7 @@ class MjSim(BaseSim):
         b_han_eco_mod_6.add_freejoint()
         han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
 
-        width = 0.061
-        length = 0.07752
-        depth = 0.057
-
-        f_han: mj.MjsBody = han_eco_mod_6_frame
-
+        # build debug mocap objects
         for i in range(1, 3):
             debug = scene.worldbody.add_body(name=f"debug_{i}", mocap=True)
             debug.add_geom(
@@ -411,16 +380,70 @@ class MjSim(BaseSim):
 
         # Create model and data
         m = scene.compile()
-
-        # print(scene.to_xml())
-        # m = mj.MjModel.from_xml_string(scene.to_xml_string(), scene.get_assets())
         d = mj.MjData(m)
+        mj.mj_step(m, d)
 
-        # set key
-        # mj.mj_resetDataKeyframe(m, d, 0)
+        # now that the simulation has been initialized we need to place the
+        # mocap objects in the wrists and weld them together
+
+        # mocap_objects
+        scene = mk_mocap(
+            scene,
+            "mocap_right",
+            pos=d.body("right_attachment").xpos,
+            group=4,
+            # scene, "mocap_right", pos=[0.00588826, -0.24076581, 0.88430518], group=4
+        )
+        scene = mk_mocap(
+            scene,
+            "mocap_left",
+            pos=d.body("left_attachment").xpos,
+            group=4,
+            # scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518], group=4
+        )
+
+        # equality welds
+        scene.add_equality(
+            name="weld_left_hand",
+            type=mj.mjtEq.mjEQ_WELD,
+            objtype=mj.mjtObj.mjOBJ_BODY,
+            name1="mocap_left",
+            name2="left_wrist_z",
+            data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+            solref=[0.000000001, 1],
+        )
+        scene.add_equality(
+            name="weld_right_hand",
+            type=mj.mjtEq.mjEQ_WELD,
+            objtype=mj.mjtObj.mjOBJ_BODY,
+            name1="mocap_right",
+            name2="right_wrist_z",
+            data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+            solref=[0.000000001, 1],
+        )
 
         # Step once to compute poses
+        m, d = scene.recompile(m, d)
         mj.mj_step(m, d)
+
+        obj = mj.MjSpec().from_file(
+            str(_MJ_SIM / "assets/HARTING/han_200A_crimp_module_big.xml")
+        )
+        obj_body: mj.MjsBody = obj.worldbody.first_body()
+        obj_body.add_freejoint(name=f"{obj.modelname}/")
+        attachment_frame = scene.worldbody.add_frame(pos=[0, -1, 2])
+        attachment_frame.attach_body(obj_body)
+
+        m, d = scene.recompile(m, d)
+        mj.mj_step(m, d)
+
+        T_w_module = [
+            [-0.9987, -3.598e-05, -0.05185, 0.6051],
+            [0.05185, -2.202e-05, -0.9987, -0.7428],
+            [3.479e-05, -1, 2.386e-05, 1.026],
+            [0, 0, 0, 1],
+        ]
+        set_pose(m, d, f"{obj.modelname}/", ObjType.JOINT, sm.SE3(T_w_module))
 
         return m, d
 
@@ -639,7 +662,7 @@ class MjSim(BaseSim):
     def move_left(self, ss: SimSync) -> None:
         # input()
         sleep(0.2, ss, self.model)
-        input()
+        # input()
         # T_w_segment = get_pose(self.model, self.data, self.segment_name, ObjType.GEOM)
 
         # # Get current poses
@@ -751,6 +774,7 @@ class MjSim(BaseSim):
 
     def spin(self, ss: SimSync):
         while True:
+            # input()
             set_pose(
                 self.model,
                 self.data,
@@ -758,6 +782,69 @@ class MjSim(BaseSim):
                 ObjType.BODY,
                 self.get_cable_segment_pose(self.node_id),
             )
+            ss.step()
+
+    def _set_x1_left(self, ss: SimSync):
+        sleep(0.01, ss, self.model)
+        T_w_left_shoulder = get_pose(
+            self.model, self.data, "left_shoulder_y", ObjType.BODY
+        )
+        T_w_left_wrist = get_pose(
+            self.model, self.data, "left_attachment", ObjType.BODY
+        )
+
+        Traj = []
+        for theta in np.linspace(0, 1.57, 10):
+            R_w_rot = T_w_left_shoulder * sm.SE3.Rx(theta) * T_w_left_shoulder.inv()
+            T_w_left_wrist_new = R_w_rot * T_w_left_wrist
+            Traj.append(T_w_left_wrist_new)
+
+        for T in Traj:
+            draw.frame(self.scene, T)
+            self.mocap_left.move_l(T, ss, velocity=2)
+
+        while True:
+            ss.step()
+
+    def _set_x1_right(self, ss: SimSync):
+        sleep(0.01, ss, self.model)
+        T_w_right_shoulder = get_pose(
+            self.model, self.data, "right_shoulder_y", ObjType.BODY
+        )
+        T_w_right_wrist = get_pose(
+            self.model, self.data, "right_attachment", ObjType.BODY
+        )
+        T_w_right_shoulder_z = get_pose(
+            self.model, self.data, "right_shoulder_z", ObjType.BODY
+        )
+
+        Traj = []
+        for theta in np.linspace(0, -1.57, 10):
+            R_w_rot = T_w_right_shoulder * sm.SE3.Rx(theta) * T_w_right_shoulder.inv()
+            T_w_right_wrist_new = R_w_rot * T_w_right_wrist
+            Traj.append(T_w_right_wrist_new)
+
+        for T in Traj:
+            draw.frame(self.scene, T)
+            self.mocap_right.move_l(T, ss, velocity=2)
+
+        T_w_right_wrist = get_pose(
+            self.model, self.data, "right_attachment", ObjType.BODY
+        )
+
+        Traj = []
+        for theta in np.linspace(0, 1.57, 10):
+            R_w_rot = (
+                T_w_right_shoulder_z * sm.SE3.Rx(theta) * T_w_right_shoulder_z.inv()
+            )
+            T_w_right_wrist_new = R_w_rot * T_w_right_wrist
+            Traj.append(T_w_right_wrist_new)
+
+        for T in Traj:
+            draw.frame(self.scene, T)
+            self.mocap_right.move_l(T, ss, velocity=2)
+
+        while True:
             ss.step()
 
     @property
