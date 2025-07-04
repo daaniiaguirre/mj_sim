@@ -136,6 +136,7 @@ class DMPQuaternion:
         # Integrate rotational velocity (to obtain quaternion)
         self.q = np.exp(dt / 2 * np.quaternion(0, *self.omega)) * self.q
 
+        # return self.q, self.omega, self.d_omega
         return npq2np(self.q), self.omega, self.d_omega
 
     def rollout(

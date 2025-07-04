@@ -632,3 +632,9 @@ def axis_to_R(z_axis: np.ndarray) -> np.ndarray:
     # Construct the rotation matrix
     R = np.column_stack((x, y, z))
     return R
+
+
+def T_to_pq(T: Union[sm.SE3, list[sm.SE3]]) -> list[np.ndarray, np.ndarray]:
+    if isinstance(T, sm.SE3):
+        return smb.r2q(T)
+    result = []
