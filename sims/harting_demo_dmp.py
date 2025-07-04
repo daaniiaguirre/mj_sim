@@ -138,7 +138,7 @@ class MjSim(BaseSim):
 
             print(new_goal.t, smb.r2q(new_goal.R))
 
-            self.dmp.g = (new_goal.t, np.quaternion(*smb.r2q(new_goal.R)))
+            # self.dmp.g = (new_goal.t, np.quaternion(*smb.r2q(new_goal.R)))
 
             self.dmp.reset()
 
