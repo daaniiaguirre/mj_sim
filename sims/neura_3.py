@@ -9,6 +9,7 @@ from sims import BaseSim
 from sims.base_sim import SimSync
 from utils.mj import (
     RobotInfo,
+    get_bodies_in_contact,
     get_contact_states,
 )
 
@@ -29,7 +30,7 @@ class MjSim(BaseSim):
         # scene path
         _XML_SCENE = Path(
             _HERE
-            / "assets/neura_3/humanoid_models-devel-neura_4ne1_g3_V1/neura_4ne1_g3_V1/scene.xml"
+            / "assets/neura_3/humanoid_models-devel-neura_4ne1_g3_V1/neura_4ne1_g3_V1/scene_debug.xml"
         )
         scene = mjcf.from_path(_XML_SCENE)
 
@@ -48,6 +49,12 @@ class MjSim(BaseSim):
     def spin(self, ss: SimSync):
         while True:
             ss.step()
+            # <contact>
+            #       <exclude body1='RH56DFTP_2L' body2='left_thumb_1' />
+            bic = get_bodies_in_contact(self.data, self.model)
+            for b1, b2 in bic:
+                print(f"<exclude body1='{b1}' body2='{b2}' />")
+            quit()
 
     @property
     def data(self) -> mj.MjData:
