@@ -278,143 +278,86 @@ class MjSim(BaseSim):
             scene, "mocap_left", pos=[0.00588826, 0.24076581, 0.88430518], group=4
         )
 
-        humanoid_spawn = False
-        hands_spawn = True
-        table_spawn = True
-        han_eco_mod_6_spawn = True
-
-        if hands_spawn:
-            right = mj.MjSpec().from_file(
-                str(
-                    _MJ_SIM
-                    / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
-                )
+        humanoid = mj.MjSpec().from_file(
+            str(
+                _MJ_SIM
+                / "assets/neura_3/humanoid_models-devel-neura_4ne1_g3_V1/neura_4ne1_g3_V1/neura_4ne1_g3_V1_fixed.xml"
             )
-            left = mj.MjSpec().from_file(
-                str(
-                    _MJ_SIM
-                    / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2L_new.xml"
-                )
-            )
+        )
 
-            # add_ns(right)
-            # add_ns(left)
+        humanoid_frame = scene.worldbody.add_frame(name="humanoid", pos=[0, 0, 0])
 
-            b_right = right.body("RH56DFTP_2R")
-            # b_right.pos = [0.00588826, -0.24076581, 0.88430518]
+        pelvis = humanoid.worldbody.first_body()
 
-            b_left = left.body("RH56DFTP_2L")
-            # b_left = left.body("link_left_wrist_x")
-            # b_left.pos = [0.00588826, 0.24076581, 0.88430518]
+        humanoid_frame.attach_body(pelvis)
 
-            b_right.add_freejoint(name="RH56DFTP_2R/")
-            b_left.add_freejoint(name="RH56DFTP_2L/")
+        for b in scene.bodies:
+            print(b.name)
+        # for b in humanoid.bodies:
+        #     print(b.name)
 
-            right_frame = scene.worldbody.add_frame(
-                name="right_hand", pos=[0.00588826, -0.24076581, 0.88430518]
-            )
-            left_frame = scene.worldbody.add_frame(
-                name="left_hand", pos=[0.00588826, 0.24076581, 0.88430518]
-            )
+        # scene.add_equality(
+        #     name="weld_left_hand",
+        #     type=mj.mjtEq.mjEQ_WELD,
+        #     objtype=mj.mjtObj.mjOBJ_BODY,
+        #     name1="mocap_left",
+        #     name2="left_wrist_z",
+        #     # name2="RH56DFTP_2L",
+        #     # name2=f"{left.modelname}/link_left_wrist_x",
+        #     data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        #     solref=[0.0000001, 1],
+        # )
+        # scene.add_equality(
+        #     name="weld_right_hand",
+        #     type=mj.mjtEq.mjEQ_WELD,
+        #     objtype=mj.mjtObj.mjOBJ_BODY,
+        #     name1="mocap_right",
+        #     name2="left_wrist_z",
+        #     # name2="RH56DFTP_2R",
+        #     data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        #     solref=[0.0000001, 1],
+        # )
 
-            right_frame.attach_body(b_right)
-            left_frame.attach_body(b_left)
+        # table = scene.worldbody.add_body(name="table", pos=[0.8, 0, 0.5])
+        # table.add_geom(
+        #     name="table",
+        #     type=mj.mjtGeom.mjGEOM_BOX,
+        #     size=[0.5, 1, 0.5],
+        #     solref=[0.000001, 1],
+        #     friction=[0.01, 0.01, 0.01],
+        # )
 
-            scene.add_equality(
-                name="weld_left_hand",
-                type=mj.mjtEq.mjEQ_WELD,
-                objtype=mj.mjtObj.mjOBJ_BODY,
-                name1="mocap_left",
-                name2="RH56DFTP_2L",
-                # name2=f"{left.modelname}/link_left_wrist_x",
-                data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-                solref=[0.0000001, 1],
-            )
-            scene.add_equality(
-                name="weld_right_hand",
-                type=mj.mjtEq.mjEQ_WELD,
-                objtype=mj.mjtObj.mjOBJ_BODY,
-                name1="mocap_right",
-                name2="RH56DFTP_2R",
-                data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-                solref=[0.0000001, 1],
-            )
+        # han_eco_mod_6 = mj.MjSpec().from_file(
+        #     str(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
+        # )
+        # b_han_eco_mod_6: mj.MjsBody = han_eco_mod_6.body("han_eco_mod_6")
+        # han_eco_mod_6_frame = scene.worldbody.add_frame(
+        #     name="han_eco_mod_6",
+        #     pos=[0.5, -0.4, 1.1],
+        #     # name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
+        # )
+        # b_han_eco_mod_6.add_freejoint()
+        # han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
 
-        if humanoid_spawn:
-            # humanoid no hands
-            humanoid = mjcf.from_path(_MJ_SIM / "assets/neura/humanoid_no_hands.xml")
+        # width = 0.061
+        # length = 0.07752
+        # depth = 0.057
 
-            humanoid = mj.MjSpec().from_file(
-                str(_MJ_SIM / "assets/neura/humanoid_no_hands.xml")
-            )
+        # f_han: mj.MjsBody = han_eco_mod_6_frame
 
-            humanoid_frame = scene.worldbody.add_frame(name="humanoid")
+        # for i in range(1, 3):
+        #     debug = scene.worldbody.add_body(name=f"debug_{i}", mocap=True)
+        #     debug.add_geom(
+        #         name=f"debug_{i}",
+        #         size=[0.015, 0.015, 0.015],
+        #         pos=[0, 0, 0],
+        #         contype=0,
+        #         conaffinity=0,
+        #         rgba=[0, 1, 0, 1],
+        #     )
+        #     debug.add_site(name=f"debug_{i}")
 
-            b_humanoid = humanoid.body("link_pelvis")
-
-            humanoid_frame.attach_body(b_humanoid)
-
-            scene.add_equality(
-                name="weld_left_wrist",
-                type=mj.mjtEq.mjEQ_WELD,
-                objtype=mj.mjtObj.mjOBJ_BODY,
-                name1="mocap_left",
-                # name2="link_left_wrist_x",
-                name2="link_left_wrist_x",
-                data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-                solref=[0.0000001, 1],
-            )
-            scene.add_equality(
-                name="weld_right_wrist",
-                type=mj.mjtEq.mjEQ_WELD,
-                objtype=mj.mjtObj.mjOBJ_BODY,
-                name1="mocap_right",
-                name2="link_right_wrist_x",
-                data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-                solref=[0.0000001, 1],
-            )
-
-        if table_spawn:
-            table = scene.worldbody.add_body(name="table", pos=[0.8, 0, 0.5])
-            table.add_geom(
-                name="table",
-                type=mj.mjtGeom.mjGEOM_BOX,
-                size=[0.5, 1, 0.5],
-                solref=[0.000001, 1],
-                friction=[0.01, 0.01, 0.01],
-            )
-
-            han_eco_mod_6 = mj.MjSpec().from_file(
-                str(_MJ_SIM / "assets/HARTING/han_eco_mod_6.xml")
-            )
-            b_han_eco_mod_6: mj.MjsBody = han_eco_mod_6.body("han_eco_mod_6")
-            han_eco_mod_6_frame = scene.worldbody.add_frame(
-                name="han_eco_mod_6",
-                pos=[0.5, -0.4, 1.1],
-                # name="han_eco_mod_6", pos=[0.7, -0.4, 1.4]
-            )
-            b_han_eco_mod_6.add_freejoint()
-            han_eco_mod_6_frame.attach_body(b_han_eco_mod_6)
-
-        width = 0.061
-        length = 0.07752
-        depth = 0.057
-
-        f_han: mj.MjsBody = han_eco_mod_6_frame
-
-        for i in range(1, 3):
-            debug = scene.worldbody.add_body(name=f"debug_{i}", mocap=True)
-            debug.add_geom(
-                name=f"debug_{i}",
-                size=[0.015, 0.015, 0.015],
-                pos=[0, 0, 0],
-                contype=0,
-                conaffinity=0,
-                rgba=[0, 1, 0, 1],
-            )
-            debug.add_site(name=f"debug_{i}")
-
-        # <camera pos="1.533 -0.095 1.352" xyaxes="-0.010 1.000 -0.000 -0.081 -0.001 0.997"/>
+        # # <camera pos="1.533 -0.095 1.352" xyaxes="-0.010 1.000 -0.000 -0.081 -0.001 0.997"/>
         scene.worldbody.add_camera(
             name="photo",
             pos=[1.533, -0.095, 1.352],
@@ -425,18 +368,18 @@ class MjSim(BaseSim):
         scene.visual.global_.offheight = 2000
         scene.visual.global_.offwidth = 2000
 
-        keyframes = mj.MjSpec().from_file(str(_MJ_SIM / "keyframes/dmp"))
+        # keyframes = mj.MjSpec().from_file(str(_MJ_SIM / "keyframes/dmp"))
 
-        key: mj.MjsKey = keyframes.keys[0]
+        # key: mj.MjsKey = keyframes.keys[0]
 
-        scene.add_key(
-            name=key.name,
-            qpos=key.qpos,
-            qvel=key.qvel,
-            ctrl=key.ctrl,
-            mpos=key.mpos,
-            mquat=key.mquat,
-        )
+        # scene.add_key(
+        #     name=key.name,
+        #     qpos=key.qpos,
+        #     qvel=key.qvel,
+        #     ctrl=key.ctrl,
+        #     mpos=key.mpos,
+        #     mquat=key.mquat,
+        # )
 
         # <camera pos="1.083 -0.276 1.366" xyaxes="0.722 0.692 -0.000 -0.214 0.223 0.951"/>
 
@@ -454,7 +397,7 @@ class MjSim(BaseSim):
         d = mj.MjData(m)
 
         # set key
-        mj.mj_resetDataKeyframe(m, d, 0)
+        # mj.mj_resetDataKeyframe(m, d, 0)
 
         # Step once to compute poses
         mj.mj_step(m, d)

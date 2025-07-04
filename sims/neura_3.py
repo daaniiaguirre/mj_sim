@@ -26,13 +26,26 @@ class MjSim(BaseSim):
 
     def init(self):
         # root
-        _HERE = Path(__file__).parent.parent
+        _MJ_SIM = Path(__file__).parent.parent
         # scene path
         _XML_SCENE = Path(
-            _HERE
+            _MJ_SIM
             / "assets/neura_3/humanoid_models-devel-neura_4ne1_g3_V1/neura_4ne1_g3_V1/scene_debug.xml"
         )
         scene = mjcf.from_path(_XML_SCENE)
+
+        right_hand = mj.MjSpec().from_file(
+            str(
+                _MJ_SIM
+                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2R_new.xml"
+            )
+        )
+        left_hand = mj.MjSpec().from_file(
+            str(
+                _MJ_SIM
+                / "assets/4ne1_g-10000_primitiv-kinematic_rev.C/RH56DFTP/RH56DFTP_2L_new.xml"
+            )
+        )
 
         # prop = scene.worldbody.add("body", name="prop", pos="0 0 0.13")
         # prop.add("freejoint")
