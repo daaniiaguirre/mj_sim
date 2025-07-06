@@ -45,6 +45,7 @@ class MjSim(BaseSim):
         self._model, self._data = self.init()
 
         # self.threads = []
+        # self.threads = [self.spin]
         self.threads = [self.spin, self._set_x1_left, self._set_x1_right]
         # self.threads = [self.move_left, self.spin, self.move_right]
         # self.threads = [self.move_right, self.move_left]
@@ -408,18 +409,23 @@ class MjSim(BaseSim):
             type=mj.mjtEq.mjEQ_WELD,
             objtype=mj.mjtObj.mjOBJ_BODY,
             name1="mocap_left",
-            name2="left_wrist_z",
+            name2="left_attachment",
+            # name2="left_wrist_z",
             data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-            solref=[0.000000001, 1],
+            # solref=[0.0000000000001, 1],
+            solimp=[0.9, 0.99, 1e-6, 0.1, 1],
+            solref=[1e-8, 1],
         )
         scene.add_equality(
             name="weld_right_hand",
             type=mj.mjtEq.mjEQ_WELD,
             objtype=mj.mjtObj.mjOBJ_BODY,
             name1="mocap_right",
-            name2="right_wrist_z",
+            name2="right_attachment",
             data=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
-            solref=[0.000000001, 1],
+            # solref=[0.0000000000001, 1],
+            solimp=[0.9, 0.99, 1e-6, 0.1, 1],
+            solref=[1e-8, 1],
         )
 
         # Step once to compute poses
@@ -792,6 +798,9 @@ class MjSim(BaseSim):
         T_w_left_wrist = get_pose(
             self.model, self.data, "left_attachment", ObjType.BODY
         )
+        T_w_left_shoulder_z = get_pose(
+            self.model, self.data, "left_shoulder_z", ObjType.BODY
+        )
 
         Traj = []
         for theta in np.linspace(0, 1.57, 10):
@@ -802,6 +811,25 @@ class MjSim(BaseSim):
         for T in Traj:
             draw.frame(self.scene, T)
             self.mocap_left.move_l(T, ss, velocity=2)
+
+        T_w_left_wrist = get_pose(
+            self.model, self.data, "left_attachment", ObjType.BODY
+        )
+        Traj = []
+        for theta in np.linspace(0, -1.57, 10):
+            R_w_rot = T_w_left_shoulder_z * sm.SE3.Rz(theta) * T_w_left_shoulder_z.inv()
+            T_w_left_wrist_new = R_w_rot * T_w_left_wrist
+            Traj.append(T_w_left_wrist_new)
+
+        for T in Traj:
+            draw.frame(self.scene, T)
+            self.mocap_left.move_l(T, ss, velocity=2)
+
+        self.mocap_left.move_l(
+            sm.SE3.Tz(-0.2) @ sm.SE3.Tx(-0.2) @ self.mocap_left.T_world_base,
+            ss,
+            velocity=2,
+        )
 
         while True:
             ss.step()
@@ -835,7 +863,7 @@ class MjSim(BaseSim):
         Traj = []
         for theta in np.linspace(0, 1.57, 10):
             R_w_rot = (
-                T_w_right_shoulder_z * sm.SE3.Rx(theta) * T_w_right_shoulder_z.inv()
+                T_w_right_shoulder_z * sm.SE3.Rz(theta) * T_w_right_shoulder_z.inv()
             )
             T_w_right_wrist_new = R_w_rot * T_w_right_wrist
             Traj.append(T_w_right_wrist_new)
@@ -843,6 +871,12 @@ class MjSim(BaseSim):
         for T in Traj:
             draw.frame(self.scene, T)
             self.mocap_right.move_l(T, ss, velocity=2)
+
+        self.mocap_right.move_l(
+            sm.SE3.Tz(-0.2) @ sm.SE3.Tx(-0.2) @ self.mocap_right.T_world_base,
+            ss,
+            velocity=2,
+        )
 
         while True:
             ss.step()

@@ -236,8 +236,6 @@ class BaseSim(ABC):
 
             self._scene = viewer.user_scn
 
-            print(f"{self._scene=}")
-
             while viewer.is_running():
                 step_start = time.time()
 
