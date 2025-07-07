@@ -330,6 +330,8 @@ def id2name(model: mj.MjModel, id: int, obj_type: ObjType) -> str:
         The name of the object if it exists.
     """
     name = mj.mj_id2name(model, obj_type.value, id)
+    print(name, id, obj_type, obj_type.value, mj.mjtObj.mjOBJ_BODY.value)
+    # print(mj.mj_id2name(model, obj_type.value, id))
     assert does_exist(model, id, obj_type)
     return name
 
