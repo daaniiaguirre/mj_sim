@@ -466,7 +466,7 @@ class MjSim(BaseSim):
 
     def close_mf(self, hand: str = "rh") -> None:
         self.data.actuator(f"{hand}_FF").ctrl = 0
-        self.data.actuator(f"{hand}_MF").ctrl = 1.5
+        self.data.actuator(f"{hand}_MF").ctrl = 1.57
         self.data.actuator(f"{hand}_RF").ctrl = 0
         self.data.actuator(f"{hand}_TH_clamp").ctrl = 0.5
 
@@ -820,10 +820,31 @@ class MjSim(BaseSim):
         T_w_hole = get_pose(
             self.model, self.data, "han_200A_crimp_module_hole", ObjType.SITE
         )
-        T_w_new_hole = make_tf(pos=T_w_hole.t)
+
+        # Get the module's current y-axis in world frame
+        module_y_axis = T_w_hole.R[:, 1]
+        world_y_axis = np.array([0, 1, 0])
+
+        # Compute rotation to align module y-axis with world y-axis
+        R_align = rotation_between_vectors(module_y_axis, world_y_axis)
+
+        # Create new transform with aligned orientation but same position
+        T_w_new_hole = sm.SE3.Rt(R=R_align @ T_w_hole.R, t=T_w_hole.t)
+
         T_w_wrist = self.mocap_right.T_world_base
-        T_wrist_hole = T_w_wrist.inv() @ T_w_hole
+        T_wrist_hole = T_w_wrist.inv() @ T_w_new_hole
+        print(1)
         self.mocap_right.move_l(T_w_new_hole @ T_wrist_hole.inv(), ss, velocity=0.5)
+        print(2)
+
+    # def _align_module(self, ss: SimSync) -> None:
+    #     T_w_hole = get_pose(
+    #         self.model, self.data, "han_200A_crimp_module_hole", ObjType.SITE
+    #     )
+    #     T_w_new_hole = make_tf(pos=T_w_hole.t)
+    #     T_w_wrist = self.mocap_right.T_world_base
+    #     T_wrist_hole = T_w_wrist.inv() @ T_w_hole
+    #     self.mocap_right.move_l(T_w_new_hole @ T_wrist_hole.inv(), ss, velocity=0.5)
 
     def _insert_cable_housing(self, ss: SimSync) -> None:
         # Get current poses
@@ -1101,7 +1122,7 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             print("You pressed space...")
             # self.photo.save()
-            save_keyframe(self.model, self.data, "x0", "keyframes/dmp_th_2_20")
+            save_keyframe(self.model, self.data, "x0", "keyframes/debugging_th3")
 
         if key is glfw.KEY_PERIOD:
             self.begin = True
