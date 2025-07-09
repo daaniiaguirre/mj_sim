@@ -562,8 +562,9 @@ class MjSim(BaseSim):
             self.housing_pick_up_traj_down,
             new_start=T_w_site_right,
             new_goal=make_tf(
-                pos=(sm.SE3.Tz(0.04) @ T_w_housing @ sm.SE3.Ty(-0.02)).t,
-                ori=(T_w_site_right @ sm.SE3.Rz(-15, unit="deg")).R,
+                pos=(sm.SE3.Tz(0.03) @ T_w_housing @ sm.SE3.Ty(-0.01)).t,
+                ori=(T_w_site_right @ sm.SE3.Rz(0, unit="deg")).R,
+                # ori=(T_w_site_right @ sm.SE3.Rz(30, unit="deg")).R,
             ),
         )
         self.data.actuator("rh_TH_radial").ctrl = 0.5
