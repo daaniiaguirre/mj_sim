@@ -330,8 +330,6 @@ def id2name(model: mj.MjModel, id: int, obj_type: ObjType) -> str:
         The name of the object if it exists.
     """
     name = mj.mj_id2name(model, obj_type.value, id)
-    print(name, id, obj_type, obj_type.value, mj.mjtObj.mjOBJ_BODY.value)
-    # print(mj.mj_id2name(model, obj_type.value, id))
     assert does_exist(model, id, obj_type)
     return name
 
@@ -1550,7 +1548,6 @@ class ContactState:
         self.c_wrench = self._compute_wrench()
         self.w_wrench = self._transform_wrench_to_global(self.c_wrench)
         self.normal = self._compute_contact_normal()
-        # print(self.geom1, self.geom2, id2name(self.model, self.geom1, ObjType.GEOM))
         self.geom1_name = id2name(self.model, self.geom1, ObjType.GEOM)
         self.geom2_name = id2name(self.model, self.geom2, ObjType.GEOM)
         self.geom_names = np.array([self.geom1_name, self.geom2_name])
@@ -1637,13 +1634,10 @@ class RobotInfo:
             if robot_name not in namespace_list:
                 return False
             robot_indx = namespace_list.index(robot_name)
-            # print(a,b, len(a))
             if len(namespace_list) == robot_indx + 2:
                 return True
             else:
                 return False
-
-        # print(self.name)
 
         # Use list comprehensions to filter bodies and geometries by name
         self._body_ids = [

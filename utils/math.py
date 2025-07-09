@@ -126,10 +126,7 @@ def angle(v1: Vector, v2: Vector) -> float:
     - The angle is calculated using the arccosine of the normalized dot product of the vectors.
     - Ensure that both vectors are non-zero before calling this function.
     """
-    print(
-        type(v1),
-        type(v2),
-    )
+
     if not isinstance(v1, (list, tuple, np.ndarray)) and not isinstance(
         v2, (list, tuple, np.ndarray)
     ):
