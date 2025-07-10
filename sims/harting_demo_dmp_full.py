@@ -504,10 +504,11 @@ class MjSim(BaseSim):
         Rz = R.from_euler("z", theta, degrees=True).as_matrix()
 
         # New rotation: Rz * RA
-        RA_new = Rz @ T_w_site_left.R
+        RA_new = Rz @ T_w_site_left.R @ sm.SE3.Rx(-10, unit="deg").R
+        # RA_new = Rz @ T_w_site_left.R
 
         # New SE(3) matrix
-        T_new = make_tf(pos=(sm.SE3.Tz(0.01) @ T_w_cable).t, ori=RA_new)
+        T_new = make_tf(pos=(sm.SE3.Tz(0.005) @ T_w_cable).t, ori=RA_new)
         # draw.frame(self.scene, T_new, name="new")
 
         # draw.frame(self.scene, T_new @ self.T_wrist_site_left.inv(), name="goal")
@@ -530,18 +531,21 @@ class MjSim(BaseSim):
             self.mocap_left.move_l(T @ self.T_wrist_site_left.inv(), ss, velocity=1)
 
         # self.close("lh")
-        self.data.actuator("lh_FF").ctrl = 2
-        # self.data.actuator("lh_FF").ctrl = 1.57
-        self.data.actuator("lh_MF").ctrl = 2
-        # self.data.actuator("lh_MF").ctrl = 1.57
-        self.data.actuator("lh_RF").ctrl = 2
-        self.data.actuator("lh_LF").ctrl = 2
+        # self.data.actuator("lh_FF").ctrl = 2
+        self.data.actuator("lh_FF").ctrl = 1.57
+        # self.data.actuator("lh_MF").ctrl = 2
+        self.data.actuator("lh_MF").ctrl = 1.57
+        self.data.actuator("lh_RF").ctrl = 1
+        self.data.actuator("lh_LF").ctrl = 1
         # self.data.actuator("lh_LF").ctrl = 2.0
         self.data.actuator("lh_TH_clamp").ctrl = 3
         # self.data.actuator("lh_TH_clamp").ctrl = 0.7
         self.data.actuator("lh_TH_radial").ctrl = 1.57
+        # self.data.actuator("lh_TH_radial").ctrl = 1.57
 
-        sleep(0.7, ss, self.model)
+        sleep(1, ss, self.model)
+        self.data.actuator("lh_FF").ctrl = 2
+        self.data.actuator("lh_MF").ctrl = 2
         self.data.actuator("lh_RF").ctrl = 2.5
         self.data.actuator("lh_LF").ctrl = 2.5
         # self.data.actuator("lh_RF").ctrl = 3
@@ -562,12 +566,12 @@ class MjSim(BaseSim):
             self.housing_pick_up_traj_down,
             new_start=T_w_site_right,
             new_goal=make_tf(
-                pos=(sm.SE3.Tz(0.03) @ T_w_housing @ sm.SE3.Ty(-0.01)).t,
-                ori=(T_w_site_right @ sm.SE3.Rz(0, unit="deg")).R,
+                pos=(sm.SE3.Tz(0.02) @ T_w_housing @ sm.SE3.Ty(-0.02)).t,
+                ori=(T_w_site_right @ sm.SE3.Rz(-30, unit="deg")).R,
                 # ori=(T_w_site_right @ sm.SE3.Rz(30, unit="deg")).R,
             ),
         )
-        self.data.actuator("rh_TH_radial").ctrl = 0.5
+        self.data.actuator("rh_TH_radial").ctrl = 1.57
         self.data.actuator("rh_TH_clamp").ctrl = 0
         for T in traj_housing_pick_up:
             # draw.frame(self.scene, T)
@@ -582,7 +586,7 @@ class MjSim(BaseSim):
         self.data.actuator("rh_TH_clamp").ctrl = 0.6
         sleep(0.75, ss, self.model)
 
-        self.mocap_right.move_l(sm.SE3.Tz(0.03) @ self.mocap_right.T_world_base, ss)
+        self.mocap_right.move_l(sm.SE3.Tz(0.05) @ self.mocap_right.T_world_base, ss)
 
         # for T in traj_housing_pick_up[::-1]:
         #     # draw.frame(self.scene, T)
@@ -613,10 +617,10 @@ class MjSim(BaseSim):
         Rz = R.from_euler("z", theta, degrees=True).as_matrix()
 
         # New rotation: Rz * RA
-        RA_new = Rz @ T_w_site_left.R
+        RA_new = Rz @ T_w_site_left.R @ sm.SE3.Rx(-10, unit="deg").R
 
         # New SE(3) matrix
-        T_new = make_tf(pos=(sm.SE3.Tz(0.0) @ T_w_cable).t, ori=RA_new)
+        T_new = make_tf(pos=(sm.SE3.Tz(-0.01) @ T_w_cable).t, ori=RA_new)
         # draw.frame(self.scene, T_new, name="new")
 
         # draw.frame(self.scene, T_new @ self.T_wrist_site_left.inv(), name="goal")
@@ -639,20 +643,23 @@ class MjSim(BaseSim):
             self.mocap_left.move_l(T @ self.T_wrist_site_left.inv(), ss, velocity=1)
 
         # self.close("lh")
-        self.data.actuator("lh_FF").ctrl = 2
+        self.data.actuator("lh_FF").ctrl = 1.7
         # self.data.actuator("lh_FF").ctrl = 1.57
-        self.data.actuator("lh_MF").ctrl = 2
+        self.data.actuator("lh_MF").ctrl = 1.7
         # self.data.actuator("lh_MF").ctrl = 1.57
-        self.data.actuator("lh_RF").ctrl = 2
-        self.data.actuator("lh_LF").ctrl = 2
+        # self.data.actuator("lh_RF").ctrl = 1
+        # self.data.actuator("lh_LF").ctrl = 1
         # self.data.actuator("lh_LF").ctrl = 2.0
-        self.data.actuator("lh_TH_clamp").ctrl = 3
+        self.data.actuator("lh_TH_clamp").ctrl = 3.14
         # self.data.actuator("lh_TH_clamp").ctrl = 0.7
         self.data.actuator("lh_TH_radial").ctrl = 1.57
 
         sleep(0.7, ss, self.model)
-        self.data.actuator("lh_RF").ctrl = 2.5
-        self.data.actuator("lh_LF").ctrl = 2.5
+        self.data.actuator("lh_TH_clamp").ctrl = 3
+        self.data.actuator("lh_FF").ctrl = 2.5
+        self.data.actuator("lh_MF").ctrl = 2.5
+        # self.data.actuator("lh_RF").ctrl = 2
+        # self.data.actuator("lh_LF").ctrl = 2
         # self.data.actuator("lh_RF").ctrl = 3
         # self.data.actuator("lh_LF").ctrl = 3
         self.mocap_left.move_l(
@@ -767,6 +774,7 @@ class MjSim(BaseSim):
         self.mocap_right.move_l(self.T_w_right_0, ss)
         self.mocap_right.move_l(
             make_tf(pos=(sm.SE3.Tz(0.1) @ T_w_module).t, ori=T_w_site.R)
+            # make_tf(pos=(sm.SE3.Tz(0.1) @ T_w_module).t, ori=T_w_site.R)
             @ self.T_wrist_site_right.inv(),
             ss,
         )
@@ -779,7 +787,7 @@ class MjSim(BaseSim):
             self.housing_pick_up_traj_down,
             new_start=get_pose(self.model, self.data, "pinch_right", ObjType.SITE),
             new_goal=make_tf(
-                pos=(sm.SE3.Tz(0.03) @ T_w_module @ sm.SE3.Tz(-0.02)).t,
+                pos=(sm.SE3.Tz(0.0) @ T_w_module @ sm.SE3.Tz(0.02)).t,
                 ori=T_w_site.R,
             )
             @ sm.SE3.Rz(0, unit="deg"),
@@ -957,7 +965,7 @@ class MjSim(BaseSim):
         print("closing in...")
         self.mocap_right.move_l(
             sm.SE3.Ty(self.node_id * 0.01)  # alignment
-            @ sm.SE3.Tz(0.01)  # this is because the cable tends to bend
+            # @ sm.SE3.Tz(0.01)  # this is because the cable tends to bend
             @ self.mocap_right.T_world_base,
             # sm.SE3.Ty(0.22) @ sm.SE3.Tz(0.01) @ self.mocap_right.T_world_base,
             ss,
@@ -970,7 +978,11 @@ class MjSim(BaseSim):
 
         T_w_site_right = get_pose(self.model, self.data, "pinch_right", ObjType.SITE)
 
-        T_w_site_insert = make_tf(pos=T_w_target.t, ori=T_w_site_right.R)
+        T_w_site_insert = make_tf(
+            pos=T_w_target.t,
+            ori=T_w_site_right.R,
+            # pos=T_w_target.t, ori=T_w_site_right.R @ sm.SE3.Ry(-20, unit="deg")
+        )
 
         self.mocap_right.move_l(
             T_w_site_insert @ self.T_wrist_site_right.inv(),
@@ -1027,7 +1039,7 @@ class MjSim(BaseSim):
             print(self.data.time)
             self.data.body("han_200A_crimp_module").cvel = np.zeros(6)
 
-            if self.data.time > 1:
+            if self.data.time > 0.5:
                 self.begin = True
             ss.step()
         # set the state of the simulation to humanoid with hands over table
