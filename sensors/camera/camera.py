@@ -274,6 +274,9 @@ class Camera:
         """
         print(f"saving rgb image, depth image and point cloud to {self.save_dir}")
 
+        if Path(img_name).suffix != "":
+            img_name = Path(img_name).stem
+
         if img_name is None:
             timestamp = datetime.now()
             cv2.imwrite(
