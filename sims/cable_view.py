@@ -57,6 +57,8 @@ class MjSim(BaseSim):
         if key is glfw.KEY_SPACE:
             self.cam.save("test.png")
             print("You pressed space...")
+        if key is glfw.KEY_COMMA:
+            print(self.cam.P)
 
 
 if __name__ == "__main__":
