@@ -22,53 +22,53 @@ cfg = IBRLCfg(
 )
 
 
-class GymToBraxEnv(Env):
-    """A batched Brax Env implementation wrapping Gymnasium environments."""
+# class GymToBraxEnv(Env):
+#     """A batched Brax Env implementation wrapping Gymnasium environments."""
 
-    def __init__(self, gym_env: GymEnv, cfg: Cfg, backend="cpu"):
-        # Wrap single env in a SyncVectorEnv to make it batched
-        self.gym_env = SyncVectorEnv([lambda: gym_env])
-        self._backend = backend
-        self._dt = getattr(gym_env, "dt", 0.02)
+#     def __init__(self, gym_env: GymEnv, cfg: Cfg, backend="cpu"):
+#         # Wrap single env in a SyncVectorEnv to make it batched
+#         self.gym_env = SyncVectorEnv([lambda: gym_env])
+#         self._backend = backend
+#         self._dt = getattr(gym_env, "dt", 0.02)
 
-    @property
-    def observation_size(self):
-        return self.gym_env.single_observation_space.shape[0]
+#     @property
+#     def observation_size(self):
+#         return self.gym_env.single_observation_space.shape[0]
 
-    @property
-    def action_size(self):
-        return self.gym_env.single_action_space.shape[0]
+#     @property
+#     def action_size(self):
+#         return self.gym_env.single_action_space.shape[0]
 
-    @property
-    def backend(self):
-        return self._backend
+#     @property
+#     def backend(self):
+#         return self._backend
 
-    @property
-    def dt(self) -> float:
-        return self._dt
+#     @property
+#     def dt(self) -> float:
+#         return self._dt
 
-    @property
-    def batch_size(self) -> int:
-        return cfg.batch_size
+#     @property
+#     def batch_size(self) -> int:
+#         return cfg.batch_size
 
-    def reset(self, rng):
-        obs, _ = self.gym_env.reset()
-        return State(
-            obs=jnp.array(obs),
-            reward=jnp.zeros(self.gym_env.num_envs),
-            done=jnp.zeros(self.gym_env.num_envs, dtype=bool),
-            metrics={},
-        )
+#     def reset(self, rng):
+#         obs, _ = self.gym_env.reset()
+#         return State(
+#             obs=jnp.array(obs),
+#             reward=jnp.zeros(self.gym_env.num_envs),
+#             done=jnp.zeros(self.gym_env.num_envs, dtype=bool),
+#             metrics={},
+#         )
 
-    def step(self, state, action):
-        obs, reward, terminated, truncated, info = self.gym_env.step(action)
-        done = jnp.logical_or(terminated, truncated)
-        return State(
-            obs=jnp.array(obs),
-            reward=jnp.array(reward),
-            done=jnp.array(done),
-            metrics=info,
-        )
+#     def step(self, state, action):
+#         obs, reward, terminated, truncated, info = self.gym_env.step(action)
+#         done = jnp.logical_or(terminated, truncated)
+#         return State(
+#             obs=jnp.array(obs),
+#             reward=jnp.array(reward),
+#             done=jnp.array(done),
+#             metrics=info,
+#         )
 
 
 # build gymnasium environment

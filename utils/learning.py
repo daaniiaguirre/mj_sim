@@ -23,6 +23,7 @@ from brax.io import model
 from brax.training.acme.running_statistics import RunningStatisticsState
 from brax.training.networks import FeedForwardNetwork
 from jax import numpy as jp
+from mujoco_playground import wrapper, wrapper_torch
 
 # from learning.algos.pytorch.ppo import PPO
 from utils.cfg import Cfg
@@ -375,8 +376,18 @@ def train(
 
     # assert cfg.batch_size % cfg.num_minibatches == 0, ""
 
-    env = gym_wrapper.VectorGymWrapper(env, seed=cfg.seed, backend=cfg.backend)
-    env = torch_wrapper.TorchWrapper(env, device=cfg.device)
+    # (env, seed=cfg.seed, backend=cfg.backend)
+    # env = wrapper_torch.wrapper.(env, device=cfg.device)
+
+    env = envs.create(
+        cfg.env_name,
+        batch_size=cfg.num_envs,
+        episode_length=cfg.episode_length,
+        backend=cfg.backend,
+    )
+    env = gym_wrapper.VectorGymWrapper(env)
+    # automatically convert between jax ndarrays and torch tensors:
+    env = torch_wrapper.TorchWrapper(env, device=device)
 
     # Environment warmup
     env.reset()
