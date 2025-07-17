@@ -1,34 +1,31 @@
 import copy
-import math
-from dataclasses import dataclass, field
-from typing import Dict, Sequence, Union
+from typing import Dict, Sequence
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import tyro
 from brax import envs
-from torch import optim
 
 # from learning.algos.pytorch.ppo import PPO
 from learning.algos.pytorch.td3 import TD3
 from learning.envs.humanoid_running import HumanoidRunning
-from utils.cfg import Cfg, IBRLCfg, PPOCfg, TD3Cfg
+from utils.cfg import IBRLCfg, TD3Cfg
 
 
-class IBRLAgent(nn.Module):
+class IBRL(nn.Module):
     """IBRL Agent with similar structure to PPO but with IBRL-specific components."""
 
     def __init__(self, rl_policy: nn.Module, il_policy: nn.Module, cfg: IBRLCfg):
-        super(IBRLAgent, self).__init__()
+        super(IBRL, self).__init__()
 
         self.rl_policy = rl_policy
         self.il_policy = il_policy
         self.cfg = cfg
 
         # Value networks (twin critics)
-        self.critic1 = self._build_network(self.cfg.value_hidden_layer_sizes + [1])
-        self.critic2 = self._build_network(self.cfg.value_hidden_layer_sizes + [1])
+
+        self.critic1 = self._build_network(self.cfg.value_hidden_layer_sizes + (1,))
+        self.critic2 = self._build_network(self.cfg.value_hidden_layer_sizes + (1,))
 
         # Target networks
         self.target_rl_policy = copy.deepcopy(self.rl_policy)
@@ -49,7 +46,7 @@ class IBRLAgent(nn.Module):
             self.cfg.policy_hidden_layer_sizes[0], device=self.cfg.device
         )
         self.running_variance = torch.zeros(
-            cfg.policy_hidden_layer_sizes[0], device=self.device
+            cfg.policy_hidden_layer_sizes[0], device=self.cfg.device
         )
 
         self.soft_update_beta = self.cfg.soft_update_beta
@@ -220,4 +217,4 @@ if __name__ == "__main__":
     il_policy = TD3(
         obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg.il_config
     )
-    ibrl = IBRLAgent(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg)
+    ibrl = IBRL(rl_policy=rl_policy, il_policy=il_policy, cfg=cfg)

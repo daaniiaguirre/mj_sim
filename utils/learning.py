@@ -1,8 +1,6 @@
 import collections
 import time
-import warnings
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
@@ -11,7 +9,6 @@ import brax.envs
 import imageio
 import jax
 import mujoco as mj
-import mujoco.mjx as mjx
 import mujoco.viewer
 import numpy
 import numpy as np
@@ -22,13 +19,12 @@ from brax import envs
 from brax.envs import _envs as _ENV_REGISTRY
 from brax.envs.wrappers import gym as gym_wrapper
 from brax.envs.wrappers import torch as torch_wrapper
-from brax.io import metrics, model
+from brax.io import model
 from brax.training.acme.running_statistics import RunningStatisticsState
-from brax.training.networks import MLP, ActivationFn, FeedForwardNetwork, Initializer
+from brax.training.networks import FeedForwardNetwork
 from jax import numpy as jp
-from torch import optim
 
-from learning.algos.pytorch.ppo import PPO
+# from learning.algos.pytorch.ppo import PPO
 from utils.cfg import Cfg
 
 StepData = collections.namedtuple(
@@ -273,7 +269,8 @@ def eval_unroll(agent: nn.Module, env: brax.envs.Env, length: int):
     episode_reward = torch.zeros((), device=agent.device)
     for _ in range(length):
         _, action = agent.get_logits_action(observation)
-        observation, reward, done, _ = env.step(PPO.dist_postprocess(action))
+        observation, reward, done, _ = env.step(agent(action))
+        # observation, reward, done, _ = env.step(PPO.dist_postprocess(action))
         episodes += torch.sum(done)
         episode_reward += torch.sum(reward)
     return episodes, episode_reward / episodes
@@ -292,7 +289,8 @@ def train_unroll(
         one_unroll = StepData([observation], [], [], [], [], [])
         for _ in range(unroll_length):
             logits, action = agent.get_logits_action(observation)
-            observation, reward, done, info = env.step(PPO.dist_postprocess(action))
+            observation, reward, done, info = env.step(agent(action))
+            # observation, reward, done, info = env.step(PPO.dist_postprocess(action))
             one_unroll.observation.append(observation)
             one_unroll.logits.append(logits)
             one_unroll.action.append(action)
@@ -341,7 +339,8 @@ def evaluate(agent: Agent, env, eval_length: int):
 
 def train(
     agent: Agent,
-    env: brax.envs.Env,
+    env: brax.envs.PipelineEnv,
+    # env: brax.envs.Env,
     cfg: Cfg,
     progress_cb: Optional[Callable[[int, Dict[str, Any]], None]] = None,
 ) -> Agent:
@@ -368,12 +367,15 @@ def train(
     """
     # Initialize environment
     # env = envs.create(
-    #     env_name, batch_size=num_envs, episode_length=episode_length, backend=backend
+    #     cfg.env_name,
+    #     batch_size=cfg.num_envs,
+    #     episode_length=cfg.episode_length,
+    #     backend=cfg.backend,
     # )
 
     # assert cfg.batch_size % cfg.num_minibatches == 0, ""
 
-    env = gym_wrapper.VectorGymWrapper(env)
+    env = gym_wrapper.VectorGymWrapper(env, seed=cfg.seed, backend=cfg.backend)
     env = torch_wrapper.TorchWrapper(env, device=cfg.device)
 
     # Environment warmup
