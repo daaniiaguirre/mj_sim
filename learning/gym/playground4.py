@@ -34,35 +34,61 @@ cfg = TD3Cfg(env_name)
 
 env = registry.load(env_name)
 
+# jstep = env.step
+jstep = jax.jit(env.step)
+
 agent = TD3(obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg)
 
-agent.load("tmp")
+agent.load("tmp", filename="td3_checkpoint_mjx.pth")
+
+
+def _jax_to_torch(tensor):
+    """Convert JAX array to PyTorch tensor."""
+    import torch.utils.dlpack as tpack
+
+    return tpack.from_dlpack(tensor)
+
+
+def _torch_to_jax(tensor):
+    """Convert PyTorch tensor to JAX array."""
+    from jax.dlpack import from_dlpack
+
+    return from_dlpack(tensor)
 
 
 def mjx_run(env: MjxEnv):
     m = env.mj_model
     d = mj.MjData(m)
     rng = jax.random.PRNGKey(42)
-    state = env.reset(rng)
+    state= env.reset(rng)
 
-    with mujoco.viewer.launch_passive(model=m, data=d) as viewer:
-        while viewer.is_running():
-            step_start = time.time()
-            act_rng, rng = jax.random.split(rng)
-            ctrl, _ = agent.get_action()
-            env.step(state.obs, act_rng)
+    # with mujoco.viewer.launch_passive(model=m, data=d) as viewer:
+    from utils.helpers import timer
+    while True:
+        step_start = time.time()
 
-            # env.step()
+        # while viewer.is_running():
+        act_rng, rng = jax.random.split(rng)
+        with timer():
+            a_out = agent.get_action(_jax_to_torch(state.obs), deterministic=True)
+            # print(a_out)
+        with timer():
+            state = jstep(state, action=_torch_to_jax(a_out["action"]))
 
-            # step simulation one time step
-            mj.mj_step(m, d)
+        # with timer():
+        #     d.ctrl = a_out["action"].cpu().numpy()
 
-            viewer.sync()
+        # env.step()
 
-            # Rudimentary time keeping, will drift relative to wall clock.
-            time_until_next_step = m.opt.timestep - (time.time() - step_start)
-            if time_until_next_step > 0:
-                time.sleep(time_until_next_step)
+        # step simulation one time step
+        mj.mj_step(m, d)
+
+        # viewer.sync()
+
+        # Rudimentary time keeping, will drift relative to wall clock.
+        # time_until_next_step = m.opt.timestep - (time.time() - step_start)
+        # if time_until_next_step > 0:
+        #     time.sleep(time_until_next_step)
 
 
 mjx_run(env)

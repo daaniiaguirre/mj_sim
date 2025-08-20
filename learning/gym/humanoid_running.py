@@ -18,7 +18,7 @@ from utils.cfg import Cfg
 from utils.learning import create_data_directory
 
 
-@dataclass(frozen=True)
+@dataclass
 class HumanoidRunningArgs(Cfg):
     """
     Configuration arguments for training and environment setup.
@@ -29,7 +29,12 @@ class HumanoidRunningArgs(Cfg):
     algo: Callable = ppo.train
     """Algorithm to use for training."""
 
-    num_evals: int = 10
+    num_evals: int = 100
+
+    num_envs: int = 500
+
+    batch_size: int = 50
+    num_minibatches: int = 10
 
 
 args = tyro.cli(HumanoidRunningArgs, description=__doc__)
@@ -68,15 +73,16 @@ def checkpoint_callback(current_step: int, make_inference_fn: Callable, params: 
 
     # env: HumanoidRunning = envs.get_environment(args.env_name)
 
-    # cp_frames = env.get_demo_video(
-    #     make_inference_fn=make_inference_fn,
-    #     params=(running_stats, policy_net),
-    #     eval_env=check_point_eval_env,
-    # )
+    cp_frames = env.get_demo_video(
+        make_inference_fn=make_inference_fn,
+        params=(running_stats, policy_net),
+        eval_env=check_point_eval_env,
+    )
 
-    # wandb.log(
-    #     {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)}
-    # )
+    wandb.log(
+        {f"{session.name} demo: step {current_step}": wandb.Video(cp_frames, fps=60)},
+        step=current_step,
+    )
     # save checkpoints
     orbax_checkpointer = ocp.PyTreeCheckpointer()
     save_args = orbax_utils.save_args_from_target(params)
@@ -114,7 +120,6 @@ train_fn = functools.partial(
 )
 
 times = [datetime.now()]
-
 
 # train the algorithm
 make_inference_fn, params, metrics = train_fn(

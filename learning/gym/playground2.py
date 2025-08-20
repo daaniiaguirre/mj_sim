@@ -2,6 +2,7 @@ import collections
 import os
 import time
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Union
 
@@ -13,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import tqdm
+from brax.base import State
 from brax.envs import Env
 from mujoco_playground import registry, wrapper
 from mujoco_playground._src.dm_control_suite.cartpole import Balance
@@ -103,11 +105,14 @@ class Trainer:
     def eval_unroll(self):
         # def eval_unroll(self, agent: Agent, env, length):
         """Return number of episodes and average reward for a single unroll."""
-        state: envs.State = self.jit_reset(self.key)
+
+        state: State = self.jit_reset(self.key)
+        print(f"{type(state)=}")
         episodes = torch.zeros((), device=self.cfg.device)
         episode_reward = torch.zeros((), device=self.cfg.device)
         for _ in range(self.cfg.episode_length):
             a_out = self.agent.get_action(self._jax_to_torch(state.obs))
+            # a_out = self.agent.get_action(self._jax_to_torch(state.obs))
             state = self.jit_step(
                 state,
                 # observation, reward, done, _ = self.jit_step(
@@ -118,6 +123,18 @@ class Trainer:
             # episodes += torch.sum(done)
             episode_reward += torch.sum(self._jax_to_torch(state.reward))
             # episode_reward += torch.sum(reward)
+        # print(f"{episodes=}")
+        # print(f"{episode_reward=}")
+        # quit()
+
+        # stats = {
+        #     "eval/episode_reward": completed_rewards.mean().item(),
+        #     "eval/episode_reward_std": completed_rewards.std().item(),
+        #     "eval/reward_min": completed_rewards.min().item(),
+        #     "eval/reward_max": completed_rewards.max().item(),
+        #     "eval/episode_count": len(completed_rewards),
+        # }
+
         return episodes, episode_reward / episodes
 
     def train_unroll(
@@ -142,6 +159,7 @@ class Trainer:
                     one_unroll[key].append(value)
 
                 one_unroll["observation"].append(self._jax_to_torch(state.obs))
+                # print(f"[2.a] {self._jax_to_torch(state.obs).shape=}")
 
                 state = self.jit_step(state, self._torch_to_jax(a_out["action"]))
 
@@ -157,6 +175,7 @@ class Trainer:
                 # one_unroll["done"].append(done)
 
             one_unroll = {k: torch.stack(v) for k, v in one_unroll.items()}
+            # print(f"[2.0]: {one_unroll['observation'].shape=}")
             # Initialize any new keys in the main storage
             for key in one_unroll.keys():
                 if key not in sd:
@@ -200,8 +219,8 @@ class Trainer:
                 )
                 eval_sps = self.cfg.num_envs * self.cfg.episode_length / duration
                 progress = {
-                    "eval/episode_reward": episode_reward,
-                    "eval/completed_episodes": episode_count,
+                    "eval/episode_reward": episode_reward.cpu().numpy(),
+                    "eval/completed_episodes": episode_count.cpu().numpy(),
                     "eval/avg_episode_length": episode_avg_length,
                     "speed/sps": sps,
                     "speed/eval_sps": eval_sps,
@@ -230,13 +249,17 @@ class Trainer:
                     self.cfg.unroll_length,
                     # agent, env, state, num_unrolls, self.cfg.unroll_length
                 )
+                print(f"{td["action"].shape=}")
+                quit()
 
                 # make unroll first
                 def unroll_first(data):
                     data = data.swapaxes(0, 1)
                     return data.reshape([data.shape[0], -1] + list(data.shape[3:]))
 
+                # print(f"[2.1]: {td["observation"].shape=}")
                 td = self._sd_map(unroll_first, td)
+                # print(f"[2.2]: {td["observation"].shape=}")
 
                 # update normalization statistics
                 # TODO: add observation normalization
@@ -250,13 +273,33 @@ class Trainer:
                             # td.observation.shape[1], device=self.cfg.device
                         )
 
-                    def shuffle_batch(data):
+                    def shuffle_batch(data: torch.Tensor) -> torch.Tensor:
                         data = data[:, permutation]
-                        data = data.reshape(
-                            [data.shape[0], self.cfg.num_minibatches, -1]
-                            + list(data.shape[2:])
-                        )
+                        # print(
+                        #     f"{data.shape=}",
+                        # )
+                        # quit()
+                        # print(
+                        #     [data.shape[0], self.cfg.num_minibatches, -1]
+                        #     + list(data.shape[2:])
+                        # )
+                        # data = data.reshape(
+                        #     [data.shape[0], self.cfg.num_minibatches, -1]
+                        #     + list(data.shape[2:])
+                        # )
                         return data.swapaxes(0, 1)
+
+                    # def shuffle_batch(data):
+                    #     # print(f"{data.shape=}")
+                    #     # quit()
+                    #     data = data[:, permutation]
+                    #     data = data.reshape(
+                    #         [data.shape[0], self.cfg.num_minibatches, -1]
+                    #         + list(data.shape[2:])
+                    #     )
+                    #     return data.swapaxes(0, 1)
+
+                    # print(f"[2.3]: {td["observation"].shape=}")
 
                     epoch_td = self._sd_map(shuffle_batch, td)
 
@@ -278,150 +321,62 @@ class Trainer:
             sps = num_epochs * num_steps / duration
 
 
-env_name = "inverted_pendulum"
-# env_name = "CartpoleBalance"
+if __name__ == "__main__":
+    env_name = "inverted_pendulum"
 
-# pg_env = registry.load(env_name)
+    cfg = TD3Cfg(env_name)
 
-# env = wrapper.wrap_for_brax_training(pg_env)
+    cfg.num_envs = 100
+    cfg.episode_length = 1000
+    cfg.device = "cuda"
+    cfg.num_timesteps = 30_000_000
+    cfg.unroll_length = 5
+    cfg.batch_size = 1024
+    cfg.num_minibatches = 32
+    cfg.num_update_epochs = 4
+    cfg.reward_scaling = 0.1
+    cfg.entropy_cost = 1e-2
+    cfg.discounting = 0.97
+    cfg.learning_rate = 3e-4
 
-cfg = TD3Cfg(env_name)
+    env = envs.create(
+        cfg.env_name,
+        batch_size=cfg.num_envs,
+        episode_length=cfg.episode_length,
+        backend=cfg.backend,
+    )
 
-cfg.num_envs = 2048
-cfg.episode_length = 1000
-cfg.device = "cuda"
-cfg.num_timesteps = 30_000_000
-cfg.unroll_length = 5
-cfg.batch_size = 1024
-cfg.num_minibatches = 32
-cfg.num_update_epochs = 4
-cfg.reward_scaling = 0.1
-cfg.entropy_cost = 1e-2
-cfg.discounting = 0.97
-cfg.learning_rate = 3e-4
+    # env = wrapper.wrap_for_brax_training(env)
 
+    agent = TD3(obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg)
+    metrics_history = {"eval/episode_reward": []}
 
-env = envs.create(
-    cfg.env_name,
-    batch_size=cfg.num_envs,
-    episode_length=cfg.episode_length,
-    backend=cfg.backend,
-)
+    x_data, y_data, y_dataerr = [], [], []
+    times = [datetime.now()]
 
-# env = envs.training.wrap(env)
+    def progress_fn(total_steps, metrics):
+        times.append(datetime.now())
+        x_data.append(total_steps)
+        y_data.append(metrics["eval/episode_reward"].cpu().numpy())
+        # y_dataerr.append(metrics["eval/episode_reward_std"])
 
-agent = TD3(obs_dim=env.observation_size, action_dim=env.action_size, cfg=cfg)
+        plt.xlim([0, cfg.num_timesteps])
+        plt.ylim([0, 1100])
+        plt.xlabel("# environment steps")
+        plt.ylabel("reward per episode")
+        plt.title(f"y={y_data[-1]:.3f}")
+        plt.plot(x_data, y_data, color="blue")
+        # plt.errorbar(x_data, y_data, yerr=y_dataerr, color="blue")
+        plt.savefig("tmp/test3.png")
 
+        metrics_history["eval/episode_reward"].append(metrics["eval/episode_reward"])
+        # metrics_history["eval/episode_reward"].append(metrics["eval/episode_reward"])
+        print(metrics_history["eval/episode_reward"])
+        print(f"Step {total_steps}: Reward={metrics_history['eval/episode_reward']}")
+        print(f"Step {total_steps}: Reward={metrics['eval/episode_reward']:.2f}")
 
-def progress_fn(total_steps, metrics):
-    print(f"Step {total_steps}: Reward={metrics['eval/episode_reward']:.2f}")
+    trainer = Trainer(env=env, agent=agent, cfg=cfg, progress_fn=progress_fn)
 
+    trainer.train()
 
-trainer = Trainer(env=env, agent=agent, cfg=cfg, progress_fn=progress_fn)
-
-trainer.train()
-
-# Change this part:
-# key = jax.random.PRNGKey(cfg.seed)
-
-# jit_reset = jax.jit(env.reset)
-# jit_step = jax.jit(env.step)
-
-
-# state = jit_reset(rng=key)
-
-# action = jp.zeros(env.action_size)
-# total_steps = 0
-# start_time = time.time()
-
-
-# # For evaluation
-# eval_env = envs.create(
-#     cfg.env_name, batch_size=1, episode_length=cfg.episode_length, backend=cfg.backend
-# )
-# # eval_env = wrapper.wrap_for_brax_training(pg_env, episode_length=cfg.episode_length)
-
-# jit_eval_reset = jax.jit(eval_env.reset)
-# jit_eval_step = jax.jit(eval_env.step)
-
-# # Training metrics
-# eval_frequency = cfg.num_timesteps // cfg.num_evals
-
-
-# sps = 0
-# total_steps = 0
-# total_loss = 0
-# for eval_i in range(eval_frequency + 1):
-#     if progress_fn:
-#         t = time.time()
-#         with torch.no_grad():
-#             episode_count, episode_reward = eval_unroll(agent, env, cfg.episode_length)
-#         duration = time.time() - t
-#         # TODO: only count stats from completed episodes
-#         episode_avg_length = cfg.num_envs * cfg.episode_length / episode_count
-#         eval_sps = cfg.num_envs * cfg.episode_length / duration
-#         progress = {
-#             "eval/episode_reward": episode_reward,
-#             "eval/completed_episodes": episode_count,
-#             "eval/avg_episode_length": episode_avg_length,
-#             "speed/sps": sps,
-#             "speed/eval_sps": eval_sps,
-#             "losses/total_loss": total_loss,
-#         }
-#         progress_fn(total_steps, progress)
-
-#     if eval_i == eval_frequency:
-#         break
-
-#     observation = env.reset(key)
-#     num_steps = cfg.batch_size * cfg.num_minibatches * cfg.unroll_length
-#     num_epochs = cfg.num_timesteps // (num_steps * eval_frequency)
-#     num_unrolls = cfg.batch_size * cfg.num_minibatches // cfg.num_envs
-#     total_loss = 0
-#     t = time.time()
-#     for _ in range(num_epochs):
-#         observation, td = train_unroll(
-#             agent, env, observation, num_unrolls, cfg.unroll_length
-#         )
-
-#         # make unroll first
-#         def unroll_first(data):
-#             data = data.swapaxes(0, 1)
-#             return data.reshape([data.shape[0], -1] + list(data.shape[3:]))
-
-#         td = sd_map(unroll_first, td)
-
-#         # update normalization statistics
-#         # agent.update_normalization(td.observation)
-
-#         for _ in range(cfg.num_update_epochs):
-#             # shuffle and batch the data
-#             with torch.no_grad():
-#                 permutation = torch.randperm(td.observation.shape[1], device=cfg.device)
-
-#             def shuffle_batch(data):
-#                 data = data[:, permutation]
-#                 data = data.reshape(
-#                     [data.shape[0], cfg.num_minibatches, -1] + list(data.shape[2:])
-#                 )
-#                 return data.swapaxes(0, 1)
-
-#             epoch_td = sd_map(shuffle_batch, td)
-
-#         for minibatch_i in range(cfg.num_minibatches):
-#             td_minibatch = sd_map(lambda d: d[minibatch_i], epoch_td)
-
-#             agent.update(td_minibatch)
-
-#             # loss = agent.loss(td_minibatch._asdict())
-#             # optimizer.zero_grad()
-#             # loss.backward()
-#             # optimizer.step()
-#             # total_loss += loss
-
-#     duration = time.time() - t
-#     total_steps += num_epochs * num_steps
-#     total_loss = total_loss / (num_epochs * cfg.num_update_epochs * cfg.num_minibatches)
-#     sps = num_epochs * num_steps / duration
-# print(" -------------- DONE -------------- ")
-# # # train(agent=agent, env=env, cfg=cfg)
+    agent.save("tmp")

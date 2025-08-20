@@ -10,6 +10,7 @@ import torch.nn.functional as F
 from IPython.display import clear_output
 from torch import nn, optim
 
+from utils.cfg import Cfg
 from utils.learning import train
 
 
@@ -18,39 +19,50 @@ class PPO(nn.Module):
 
     def __init__(
         self,
-        policy_layers: Sequence[int],
-        value_layers: Sequence[int],
-        entropy_cost: float,
-        discounting: float,
-        reward_scaling: float,
-        device: str,
+        obs_dim: int,
+        action_dim: int,
+        cfg: Cfg,
+        # policy_layers: Sequence[int],
+        # value_layers: Sequence[int],
+        # entropy_cost: float,
+        # discounting: float,
+        # reward_scaling: float,
+        # device: str,
     ):
         super(PPO, self).__init__()
 
         policy = []
-        for w1, w2 in zip(policy_layers, policy_layers[1:]):
+        for w1, w2 in zip(
+            cfg.policy_hidden_layer_sizes, cfg.policy_hidden_layer_sizes[1:]
+        ):
             policy.append(nn.Linear(w1, w2))
             policy.append(nn.SiLU())
         policy.pop()  # drop the final activation
         self.policy = nn.Sequential(*policy)
 
         value = []
-        for w1, w2 in zip(value_layers, value_layers[1:]):
+        for w1, w2 in zip(
+            cfg.value_hidden_layer_sizes, cfg.value_hidden_layer_sizes[1:]
+        ):
             value.append(nn.Linear(w1, w2))
             value.append(nn.SiLU())
         value.pop()  # drop the final activation
         self.value = nn.Sequential(*value)
 
-        self.num_steps = torch.zeros((), device=device)
-        self.running_mean = torch.zeros(policy_layers[0], device=device)
-        self.running_variance = torch.zeros(policy_layers[0], device=device)
+        self.num_steps = torch.zeros((), device=cfg.device)
+        self.running_mean = torch.zeros(
+            cfg.policy_hidden_layer_sizes[0], device=cfg.device
+        )
+        self.running_variance = torch.zeros(
+            cfg.policy_hidden_layer_sizes[0], device=cfg.device
+        )
 
-        self.entropy_cost = entropy_cost
-        self.discounting = discounting
-        self.reward_scaling = reward_scaling
+        self.entropy_cost = cfg.entropy_cost
+        self.discounting = cfg.discounting
+        self.reward_scaling = cfg.reward_scaling
         self.lambda_ = 0.95
         self.epsilon = 0.3
-        self.device = device
+        self.device = cfg.device
 
     @torch.jit.export
     def dist_create(self, logits):
@@ -98,9 +110,11 @@ class PPO(nn.Module):
         self.running_variance = self.running_variance + var_diff
 
     @torch.jit.export
-    def normalize(self, observation):
+    def normalize(self, observation: torch.Tensor):
         variance = self.running_variance / (self.num_steps + 1.0)
         variance = torch.clip(variance, 1e-6, 1e6)
+        print(f"{observation.shape=}")
+        print(f"{self.running_mean.shape=}")
         return ((observation - self.running_mean) / variance.sqrt()).clip(-5, 5)
 
     @torch.jit.export
@@ -187,3 +201,8 @@ class PPO(nn.Module):
         entropy_loss = self.entropy_cost * -entropy
 
         return policy_loss + v_loss + entropy_loss
+
+    @torch.jit.export
+    def get_action(self, observation: torch.Tensor) -> torch.Tensor:
+        _, action = self.get_logits_action(observation)
+        return self.dist_postprocess(action)

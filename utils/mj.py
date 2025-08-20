@@ -2083,3 +2083,70 @@ def jnt2act(model: mj.MjModel, identifier: Union[int, str]) -> Union[int, None]:
             return act_id
 
     return None
+
+
+def add_act_freejoint(
+    spec: mj.MjSpec,
+    x_lim: tuple[float] = (-1, 1),
+    y_lim: tuple[float] = (-1, 1),
+    z_lim: tuple[float] = (-1, 1),
+    roll_lim: tuple[float] = (-np.pi, np.pi),
+    pitch_lim: tuple[float] = (-np.pi, np.pi),
+    yaw_lim: tuple[float] = (-np.pi, np.pi),
+    kp_pos: float = 1000,
+    kp_ori: float = 1000,
+    kv_pos: float = 1000,
+    kv_ori: float = 1000,
+) -> mj.MjSpec:
+    base = spec.worldbody.first_body()
+    base.add_joint(name="x", axis=[1, 0, 0], type=mj.mjtJoint.mjJNT_SLIDE, range=x_lim)
+    base.add_joint(name="y", axis=[0, 1, 0], type=mj.mjtJoint.mjJNT_SLIDE, range=y_lim)
+    base.add_joint(name="z", axis=[0, 0, 1], type=mj.mjtJoint.mjJNT_SLIDE, range=z_lim)
+
+    base.add_joint(
+        name="roll", axis=[1, 0, 0], type=mj.mjtJoint.mjJNT_HINGE, range=roll_lim
+    )
+    base.add_joint(
+        name="pitch",
+        axis=[0, 1, 0],
+        type=mj.mjtJoint.mjJNT_HINGE,
+        range=pitch_lim,
+    )
+    base.add_joint(
+        name="yaw", axis=[0, 0, 1], type=mj.mjtJoint.mjJNT_HINGE, range=yaw_lim
+    )
+
+    spec.add_actuator(
+        name="x", target="x", trntype=mj.mjtTrn.mjTRN_JOINT, ctrlrange=x_lim
+    ).set_to_position(kp=kp_pos, kv=kv_pos)
+
+    spec.add_actuator(
+        name="y", target="y", trntype=mj.mjtTrn.mjTRN_JOINT, ctrlrange=y_lim
+    ).set_to_position(kp=kp_pos, kv=kv_pos)
+
+    spec.add_actuator(
+        name="z", target="z", trntype=mj.mjtTrn.mjTRN_JOINT, ctrlrange=z_lim
+    ).set_to_position(kp=kp_pos, kv=kv_pos)
+
+    spec.add_actuator(
+        name="roll",
+        target="roll",
+        trntype=mj.mjtTrn.mjTRN_JOINT,
+        ctrlrange=roll_lim,
+        forcerange=[-10, 10],
+    ).set_to_position(kp=kp_ori, kv=kv_ori)
+    spec.add_actuator(
+        name="pitch",
+        target="pitch",
+        trntype=mj.mjtTrn.mjTRN_JOINT,
+        ctrlrange=pitch_lim,
+        forcerange=[-10, 10],
+    ).set_to_position(kp=kp_ori, kv=kv_ori)
+    spec.add_actuator(
+        name="yaw",
+        target="yaw",
+        trntype=mj.mjtTrn.mjTRN_JOINT,
+        ctrlrange=yaw_lim,
+        forcerange=[-10, 10],
+    ).set_to_position(kp=kp_ori, kv=kv_ori)
+    return spec
