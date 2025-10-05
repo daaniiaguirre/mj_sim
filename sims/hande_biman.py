@@ -29,12 +29,8 @@ class MjSim(BaseSim):
 
         scene = mj.MjSpec().from_file(str(_MJ_SIM / "scenes/empty.xml"))
 
-        hande_1 = mj.MjSpec().from_file(
-            str(_MJ_SIM / "assets/robotiq_hande/hande2.xml")
-        )
-        hande_2 = mj.MjSpec().from_file(
-            str(_MJ_SIM / "assets/robotiq_hande/hande2.xml")
-        )
+        hande_1 = mj.MjSpec().from_file(str(_MJ_SIM / "assets/robotiq_hande/hande.xml"))
+        hande_2 = mj.MjSpec().from_file(str(_MJ_SIM / "assets/robotiq_hande/hande.xml"))
 
         ur10_1 = mj.MjSpec.from_file(ur10e_mj_description.MJCF_PATH)
         ur10_2 = mj.MjSpec.from_file(ur10e_mj_description.MJCF_PATH)
