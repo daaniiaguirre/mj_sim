@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Union
+from typing import List, Tuple, Union
 
 import glfw
 import mujoco as mj
@@ -14,6 +14,7 @@ from utils.mj import (
     RobotInfo,
     get_contact_states,
 )
+from utils.mjs import mesh
 
 
 def decimate_mesh_advanced(
@@ -128,29 +129,177 @@ def mjs_cable(
 
 
 def add_end_piece(cable_body: mj.MjsBody) -> None:
-    cable_body.add_geom(
-        type=mj.mjtGeom.mjGEOM_CYLINDER,
-        size=[0.004, 0.001, 0.01],
-        quat=[1, 0, 1, 0],
-        pos=[0.005, 0, 0],
+    if not mesh:
+        cable_body.add_geom(
+            type=mj.mjtGeom.mjGEOM_CYLINDER,
+            size=[0.004, 0.001, 0.01],
+            quat=[1, 0, 1, 0],
+            pos=[0.005, 0, 0],
+        )
+        cable_body.add_geom(
+            type=mj.mjtGeom.mjGEOM_CYLINDER,
+            size=[0.002, 0.0035, 0.01],
+            quat=[1, 0, 1, 0],
+            pos=[0.01, 0, 0],
+        )
+        cable_body.add_geom(
+            type=mj.mjtGeom.mjGEOM_CYLINDER,
+            size=[0.004, 0.001, 0.01],
+            quat=[1, 0, 1, 0],
+            pos=[0.015, 0, 0],
+        )
+        cable_body.add_geom(
+            type=mj.mjtGeom.mjGEOM_CAPSULE,
+            size=[0.002, 0.001, 0.01],
+            quat=[1, 0, 1, 0],
+            pos=[0.018, 0, 0],
+        )
+
+
+def load_mesh(path: Union[str, Path]) -> o3d.geometry.TriangleMesh:
+    """Load mesh from file with validation."""
+    mesh = o3d.io.read_triangle_mesh(str(path))
+
+    if not mesh.has_vertices():
+        raise ValueError(f"Mesh file {path} has no vertices")
+    if not mesh.has_triangles():
+        raise ValueError(f"Mesh file {path} has no triangles")
+
+    print(
+        f"Loaded mesh: {len(mesh.vertices)} vertices, {len(mesh.triangles)} triangles"
     )
-    cable_body.add_geom(
-        type=mj.mjtGeom.mjGEOM_CYLINDER,
-        size=[0.002, 0.0035, 0.01],
-        quat=[1, 0, 1, 0],
-        pos=[0.01, 0, 0],
+    return mesh
+
+
+def decimate_mesh(
+    mesh: o3d.geometry.TriangleMesh, pct: float
+) -> o3d.geometry.TriangleMesh:
+    """Decimate mesh to reduce triangle count."""
+    if pct >= 1.0:
+        return mesh
+
+    current_triangles = len(mesh.triangles)
+    target_triangles = max(4, int(current_triangles * pct))  # At least 4 triangles
+
+    print(f"Decimating mesh: {current_triangles} -> {target_triangles} triangles")
+    mesh_simplified = mesh.simplify_quadric_decimation(target_triangles)
+
+    return mesh_simplified
+
+
+def extract_mesh_data(
+    mesh: o3d.geometry.TriangleMesh,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Extract vertices and triangles from Open3D mesh."""
+    vertices = np.asarray(mesh.vertices, dtype=np.float64)
+    triangles = np.asarray(mesh.triangles, dtype=np.int32)
+    return vertices, triangles
+
+
+def add_mesh_to_spec(
+    spec: mj.MjSpec,
+    name: str,
+    vertices: np.ndarray,
+    triangles: np.ndarray,
+    scale: float,
+) -> None:
+    """Register mesh in MuJoCo specification."""
+    spec.add_mesh(
+        name=name,
+        uservert=vertices.flatten(),
+        userface=triangles.flatten(),
+        scale=[scale] * 3,
     )
-    cable_body.add_geom(
-        type=mj.mjtGeom.mjGEOM_CYLINDER,
-        size=[0.004, 0.001, 0.01],
-        quat=[1, 0, 1, 0],
-        pos=[0.015, 0, 0],
+
+
+def create_geometry(
+    body: mj.MjsBody,
+    mesh_name: str,
+    geom_type: mj.mjtGeom,
+    rgba: List[float],
+    density: float,
+    friction: List[float],
+    solref: List[float],
+    solimp: List[float],
+    contype: int = 1,
+    conaffinity: int = 1,
+    group: int = 0,
+    euler=[0, 0, 0],
+) -> None:
+    """Create a geometry in the body."""
+    body.add_geom(
+        meshname=mesh_name,
+        euler=euler,
+        type=geom_type,
+        rgba=rgba,
+        density=density,
+        friction=friction,
+        solref=solref,
+        solimp=solimp,
+        contype=contype,
+        conaffinity=conaffinity,
+        group=group,
     )
-    cable_body.add_geom(
-        type=mj.mjtGeom.mjGEOM_CAPSULE,
-        size=[0.002, 0.001, 0.01],
-        quat=[1, 0, 1, 0],
-        pos=[0.018, 0, 0],
+
+
+def test(scene, body, prefix, euler):
+    decimation_pct = 0.01
+    scale = 0.001
+    visual_rgba: List[float] = (0.9, 0.9, 0.95, 1.0)
+    collision_rgba: List[float] = (0.9, 0, 0, 0.3)
+    friction: List[float] = (0.1, 0.005, 0.0001)
+    solref: List[float] = (0.02, 1)
+    solimp: List[float] = (0.9, 0.95, 0.001, 0.5, 2)
+    density: float = 1.0
+    file_path = "assets/harting/09110007101_100844154MOD000A.obj"
+    visual_mesh = load_mesh(file_path)
+    collision_mesh = decimate_mesh(visual_mesh, decimation_pct)
+
+    # Extract mesh data
+    visual_vertices, visual_triangles = extract_mesh_data(visual_mesh)
+    collision_vertices, collision_triangles = extract_mesh_data(collision_mesh)
+
+    name = "contact"
+
+    # Register meshes in MuJoCo spec
+    visual_mesh_name = prefix + f"{name}_visual"
+    collision_mesh_name = prefix + f"{name}_collision"
+
+    add_mesh_to_spec(scene, visual_mesh_name, visual_vertices, visual_triangles, scale)
+    add_mesh_to_spec(
+        scene, collision_mesh_name, collision_vertices, collision_triangles, scale
+    )
+
+    # Visual geometry (high resolution, no collision)
+    create_geometry(
+        body=body,
+        mesh_name=visual_mesh_name,
+        geom_type=mj.mjtGeom.mjGEOM_MESH,
+        rgba=visual_rgba,
+        density=0,  # Visual only, no mass
+        friction=friction,
+        solref=solref,
+        solimp=solimp,
+        contype=0,  # No collision
+        conaffinity=0,
+        group=2,  # Visual group
+        euler=euler,
+    )
+
+    # Collision geometry (simplified)
+    create_geometry(
+        body=body,
+        mesh_name=collision_mesh_name,
+        geom_type=mj.mjtGeom.mjGEOM_SDF,  # or mjGEOM_MESH
+        rgba=collision_rgba,
+        density=density,
+        friction=friction,
+        solref=solref,
+        solimp=solimp,
+        contype=1,  # Collision enabled
+        conaffinity=1,
+        group=3,  # Collision group
+        euler=euler,
     )
 
 
@@ -169,6 +318,11 @@ class MjSim(BaseSim):
         _XML_SCENE = Path(_HERE / "scenes/empty.xml")
 
         scene = mj.MjSpec.from_file(str(_XML_SCENE))
+
+        scene.option.solver = mj.mjtSolver.mjSOL_CG
+        # scene.option.jacobian = "sparse"
+        # scene.option.integrator
+        # <option solver="CG" jacobian="sparse" integrator="implicitfast" />
 
         small_cable_radius = 0.002
         small_cable_twist = 600.0
@@ -235,7 +389,6 @@ class MjSim(BaseSim):
             bend=small_cable_bend,
             rgba=colors[0],
         )
-
         small_cable_2 = mjs_cable(
             model_name="small_cable_2",
             curve="0 s 0",
@@ -284,41 +437,48 @@ class MjSim(BaseSim):
             bend=small_cable_bend,
             rgba=colors[4],
         )
-        # b: mj.MjsBody = cable.worldbody.bodies[-1]
         b: mj.MjsBody = cable.worldbody.first_body()
 
         scene.worldbody.add_frame(
             name="cable",
-            pos=[0, 0, 0],
+            pos=[0, 0, 0.1],
             euler=np.array([0, 0, 0]),
         ).attach_body(cable.worldbody.first_body(), "cable/").add_freejoint()
 
-        # print(small_cable_1.to_xml())
-        last_small_cable_1: mj.MjsBody = small_cable_1.body("cable:B_last")
-        add_end_piece(last_small_cable_1)
-        last_small_cable_2: mj.MjsBody = small_cable_2.body("cable:B_last")
-        add_end_piece(last_small_cable_2)
-        last_small_cable_3: mj.MjsBody = small_cable_3.body("cable:B_last")
-        add_end_piece(last_small_cable_3)
-        last_small_cable_4: mj.MjsBody = small_cable_4.body("cable:B_last")
-        add_end_piece(last_small_cable_4)
-        last_small_cable_5: mj.MjsBody = small_cable_5.body("cable:B_last")
-        add_end_piece(last_small_cable_5)
+        # here we add the end pieces to the small cables
 
-        f = b.add_frame(pos=[0.005, 0, 0], euler=[np.pi, 0, 0])
-        f.attach_body(small_cable_1.worldbody.first_body(), prefix="small_cable_1")
+        last_small_cable_1: mj.MjsBody = small_cable_1.body("cable:B_last")
+
+        # add_end_piece(last_small_cable_1)
+        last_small_cable_2: mj.MjsBody = small_cable_2.body("cable:B_last")
+        # add_end_piece(last_small_cable_2)
+        last_small_cable_3: mj.MjsBody = small_cable_3.body("cable:B_last")
+        # add_end_piece(last_small_cable_3)
+        last_small_cable_4: mj.MjsBody = small_cable_4.body("cable:B_last")
+        # add_end_piece(last_small_cable_4)
+        last_small_cable_5: mj.MjsBody = small_cable_5.body("cable:B_last")
+        # add_end_piece(last_small_cable_5)
+        # here we attach the small cables to the big one
+
+        f = b.add_frame(pos=[0.005, 0, 0], euler=[0, 0, np.pi])
+        f.attach_body(small_cable_1.worldbody.first_body(), prefix="small_cable_1/")
+        test(scene, last_small_cable_1, "small_cable_1/", euler=[0, np.pi / 2, 0])
 
         f = b.add_frame(pos=[-0.005, 0, 0], euler=[np.pi, 0, 0])
         f.attach_body(small_cable_2.worldbody.first_body(), prefix="small_cable_2")
+        test(scene, last_small_cable_2, "small_cable_2/", euler=[0, np.pi / 2, 0])
 
         f = b.add_frame(pos=[0, 0, 0.005], euler=[np.pi, 0, 0])
         f.attach_body(small_cable_3.worldbody.first_body(), prefix="small_cable_3")
+        test(scene, last_small_cable_3, "small_cable_3/", euler=[0, np.pi / 2, 0])
 
         f = b.add_frame(pos=[0, 0, -0.005], euler=[np.pi, 0, 0])
         f.attach_body(small_cable_4.worldbody.first_body(), prefix="small_cable_4")
+        test(scene, last_small_cable_4, "small_cable_4/", euler=[0, np.pi / 2, 0])
 
-        f = b.add_frame(pos=[0, 0, 0], euler=[np.pi, 0, 0])
-        f.attach_body(small_cable_5.worldbody.first_body(), prefix="small_cable_5")
+        # f = b.add_frame(pos=[0, 0, 0], euler=[np.pi, 0, 0])
+        # f.attach_body(small_cable_5.worldbody.first_body(), prefix="small_cable_5")
+        # test(scene, last_small_cable_5, "small_cable_5/", euler=[0, np.pi / 2, 0])
 
         m = scene.compile()
         d = mj.MjData(m)
@@ -331,6 +491,7 @@ class MjSim(BaseSim):
     def spin(self, ss: SimSync):
         while True:
             ss.step()
+            # input()
 
     @property
     def data(self) -> mj.MjData:

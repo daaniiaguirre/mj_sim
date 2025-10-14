@@ -64,7 +64,7 @@ def add_cable(
         uservert=vertices.flatten(),
         userface=faces.flatten(),
         scale=[scale] * 3,
-        plugin=mj.mjtGeom.mjGEOM_SDF,
+        # plugin=mj.mjtGeom.mjGEOM_SDF,
     )
 
     # quat = np.array([1, 0, 0, 0])
@@ -74,7 +74,7 @@ def add_cable(
     body = spec.worldbody.add_body(name=name, pos=pos, euler=euler)
 
     # Add geom with surgical needle properties
-    spec.add_plugin(plugin_name="mujoco.sdf.sdflib", active=True)
+    # spec.add_plugin(plugin_name="mujoco.sdf.sdflib", active=True)
     # quit()
 
     body.add_geom(
@@ -188,7 +188,7 @@ def get_specs_mesh(
     vertices, faces = parse_obj(input_path)
 
     if not convex:
-        spec.add_plugin(plugin_name="mujoco.sdf.sdflib", active=True)
+        # spec.add_plugin(plugin_name="mujoco.sdf.sdflib", active=True)
         coll_vertices, coll_faces = parse_obj(convex_mesh_path)
 
         coll_object_name = "coll_" + object_name
